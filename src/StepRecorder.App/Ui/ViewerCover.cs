@@ -13,15 +13,16 @@ namespace StepRecorder.App.Ui;
 
 /// <summary>
 /// „Titelseite und Einleitung“: fester Eintrag über der Schrittliste. Ausgewählt zeigt die Mitte eine Vorschau der
-/// Titelseite mit der Gliederung, rechts stehen die Einstellungen der Anleitung (früher Reiter „Dokument“).
-/// Dazu die Karten-Abschnitte des Detailbereichs (Hinweise, Einordnung, Bild in der Anleitung).
+/// Titelseite mit der Gliederung, rechts stehen die Einstellungen der Anleitung.
+/// Dazu die Abschnitte des Detailbereichs für Hinweise, Kapitel und Bild.
 /// </summary>
 sealed partial class ViewerWindow
 {
     bool _cover;
     RadioButton _coverBtn = null!;
     readonly ScrollViewer _coverHost = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed };
-    FrameworkElement _viewBorder = null!, _paletteEl = null!, _zoomBarEl = null!, _detailTabs = null!;
+    FrameworkElement _viewBorder = null!, _paletteEl = null!, _zoomBarEl = null!;
+    readonly TextBlock _coverTitle = new() { FontSize = Theme.FsBody, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
 
     internal static (string kind, string name, string glyph)[] NoteKindsUi => new[]
     {
@@ -40,11 +41,11 @@ sealed partial class ViewerWindow
     FrameworkElement BuildCoverEntry()
     {
         var icon = U.Icon(Theme.IDoc, 18, Theme.Fg2); icon.Margin = new Thickness(0, 0, 14, 0); icon.VerticalAlignment = VerticalAlignment.Center;
-        var title = U.Text(Loc.L("Titelseite und Einleitung", "Title page and introduction"), Theme.FsBody, true);
-        var sub = U.Meta(Loc.L("Titel, Einleitung, Inhaltsverzeichnis, Gestaltung", "Title, introduction, table of contents, design"), new Thickness(0, 2, 0, 0));
+        _coverTitle.Text = _view.Title;
+        var sub = U.Meta(Loc.L("Titelseite, Einleitung, Gestaltung", "Title page, introduction, design"), new Thickness(0, 2, 0, 0));
         sub.TextTrimming = TextTrimming.CharacterEllipsis; sub.TextWrapping = TextWrapping.NoWrap;
         var row = new DockPanel();
-        DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon); row.Children.Add(U.Col(title, sub));
+        DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon); row.Children.Add(U.Col(_coverTitle, sub));
         _coverBtn = new RadioButton
         {
             Style = Theme.Style("NavItem"), GroupName = "cover", Content = row, Height = double.NaN, Padding = new Thickness(16, 9, 12, 9), Margin = new Thickness(6, 0, 6, 6),
@@ -52,13 +53,14 @@ sealed partial class ViewerWindow
             ToolTip = Loc.L("Was aus den Schritten eine fertige Anleitung macht: Titelseite, Einleitung, Voraussetzungen, Inhaltsverzeichnis, Bilder, Farbe, Fußzeile",
                 "What turns the steps into a finished guide: title page, introduction, prerequisites, table of contents, images, colour, footer")
         };
+        _coverBtn.Named(Loc.L("Titelseite und Einleitung", "Title page and introduction"));
         _coverBtn.Checked += (_, _) => { if (!_cover) ShowCover(); };
         return _coverBtn;
     }
 
     void ShowCover()
     {
-        InlineCommit(now: true);
+        InlineCommit(); EndTyping();
         StopPlay();
         _cover = true;
         _coverBtn.IsChecked = true;
@@ -69,7 +71,8 @@ sealed partial class ViewerWindow
     /// <summary>Oberfläche auf „Titelseite“ umstellen und Vorschau sowie Einstellungen aufbauen.</summary>
     void ApplyCoverMode()
     {
-        foreach (var e in new[] { _viewBorder, _paletteEl, _zoomBarEl, _detailTabs, _zoom, _noImage, _imgCaptionPill }) e.Visibility = Visibility.Collapsed;
+        StageParts(image: false, tools: false);
+        _viewBorder.Visibility = _noImage.Visibility = Visibility.Collapsed;
         _cropOff.Visibility = Visibility.Collapsed;
         _coverHost.Visibility = Visibility.Visible;
         _coverHost.Content = CoverPreview();
@@ -87,7 +90,7 @@ sealed partial class ViewerWindow
         if (!_cover) return;
         _cover = false;
         _coverBtn.IsChecked = false;
-        foreach (var e in new[] { _viewBorder, _paletteEl, _zoomBarEl, _detailTabs, _zoom }) e.Visibility = Visibility.Visible;
+        _viewBorder.Visibility = Visibility.Visible;
         _coverHost.Visibility = Visibility.Collapsed;
         _coverHost.Content = null;
     }
@@ -138,15 +141,15 @@ sealed partial class ViewerWindow
         var outline = new StackPanel();
         outline.Children.Add(U.Text(Loc.L("Inhalt", "Contents"), Theme.FsBody, true, margin: new Thickness(0, 0, 0, 8)));
         var parts = new List<(string title, int n)>();
-        foreach (var s in _view.Effective(guide: true, importance: "primary", includeManual: true))
+        foreach (var s in _view.GuideSteps().Where(s => s.Kind != "move"))
         {
             if (s.ChapterTitle != null || parts.Count == 0) parts.Add((s.ChapterTitle ?? "", 0));
-            var last = parts[^1]; parts[^1] = (last.title, last.n + 1);
+            if (!s.TextSection) parts[^1] = (parts[^1].title, parts[^1].n + 1);
         }
         bool chapters = parts.Any(p => p.title.Length > 0);
         if (!chapters)
-            outline.Children.Add(U.Hint(Loc.N(parts.Sum(p => p.n), "1 Schritt, noch ohne Kapitel. Kapitel legen Sie am Schritt unter „Einordnung“ an.", "{0} Schritte, noch ohne Kapitel. Kapitel legen Sie am Schritt unter „Einordnung“ an.",
-                "1 step, no chapters yet. Add chapters at a step under “Placement”.", "{0} steps, no chapters yet. Add chapters at a step under “Placement”.")));
+            outline.Children.Add(U.Hint(Loc.N(parts.Sum(p => p.n), "1 Schritt, noch ohne Kapitel. Kapitel legen Sie am Schritt unter „Kapitel und Wichtigkeit“ an.", "{0} Schritte, noch ohne Kapitel. Kapitel legen Sie am Schritt unter „Kapitel und Wichtigkeit“ an.",
+                "1 step, no chapters yet. Add chapters at a step under “Chapter and importance”.", "{0} steps, no chapters yet. Add chapters at a step under “Chapter and importance”.")));
         int k = 0;
         foreach (var (title, n) in parts.Where(_ => chapters))
         {
@@ -163,18 +166,8 @@ sealed partial class ViewerWindow
     }
 
     // =====================================================================================
-    // Karten-Abschnitte im Detailbereich
+    // Abschnitte im Detailbereich
     // =====================================================================================
-
-    /// <summary>Abschnitt im Detailbereich: Überschrift und Karte; liefert den Inhalt der Karte.</summary>
-    StackPanel Section(string title, string? hint = null, Thickness? labelMargin = null)
-    {
-        _details.Children.Add(U.SectionLabel(title, labelMargin));
-        var inner = new StackPanel();
-        if (hint != null) inner.Children.Add(U.Hint(hint, new Thickness(0, 0, 0, 12)));
-        _details.Children.Add(U.Card(inner, new Thickness(16, 14, 16, 2)));
-        return inner;
-    }
 
     /// <summary>Alle Hinweise eines Schritts, auch „Intern“ (die erscheinen in keiner Ausgabe, sind hier aber bearbeitbar).</summary>
     List<JsonObject> NotesOf(ViewStep s) => (_view.Edits.Arr("comments") ?? new JsonArray()).OfType<JsonObject>().Where(c => c.Long("anchor") == s.Anchor && !c.Bool("hidden")).ToList();
@@ -182,9 +175,10 @@ sealed partial class ViewerWindow
     void NotesSection(ViewStep s)
     {
         bool ro = _view.Session.ReadOnly;
-        long anchor = s.Anchor;
         var notes = NotesOf(s);
-        var box = Section(notes.Count > 0 ? Loc.F("Hinweise ({0})", "Notes ({0})", notes.Count) : Loc.L("Hinweise", "Notes"));
+        if (notes.Count == 0) return;
+        var box = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+        _details.Children.Add(box);
         RichEdit? focus = null;
         foreach (var c in notes)
         {
@@ -192,7 +186,7 @@ sealed partial class ViewerWindow
             string kind = c.Str("kind") == "warning" && c.Str("signal") is { Length: > 0 } sg ? "sig:" + sg : c.Str("kind") ?? "note";
             var barBrush = kind is "internal" or "agent" ? Theme.Muted : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + GuideExport.NoteStyle(kind, "de").bar));
             var kinds = new ComboBox { MinWidth = 130, IsEnabled = !ro, Margin = new Thickness(0, 0, 6, 0), HorizontalAlignment = HorizontalAlignment.Left };
-            foreach (var (_, name, _) in NoteKindsUi) kinds.Items.Add(name);
+            foreach (var (k, name, _) in NoteKindsUi) kinds.Items.Add(new ComboBoxItem { Content = name, Visibility = k == "agent" && kind != "agent" ? Visibility.Collapsed : Visibility.Visible });
             kinds.SelectedIndex = Math.Max(0, Array.FindIndex(NoteKindsUi, k => k.kind == kind));
             kinds.ToolTip = Loc.L("„Intern“ erscheint in keiner Ausgabe", "“Internal” appears in no output");
             kinds.SelectionChanged += (_, _) => { string k = NoteKindsUi[Math.Max(0, kinds.SelectedIndex)].kind; Change(e => { if (e["comments"] is JsonArray arr) foreach (var x in arr.OfType<JsonObject>().Where(x => x.Str("id") == cid)) SetNoteKind(x, k); }, refill: false); };
@@ -219,22 +213,10 @@ sealed partial class ViewerWindow
             var stripe = new Border { Width = 4, CornerRadius = new CornerRadius(2), Background = barBrush, Margin = new Thickness(0, 2, 12, 2) };
             var inner = new DockPanel();
             DockPanel.SetDock(stripe, Dock.Left); inner.Children.Add(stripe); inner.Children.Add(U.Col(head, text));
+            // angelegt und doch nichts geschrieben: der leere Kasten bliebe sonst in der Anleitung stehen
+            if (!ro && !own && string.IsNullOrWhiteSpace(c.Str("text")))
+                inner.LostKeyboardFocus += (_, e) => { if (e.NewFocus != null && !FocusStays(e.NewFocus, inner) && text.IsEmpty) Dispatcher.BeginInvoke(() => { if (text.IsEmpty && !inner.IsKeyboardFocusWithin) RemoveComment(cid); }); };
             box.Children.Add(U.Inset(inner, new Thickness(12, 10, 10, 12), new Thickness(0, 0, 0, 10)));
-        }
-        if (notes.Count == 0) box.Children.Add(U.Hint(Loc.L("Hinweise erscheinen als farbige Kästen unter dem Schritttext – z. B. Tipp, Achtung oder Ergebnis.", "Notes appear as coloured boxes below the step text – e.g. tip, caution or result."), new Thickness(0, 0, 0, 10)));
-        if (!ro)
-        {
-            Button? add = null;
-            add = U.Btn(Theme.IAdd, null, () =>
-            {
-                var m = U.MenuScope(new ContextMenu { PlacementTarget = add, Placement = PlacementMode.Bottom });
-                foreach (var (k, name, glyph) in NoteKindsUi) { string kk = k; m.Items.Add(U.Mi(name + (k == "internal" ? Loc.L(" (erscheint in keiner Ausgabe)", " (appears in no output)") : ""), null, () => AddNoteBox(anchor, kk), glyph)); }
-                m.IsOpen = true;
-            }, Loc.L("Hinweis zu diesem Schritt hinzufügen (K öffnet den Dialog)", "Add a note to this step (K opens the dialog)"));
-            add.Content = U.MenuContent(Theme.IAdd, Loc.L("Hinweis hinzufügen", "Add note"));
-            add.Named(Loc.L("Hinweis hinzufügen", "Add note"));
-            add.HorizontalAlignment = HorizontalAlignment.Left; add.Margin = new Thickness(0, 0, 0, 12);
-            box.Children.Add(add);
         }
         if (focus != null) { _focusCommentId = null; var f = focus; Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { f.FocusEnd(); f.BringIntoView(); }); }
     }
@@ -248,7 +230,6 @@ sealed partial class ViewerWindow
         chap.Checked += (_, _) => ToggleChapter(anchor, true);
         chap.Unchecked += (_, _) => ToggleChapter(anchor, false);
         var p = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        p.Children.Add(U.Text(Loc.L("Kapitel", "Chapter"), Theme.FsBody, false, Theme.Fg, new Thickness(0, 0, 0, 6)));
         p.Children.Add(chap);
         if (s.ChapterTitle != null)
         {
@@ -261,18 +242,17 @@ sealed partial class ViewerWindow
         target.Children.Add(p);
     }
 
-    /// <summary>Bild in der Anleitung: zeigen, Größe, ersetzen.</summary>
-    void ImageBlock(ViewStep s)
+    /// <summary>Bild in der Anleitung: zeigen, Größe, ersetzen, Unterschrift.</summary>
+    void ImageBlock(ViewStep s, StackPanel box)
     {
         bool ro = _view.Session.ReadOnly;
         long anchor = s.Anchor;
-        var box = Section(Loc.L("Bild in der Anleitung", "Image in the guide"));
-        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        var show = new CheckBox { Content = Loc.L("Bild zeigen", "Show image"), IsChecked = s.ShowImage != false, IsEnabled = !ro, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), ToolTip = Loc.L("Für reine Textschritte ausschalten", "Turn off for text-only steps") };
+        bool image = s.PreFrame != null || s.PostFrame != null, shown = image && s.ShowImage != false;
+        var show = new CheckBox { Content = Loc.L("Bild zeigen", "Show image"), IsChecked = s.ShowImage != false, IsEnabled = !ro, Margin = new Thickness(0, 0, 0, 14), ToolTip = Loc.L("Für reine Textschritte ausschalten", "Turn off for text-only steps") };
         show.Checked += (_, _) => Change(e => StepEdit(e, anchor).Remove("showImage"), refill: false);
         show.Unchecked += (_, _) => Change(e => StepEdit(e, anchor)["showImage"] = false, refill: false);
-        DockPanel.SetDock(show, Dock.Left); row.Children.Add(show);
-        var size = new ComboBox { MinWidth = 150, IsEnabled = !ro && s.ShowImage != false, ToolTip = Loc.L("Bildgröße nur für diesen Schritt", "Image size for this step only") };
+        if (image) box.Children.Add(show);
+        var size = new ComboBox { IsEnabled = !ro, ToolTip = Loc.L("Bildgröße nur für diesen Schritt", "Image size for this step only") };
         size.Items.Add(Loc.L("Wie im Dokument", "As in document"));
         foreach (var (_, name) in DocSettings.Sizes) size.Items.Add(Loc.F("Bild {0}", "Image {0}", name));
         size.SelectedIndex = s.ImageSize == null ? 0 : 1 + Math.Max(0, Array.FindIndex(DocSettings.Sizes, x => x.id == s.ImageSize));
@@ -281,13 +261,6 @@ sealed partial class ViewerWindow
             int i = size.SelectedIndex;
             Change(e => { if (i <= 0) StepEdit(e, anchor).Remove("imageSize"); else StepEdit(e, anchor)["imageSize"] = DocSettings.Sizes[i - 1].id; }, refill: false);
         };
-        row.Children.Add(size);
-        box.Children.Add(row);
-        // neue Seite vor diesem Schritt (13, Paket 27)
-        var brk = new CheckBox { Content = Loc.L("Neue Seite vor diesem Schritt (PDF, Word, Druck)", "New page before this step (PDF, Word, print)"), IsChecked = s.PageBreak, IsEnabled = !ro, Margin = new Thickness(0, 0, 0, 10) };
-        brk.Checked += (_, _) => Change(e => StepEdit(e, anchor)["pageBreak"] = true, refill: false);
-        brk.Unchecked += (_, _) => Change(e => StepEdit(e, anchor).Remove("pageBreak"), refill: false);
-        box.Children.Add(brk);
         // Bildunterschrift und Alternativtext je Sprache (13, Paket 25)
         string lang = _view.Language;
         string? LangOf(string key) => (_view.Edits.Arr("steps") ?? new JsonArray()).OfType<JsonObject>().FirstOrDefault(x => x.Long("anchor") == anchor)?.Obj(key)?.Str(lang);
@@ -298,16 +271,17 @@ sealed partial class ViewerWindow
             if (v.Trim().Length == 0) o.Remove(lang); else o[lang] = v.Trim();
             if (o.Count == 0) se.Remove(key); else se[key] = o;
         });
-        box.Children.Add(U.Field(Loc.L("Bildunterschrift", "Caption"), CommitBox(LangOf("caption") ?? "", v => SetLang("caption", v), Loc.L("Leer = Überschrift des Schritts", "Empty = step heading")),
+        // Ohne Bild gibt es nichts einzustellen; Unterschrift und Alternativtext bleiben gespeichert
+        if (shown) box.Children.Add(U.Field(Loc.L("Größe", "Size"), size));
+        if (shown) box.Children.Add(U.Field(Loc.L("Bildunterschrift", "Caption"), CommitBox(LangOf("caption") ?? "", v => SetLang("caption", v), Loc.L("Leer = Überschrift des Schritts", "Empty = step heading")),
             Loc.L("Erscheint, wenn im Dokument „Bildunterschriften: eigene“ gewählt ist, als „Abb. n: …“.", "Appears as “Fig. n: …” when “Captions: custom” is chosen in the document.")));
-        box.Children.Add(U.Field(Loc.L("Alternativtext", "Alternative text"), CommitBox(LangOf("alt") ?? "", v => SetLang("alt", v), Loc.L("Was zeigt das Bild? Für Bildschirmleser", "What does the image show? For screen readers")),
+        if (shown) box.Children.Add(U.Field(Loc.L("Alternativtext", "Alternative text"), CommitBox(LangOf("alt") ?? "", v => SetLang("alt", v), Loc.L("Was zeigt das Bild? Für Bildschirmleser", "What does the image show? For screen readers")),
             Loc.L("Leer = Überschrift des Schritts.", "Empty = step heading.")));
         var acts = new WrapPanel { Margin = new Thickness(-3, 0, 0, 10) };
         Button? repl = null;
-        repl = U.Btn(Theme.ICamera, s.Manual && s.PreFrame == null ? Loc.L("Bild hinzufügen …", "Add image …") : Loc.L("Bild ersetzen …", "Replace image …"), () => ReplaceImageMenu(s, repl), Loc.L("Bildschirmfoto neu aufnehmen oder Bild aus Datei bzw. Zwischenablage nehmen", "Take a new screenshot or use an image from a file or the clipboard"));
+        repl = U.Btn(Theme.ICamera, !image ? Loc.L("Bild hinzufügen …", "Add image …") : Loc.L("Bild ersetzen …", "Replace image …"), () => ReplaceImageMenu(s, repl), Loc.L("Bildschirmfoto neu aufnehmen oder Bild aus Datei bzw. Zwischenablage nehmen", "Take a new screenshot or use an image from a file or the clipboard"));
         repl.IsEnabled = !ro; acts.Children.Add(repl);
         if (s.ImageReplaced) acts.Children.Add(U.Btn(Theme.IUndo, Loc.L("Originalbild", "Original image"), () => Change(e => StepEdit(e, anchor).Remove("frameChoice"), refill: false), Loc.L("Aufgenommenes Bild wiederherstellen", "Restore the recorded image")));
-        if (s.Manual) acts.Children.Add(U.Btn(Theme.IDelete, Loc.L("Schritt löschen", "Delete step"), () => DeleteManual(new List<ViewStep> { s }), Loc.L("Eingefügten Schritt löschen", "Delete inserted step")));
         box.Children.Add(acts);
     }
 }

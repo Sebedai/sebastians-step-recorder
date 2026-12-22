@@ -30,6 +30,6 @@ sealed class ChapterSuggestWindow : DialogWindow
             p.Children.Add(row);
             _rows.Add((use, title, s));
         }
-        U.Dialog(this, Loc.L("Kapitel vorschlagen", "Suggest chapters"), p, U.Primary(Loc.L("Übernehmen", "Apply"), () => DialogResult = true), U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
+        U.Dialog(this, Loc.L("Kapitel vorschlagen", "Suggest chapters"), p, U.Primary(Loc.L("Übernehmen", "Apply"), () => DialogResult = true).OnEnter(), U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
     }
 }

@@ -16,26 +16,6 @@ sealed partial class ViewerWindow
 {
     bool _exporting;
 
-    /// <summary>Exportmenü: nur Formate, die dieses Programm erzeugen kann.</summary>
-    (string, Action)[] ExportMenuItems()
-    {
-        var items = new List<(string, Action)>();
-        foreach (var (f, label) in new[]
-        {
-            ("html", "HTML …"), ("md", "Markdown …"), ("docx", "Word (DOCX) …"), ("pdf", "PDF …"), ("pptx", "PowerPoint …"),
-            ("tour", Loc.L("Klick-Tour …", "Click tour …")), ("bugreport", Loc.L("Fehlerbericht …", "Bug report …")), ("gif", "GIF …"), ("mp4", Loc.L("Video (MP4) …", "Video (MP4) …"))
-        })
-            if (Exporter.IsKnownFormat(f)) items.Add((label, () => ShowExportDialog(f)));
-        items.Add(("-", () => { }));
-        items.Add((Loc.L("KI-Paket …", "AI package …"), () => ShowExportDialog("ki")));
-        items.Add((Loc.L("AutoHotkey-Skript …", "AutoHotkey script …"), () => ShowExportDialog("ahk")));
-        items.Add((Loc.L("UI-Test-Entwurf …", "UI test draft …"), () => ShowExportDialog("flaui")));
-        items.Add((Loc.L("Support-Paket (ZIP) …", "Support package (ZIP) …"), StartSupportFlow));
-        items.Add(("-", () => { }));
-        items.Add(M("repeatExport"));
-        return items.ToArray();
-    }
-
     /// <summary>Fehlerbericht als Markdown in die Zwischenablage (Bilder bleiben weg – dafür den Export „Fehlerbericht“ nutzen).</summary>
     async void CopyBugReport()
     {
@@ -44,9 +24,10 @@ sealed partial class ViewerWindow
         try
         {
             string path = _path, lang = _view.Language;
+            var settings = AppSettings.Load();
             var r = await ExportProgressWindow.Run(this, Loc.L("Fehlerbericht wird erstellt …", "Creating bug report …"), (_, ct) =>
             {
-                using var v = SessionView.Open(path, lang: lang);
+                using var v = FirstOpen.View(path, settings, headless: false, lang);
                 return GuideExport.Export(v, new GuideOptions { Format = "bugreport", OutPath = Path.Combine(tmp, "bericht.md"), Language = lang, Importance = "secondary" });
             });
             var text = System.Text.RegularExpressions.Regex.Replace(r.Text ?? "", @"(?m)^\s*!\[[^\]]*\]\(bilder/[^)]*\)\s*$\n?", "");
@@ -68,7 +49,7 @@ sealed partial class ViewerWindow
                 "{0} auffällige Eingaben sind noch nicht durchgesehen. Die Ausgabe kann erst nach der Durchsicht erstellt werden.\n\nJetzt prüfen?",
                 "1 conspicuous input has not been reviewed yet. The output can only be created after the review.\n\nReview now?",
                 "{0} conspicuous inputs have not been reviewed yet. The output can only be created after the review.\n\nReview now?"),
-                Loc.L("Durchsicht", "Review"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                Loc.L("Durchsicht", "Review"), MessageBoxButton.YesNo, MessageBoxImage.Information, yes: Loc.L("Jetzt ansehen", "Review now"), no: Loc.L("Abbrechen", "Cancel")) == MessageBoxResult.Yes)
             ShowReview();
         return _view.UnreviewedCount == 0;
     }
@@ -79,10 +60,10 @@ sealed partial class ViewerWindow
         format = Exporter.Normalize(format);
         if (!ReviewedFor(format)) return;
         var st = AppState.Load();
-        var initial = InitialRequest(format, st);
+        var initial = ExportRunner.Initial(_view, format, st);
         var last = st.PeekSession(SessionKey)?.Export;
         string? lastTarget = last != null && Exporter.Normalize(last.Str("format") ?? "") == format ? last.Str("target") : null;
-        var d = new ExportDialog(initial, DefaultTargetFor, lastTarget) { Owner = this };
+        var d = new ExportDialog(initial, (r, folder) => ExportRunner.Target(_view, r, folder), lastTarget) { Owner = this };
         var findings = Findings();
         if (findings.Count > 0) d.ShowQuality(QualitySummary(findings), findings.Any(f => f.Severity == "warning"), ShowQuality);
         string estPath = _path, estLang = _view.Language;
@@ -99,59 +80,13 @@ sealed partial class ViewerWindow
         };
         if (d.ShowDialog() != true) return;
         var req = d.Request;
-        Remember(req, d.FolderChoice);
+        ExportRunner.Remember(_view, req, d.FolderChoice);
         if (req.Format is "ki" or "ahk" or "ahk-ki")
         {
             var prefs = AppSettings.Load();
             if (prefs.ExportReadable != req.Readable) { prefs.ExportReadable = req.Readable; prefs.Save(); }
         }
         RunExport(req);
-    }
-
-    /// <summary>Vorbelegung: zuletzt gewählte Optionen dieses Formats, Sprache wie beim letzten Export dieser Aufnahme.</summary>
-    ExportRequest InitialRequest(string format, AppState st)
-    {
-        ExportRequest r;
-        if (st.Export.Formats.TryGetValue(format, out var o)) r = ExportRequest.FromJson(o);
-        else
-        {
-            r = new ExportRequest();
-            var doc = DocSettings.From(_view.Edits.Obj("guide"));
-            r.View = doc.View; r.Overview = doc.Overview;
-        }
-        r.Format = format; r.Target = null;
-        r.Language = st.PeekSession(SessionKey)?.Export?.Str("language") ?? _view.Language;
-        return r;
-    }
-
-    /// <param name="folder">null = zuletzt genutzter Ordner dieses Formats, "" = export\ der Aufnahme, sonst dieser Ordner.</param>
-    string DefaultTargetFor(ExportRequest r, string? folder)
-    {
-        if (folder == null && AppState.Load().Export.Formats.TryGetValue(Exporter.Normalize(r.Format), out var o)) folder = o.Str("folder");
-        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) folder = null;
-        return Exporter.DefaultTarget(_view, r.Format, folder, r.Template, r.Language, r.MdLegacy);
-    }
-
-    void Remember(ExportRequest req, string? folderChoice)
-    {
-        try
-        {
-            string key = Exporter.Normalize(req.Format);
-            string sessionExport = Path.GetFullPath(Exporter.SessionExportDir(_view));
-            AppState.Update(st =>
-            {
-                st.Export.LastFormat = key;
-                var o = req.ToJson(); o.Remove("target"); o.Remove("language");
-                string? prev = st.Export.Formats.TryGetValue(key, out var p) ? p.Str("folder") : null;
-                string? folder = folderChoice == null ? prev : folderChoice.Length == 0 ? null : folderChoice;
-                // Ordner innerhalb einer Aufnahme nicht als Vorgabe für andere Aufnahmen merken
-                if (folder != null && (Path.GetFullPath(folder) + "\\").StartsWith(sessionExport + "\\", StringComparison.OrdinalIgnoreCase)) folder = null;
-                if (folder != null) o["folder"] = folder;
-                st.Export.Formats[key] = o;
-                st.Session(SessionKey).Export = req.ToJson();
-            });
-        }
-        catch (Exception ex) { AppLog.Write("Exportoptionen nicht gemerkt: " + ex.Message); }
     }
 
     /// <summary>Strg+Umschalt+E: letzten Export dieser Aufnahme mit denselben Optionen und demselben Ziel wiederholen.</summary>
@@ -166,78 +101,20 @@ sealed partial class ViewerWindow
         RunExport(r);
     }
 
-    /// <summary>
-    /// Export im Hintergrund mit eigener Leseansicht. Der Editor ist währenddessen gesperrt; dauert es länger als
-    /// 0,7 s, erscheint ein Fortschrittsfenster mit „Abbrechen“. Ein Abbruch hinterlässt nichts am Ziel.
-    /// </summary>
+    /// <summary>Export im Hintergrund, danach das Ergebnis mit „Öffnen“; ein Abbruch hinterlässt nichts am Ziel.</summary>
     async void RunExport(ExportRequest req)
     {
         if (_exporting) return;
         _exporting = true;
-        var root = Content as UIElement;
-        if (root != null) root.IsHitTestVisible = false;
-        Cursor = Cursors.Wait;
-        using var cts = new CancellationTokenSource();
-        var prog = new ExportProgressWindow(req.Format) { Owner = this };
-        prog.CancelRequested += () => { try { cts.Cancel(); } catch (ObjectDisposedException) { } };
-        var progress = new Progress<ExportProgress>(prog.Report);
-        string path = _path, lang = req.Language ?? _view.Language;
-        bool headless = Exporter.Normalize(req.Format) == "ki", retry = false;
-        var task = Task.Run(() =>
-        {
-            using var view = SessionView.Open(path, headless: headless, lang: lang);
-            using var job = ExportJob.Begin(progress, cts.Token);
-            return Exporter.Run(view, req);
-        });
-        try
-        {
-            if (await Task.WhenAny(task, Task.Delay(700)) != task)
-            {
-                _ = task.ContinueWith(_ => Dispatcher.InvokeAsync(prog.Finish), TaskScheduler.Default);
-                prog.ShowDialog();
-            }
-            var r = await task;
-            _status.Text = Loc.F("Exportiert: {0}", "Exported: {0}", r.Path);
-            ExportResultDialog.Show(this, r, req.Format);
-        }
+        ExportResult? r = null;
+        try { r = await ExportRunner.Run(this, _path, req, req.Language ?? _view.Language); }
         catch (OperationCanceledException) { _status.Text = Loc.L("Export abgebrochen – am Ziel wurde nichts verändert.", "Export cancelled – nothing was changed at the target."); }
-        catch (ExportTargetException ex) { Msg.Show(ex.Message, Loc.L("Exportieren", "Export"), MessageBoxButton.OK, MessageBoxImage.Warning); }
-        catch (Exception ex) when (TargetLocked(ex, req.Target)) { retry = AskRetryLocked(req); }
         catch (Exception ex) { UiApp.ShowError(ex); }
-        finally
-        {
-            prog.Finish();
-            _exporting = false;
-            if (root != null) root.IsHitTestVisible = true;
-            Cursor = null;
-        }
-        if (retry) RunExport(req);
-    }
-
-    /// <summary>
-    /// Ist das Ziel von einem anderen Programm gesperrt? Beim Ersetzen meldet Windows dann oft nur „Zugriff verweigert“ –
-    /// deshalb wird bei dieser Meldung nachgesehen, ob sich die Zieldatei exklusiv öffnen lässt. Echte Rechteprobleme
-    /// (schreibgeschützter Ordner) bleiben normale Fehler.
-    /// </summary>
-    static bool TargetLocked(Exception ex, string? target)
-    {
-        static bool Sharing(IOException io) => (io.HResult & 0xFFFF) is 32 or 33;   // Freigabe- bzw. Sperrverletzung
-        if (ex is IOException io && Sharing(io)) return true;
-        if (ex is not UnauthorizedAccessException || string.IsNullOrEmpty(target) || !File.Exists(target)) return false;
-        try { using var f = File.Open(target, FileMode.Open, FileAccess.ReadWrite, FileShare.None); return false; }
-        catch (IOException probe) { return Sharing(probe); }
-        catch { return false; }
-    }
-
-    /// <summary>
-    /// Zieldatei ist noch geöffnet (z. B. in Word oder einem PDF-Programm): mit den Knöpfen „Wiederholen“ und „Abbrechen“
-    /// fragen (seit .NET 10 eigene MessageBox-Schaltflächen) – nach dem Schließen genügt ein Klick.
-    /// </summary>
-    bool AskRetryLocked(ExportRequest req)
-    {
-        string file = string.IsNullOrEmpty(req.Target) ? Loc.L("Die Datei", "The file") : Loc.F("„{0}“", "“{0}”", Path.GetFileName(req.Target.TrimEnd('\\', '/')));
-        return Msg.Show(Loc.F("Die Zieldatei ist noch geöffnet\n\n{0} ist in einem anderen Programm geöffnet, zum Beispiel in Word oder einem PDF-Programm. Schließen Sie die Datei dort und wählen Sie „Wiederholen“.",
-                "The target file is still open\n\n{0} is open in another program, for example Word or a PDF viewer. Close the file there and choose “Retry”.", file),
-            Loc.L("Exportieren", "Export"), MessageBoxButton.RetryCancel, MessageBoxImage.Warning) == MessageBoxResult.Retry;
+        finally { _exporting = false; }
+        if (r == null) return;
+        _status.Text = Loc.F("Exportiert: {0}", "Exported: {0}", r.Path);
+        _staleExport = null;
+        UpdateHint();
+        ExportResultDialog.Show(this, r, req.Format);
     }
 }

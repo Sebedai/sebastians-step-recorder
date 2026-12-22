@@ -10,7 +10,7 @@ namespace StepRecorder.Tests;
 [Collection("Loc")]
 public class RichRefsTests : IDisposable
 {
-    readonly string _folder = SyntheticSession.Create();
+    readonly string _folder = SyntheticSession.Create(withHotkey: true);
     readonly string _out = Path.Combine(Path.GetTempPath(), "steprec-refs-" + Guid.NewGuid().ToString("N")[..8]);
     public void Dispose() { try { Directory.Delete(_folder, true); } catch { } try { Directory.Delete(_out, true); } catch { } }
 

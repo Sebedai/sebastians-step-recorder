@@ -26,7 +26,7 @@ public sealed class Glossary
         }
         if (_map.Count == 0) return;
         var alt = string.Join("|", _map.Keys.OrderByDescending(k => k.Length).Select(Regex.Escape));
-        _rx = new Regex(@"(?<![\p{L}\p{N}])(?:" + alt + @")(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+        _rx = new Regex(@"(?<![\p{L}\p{N}])(?:" + alt + @")(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     }
 
     public static Glossary FromSettings()

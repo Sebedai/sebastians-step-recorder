@@ -47,7 +47,7 @@ static class SettingsExchangeDialogs
         var current = AppSettings.Load();
         bool templates = false;
         if (current.DocTemplates.Count > 0)
-            templates = Msg.Show(Loc.F("Auch die {0} Dokumentvorlagen entfernen?", "Also remove the {0} document templates?", current.DocTemplates.Count), Loc.L("Zurücksetzen", "Reset"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            templates = Msg.Show(Loc.F("Auch die {0} Dokumentvorlagen entfernen?", "Also remove the {0} document templates?", current.DocTemplates.Count), Loc.L("Zurücksetzen", "Reset"), MessageBoxButton.YesNo, MessageBoxImage.Question, yes: Loc.L("Auch entfernen", "Remove too"), no: Loc.L("Behalten", "Keep")) == MessageBoxResult.Yes;
         return Confirm(owner, SettingsExchange.PlanReset(current, templates), Loc.L("Einstellungen zurücksetzen", "Reset settings"));
     }
 
@@ -78,8 +78,8 @@ static class SettingsExchangeDialogs
             }
             body.Children.Add(U.Text(Loc.L("Ohne Häkchen bleibt der bisherige Schutz bestehen.", "Without a tick, the current protection stays."), 12, fg: Theme.Muted, margin: new Thickness(0, 6, 0, 0)));
         }
-        body.Children.Add(U.Text(Loc.L("Die bisherigen Einstellungen werden gesichert und lassen sich zurückholen. Nicht gespeicherte Änderungen im Einstellungsfenster gehen verloren.",
-            "The current settings are backed up and can be restored. Unsaved changes in the settings window are lost."), 12, fg: Theme.Muted, margin: new Thickness(0, 12, 0, 0)));
+        body.Children.Add(U.Text(Loc.L("Die bisherigen Einstellungen werden gesichert und lassen sich zurückholen.",
+            "The current settings are backed up and can be restored."), 12, fg: Theme.Muted, margin: new Thickness(0, 12, 0, 0)));
         bool applied = false;
         U.Dialog(w, heading, new ScrollViewer { Content = body, MaxHeight = 520, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, U.Primary(Loc.L("Übernehmen", "Apply"), () =>
         {
@@ -107,7 +107,7 @@ static class DiagnosticsDialog
             var path = Diagnostics.CreatePackage(dlg.FileName, new DiagnosticsExtras(Invisibility.LastResult, Invisibility.LastFailure, UiApp.Instance.HotkeyFailures, StepRecorder.Export.Ocr.Available));
             if (Msg.Show(Loc.F("Diagnose-Paket erstellt\n\n{0}\n\nEnthält: info.txt (Programm und System), settings.json (Einstellungen ohne persönliche Angaben), state.json (Fenstergrößen), log.txt (Protokoll). Keine Aufnahmen, keine Bilder, keine getippten Texte.\n\nDas Programm versendet nichts – Sie geben die Datei selbst weiter. Im Ordner zeigen?",
                     "Diagnostics package created\n\n{0}\n\nContains: info.txt (program and system), settings.json (settings without personal data), state.json (window sizes), log.txt (log). No recordings, no images, no typed text.\n\nThe program sends nothing – you pass the file on yourself. Show in folder?", path),
-                    Loc.L("Diagnose-Paket", "Diagnostics package"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+                    Loc.L("Diagnose-Paket", "Diagnostics package"), MessageBoxButton.YesNo, MessageBoxImage.Information, yes: Loc.L("Im Ordner zeigen", "Show in folder"), no: Loc.L("Schließen", "Close")) == MessageBoxResult.Yes)
                 Shell.Reveal(path);
         }
         catch (Exception ex) { UiApp.ShowError(ex); }

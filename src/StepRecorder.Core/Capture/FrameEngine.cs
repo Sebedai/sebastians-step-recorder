@@ -473,11 +473,7 @@ public sealed class FrameEngine : IDisposable
 
     static byte[] EncodeRgb(Bitmap bmp)
     {
-        using var rgb = new Bitmap(bmp.Width, bmp.Height, PixelFormat.Format24bppRgb);
-        using (var g = Graphics.FromImage(rgb)) g.DrawImageUnscaled(bmp, 0, 0);
-        using var ms = new MemoryStream();
-        rgb.Save(ms, ImageFormat.Png);
-        return ms.ToArray();
+        return FrameBlobs.EncodeKey(bmp);
     }
 
     static unsafe byte[] EncodeDelta(Bitmap baseBmp, Bitmap cur, Rectangle rect)
@@ -503,7 +499,7 @@ public sealed class FrameEngine : IDisposable
         }
         finally { baseBmp.UnlockBits(da); cur.UnlockBits(db); patch.UnlockBits(dp); }
         using var ms = new MemoryStream();
-        patch.Save(ms, ImageFormat.Png);
+        patch.SavePng(ms);
         return ms.ToArray();
     }
 

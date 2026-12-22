@@ -160,6 +160,14 @@ public static class Exporter
         };
     }
 
+    /// <summary>Freier Name neben einer vorhandenen Datei: „Titel.pdf“ → „Titel (2).pdf“ – damit ein Export mit einem Klick nichts Fremdes ersetzt.</summary>
+    public static string FreeTarget(string path)
+    {
+        string dir = Path.GetDirectoryName(path) ?? "", name = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path), p = path;
+        for (int i = 2; File.Exists(p) || Directory.Exists(p); i++) p = Path.Combine(dir, $"{name} ({i}){ext}");
+        return p;
+    }
+
     /// <summary>Ziel eines Auftrags auflösen (Ordnerangabe bei Dateiformaten → Titel als Dateiname).</summary>
     public static string ResolveTarget(SessionView view, ExportRequest r)
     {

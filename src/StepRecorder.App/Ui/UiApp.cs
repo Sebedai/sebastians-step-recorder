@@ -15,7 +15,9 @@ sealed class UiApp : Application
 
     public static int Start(string[] args)
     {
-        if (!SingleInstance.TryAcquire())
+        // Schnappschüsse für die Entwicklung laufen neben einem offenen Programm, ohne ihm etwas zu schicken
+        if (DevSnapshots.Requested) { if (Environment.GetEnvironmentVariable("STEPRECORDER_DATADIR") is { Length: > 0 } dir) AppPaths.OverrideDataDir = dir; }
+        else if (!SingleInstance.TryAcquire())
         {
             bool fwd = SingleInstance.Forward(args.Length == 0 ? new[] { "--activate" } : args);
             if (!fwd) return 6;
@@ -39,18 +41,17 @@ sealed class UiApp : Application
         Accessibility.Install();
         DevSnapshots.Install();
         Invisibility.Install();
-        SingleInstance.Listen();
-        SingleInstance.ArgsReceived += HandleArgs;
-        RegisterGlobalHotkeys();
+        if (!DevSnapshots.Active)
+        {
+            SingleInstance.Listen();
+            SingleInstance.ArgsReceived += HandleArgs;
+            RegisterGlobalHotkeys();
+        }
         _cliRecord = args.Length > 0 && args[0] == "record";
         _cliJson = args.Contains("--json");
         _cliRecordOnly = _cliRecord && Array.IndexOf(args, "--after-stop") is int ai && ai >= 0 && ai + 1 < args.Length && args[ai + 1] == "none";
-        // Ersteinrichtung: nur beim normalen Start ohne Befehl
-        if ((args.Length == 0 || args[0] == "--activate") && FirstRunDialog.ShowIfFirstRun(_firstRun))
-        {
-            Resources.MergedDictionaries.Clear();
-            Theme.Init(this);
-        }
+        // Begrüßung: nur beim normalen Start ohne Befehl
+        if ((args.Length == 0 || args[0] == "--activate") && FirstRunDialog.ShowIfFirstRun(_firstRun, this) is { } page) { ShowStart(page); return; }
         HandleArgs(args);
     }
 
@@ -90,6 +91,7 @@ sealed class UiApp : Application
         Log("args: " + AppLog.ArgNames(args));
         // Anfrage eines KI-Agenten (vom MCP-Server zugestellt) – der Mensch entscheidet im Dialog
         if (args.Length > 1 && args[0] == "--recording-request") { AgentRequests.Handle(args[1]); return; }
+        if (args.Length > 1 && args[0] == "--page") { ShowStart(args[1]); return; }
         if (args.Length == 0 || args[0] == "--activate")
         {
             if (Recording != null) { Recording.ShowRunningNotice(); return; }
@@ -112,7 +114,11 @@ sealed class UiApp : Application
             return;
         }
         if (args[0] == "support") { ShowStart(); _start?.ShowSupport(); return; }
-        if (Session.LooksLikeSession(args[0])) { OpenViewer(args[0]); return; }
+        if (Session.LooksLikeSession(args[0]))
+        {
+            try { OpenViewer(args[0]); } catch (Exception ex) { ShowError(ex); MaybeShutdown(); }   // kein Fenster offen: nicht unsichtbar weiterlaufen
+            return;
+        }
         ShowStart();
     }
 
@@ -127,11 +133,28 @@ sealed class UiApp : Application
 
     public void HideStart() => _start?.Hide();
 
+    /// <summary>
+    /// Programm neu starten und auf der genannten Seite wieder öffnen (Darstellung oder Sprache geändert). Offene Editoren werden
+    /// vorher geschlossen; bricht jemand dabei „Behalten oder verwerfen?“ ab, bleibt alles, wie es ist.
+    /// </summary>
+    public void Restart(string page)
+    {
+        if (Recording != null || Environment.ProcessPath is not { } exe) return;
+        foreach (var v in Windows.OfType<ViewerWindow>().ToList()) v.Close();
+        if (Windows.OfType<ViewerWindow>().Any()) return;
+        HideReadyTray(); UnregisterGlobalHotkeys();
+        SingleInstance.Release();
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, ArgumentList = { "--page", page } });
+        Shutdown(0);
+    }
+
     /// <summary>Sofort-Bildschirmfoto: Bereich wählen, aufnehmen, als Aufnahme mit einem Bildschritt im Editor öffnen.</summary>
     public void QuickScreenshot()
     {
+        bool back = _start is { IsVisible: true };
+        if (back) _start!.Hide();   // von der Startseite aus: sonst läge sie selbst über dem, was fotografiert werden soll
         var rect = RegionPicker.Pick(null);
-        if (rect is not { } r || r.Width < 4 || r.Height < 4) { if (_start == null) MaybeShutdown(); return; }
+        if (rect is not { } r || r.Width < 4 || r.Height < 4) { if (back) _start?.Show(); else if (_start == null) MaybeShutdown(); return; }
         // Auswahlfenster ist geschlossen und ohnehin aus Bildschirmfotos ausgeschlossen; kurz warten, bis es verschwunden ist
         Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
         System.Threading.Thread.Sleep(80);
@@ -206,7 +229,7 @@ sealed class UiApp : Application
         var v = ViewerFor(path);
         if (v == null)
         {
-            v = new ViewerWindow(path);
+            v = NewViewer(path);
             v.Closed += (_, _) => { MaybeShutdown(); _start?.RescanLibrary(); };
             v.Show();
             AppSettings.Load().AddRecent(path);
@@ -215,6 +238,25 @@ sealed class UiApp : Application
         v.Activate();
         if (anchor is long a) v.JumpTo(a, search);
         return v;
+    }
+
+    /// <summary>Editorfenster anlegen; geht das nicht, sagt die Meldung, warum und welche Aufnahme es betrifft.</summary>
+    static ViewerWindow NewViewer(string path)
+    {
+        try { return new ViewerWindow(path); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or System.Text.Json.JsonException)
+        {
+            string why = ex switch
+            {
+                DirectoryNotFoundException or FileNotFoundException => Loc.L("Ordner oder Datei ist nicht mehr da – vielleicht verschoben oder gelöscht.", "The folder or file is no longer there – perhaps it was moved or deleted."),
+                IOException { HResult: unchecked((int)0x80070020) or unchecked((int)0x80070021) } => Loc.L("Ein anderes Programm benutzt sie gerade, zum Beispiel eine Synchronisierung oder Datensicherung. Bitte gleich noch einmal versuchen.",
+                    "Another program is using it, for example a sync or backup tool. Please try again in a moment."),
+                InvalidDataException when path.EndsWith(".steprec", StringComparison.OrdinalIgnoreCase) => Loc.L("Die Datei ist beschädigt oder unvollständig, zum Beispiel nach einem abgebrochenen Download.",
+                    "The file is damaged or incomplete, for example after an interrupted download."),
+                _ => ex.Message
+            };
+            throw new InvalidOperationException(Loc.L("Die Aufnahme lässt sich nicht öffnen", "The recording cannot be opened") + "\n\n" + why + "\n\n" + path, ex);
+        }
     }
 
     public static RecordingOptions OptionsFromSettings(ScopeMode scope)

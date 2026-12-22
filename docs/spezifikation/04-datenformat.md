@@ -1,6 +1,6 @@
 # 04 · Datenformat
 
-Status: Entwurf 0.1 · Stand: 2026-11-11
+Status: Entwurf 0.1 · Stand: 2026-12-22
 
 Dieses Dokument ist die kanonische Definition des Sitzungsformats von StepRecorder. Es legt fest, welche Dateien eine Aufzeichnung bilden, welche Felder jedes Ereignis trägt, wie Zeit und Koordinaten gemeint sind, wie Bilder gespeichert werden und wie abgeleitete Schritte (`steps.json`) und Bearbeitungen (`edits.json`) aussehen. Alle anderen Dokumente verwenden die hier definierten Namen. Wie die Ereignisse entstehen, steht im [Aufzeichnungskern](03-aufzeichnungskern.md); wie aus ihnen Schritte werden, in der [Schritterkennung](05-schritterkennung.md); wann maskiert und geschwärzt wird, in [Datenschutz und Sicherheit](10-datenschutz-und-sicherheit.md).
 
@@ -2198,7 +2198,7 @@ Freies Objekt des Anleitungs-Exports; andere Leser ignorieren es.
 <a id="edits-goal"></a>
 ### 13.12 Ziel-Angaben (`goal`)
 
-Ändert der Autor im Viewer, was die Aufnahme zeigen soll, steht die Änderung hier. Manifest und Journal bleiben unverändert.
+Ändert der Autor im Viewer, was die Aufnahme zeigen soll (Titelseite, Abschnitt „Einleitung und Texte“), steht die Änderung hier. Manifest und Journal bleiben unverändert. Gespeichert wird nur, was von der Aufnahme abweicht: Trägt der Autor wieder den ursprünglichen Wortlaut ein, verschwindet das Feld, und ohne Felder entfällt `goal` ganz. Eine geänderte Angabe gilt wieder als nicht durchgesehen.
 
 | Feld | Typ | Pfl. | Bedeutung |
 |---|---|---|---|
@@ -2554,7 +2554,7 @@ Mitgelieferte Stile: **Klassisch** (kein Block), **Nummern** (`click: none`, `st
 | `cache/thumbs/<Bild-Kennung>-<Kantenlänge>.jpg` | Vorschaubilder |
 | `cache/full/<Bild-Kennung>.png` | Wiederhergestellte Vollbilder |
 | `cache/journal.idx` | Sprungtabelle `seq` → Dateiposition und Zeitindex |
-| `cache/catalog.json` | Teure Angaben für die Bibliothek: Zahl der ungeprüften Eingaben und der Anleitungsschritte. Felder: `stamp` (Revision von `edits.json`, letzte `seq`, Regelversion, getrennt durch `\|`), `journalBytes` (Länge von `events.jsonl`), `unreviewed`, `guideSteps`. Gilt nur, solange Revision und Journallänge zum Stand der Sitzung passen. |
+| `cache/catalog.json` | Teure Angaben für die Bibliothek: Zahl der ungeprüften Eingaben und der Anleitungsschritte. Felder: `stamp` (Revision von `edits.json`, Zählweise der Anleitungsschritte – derzeit `2` –, Regelversion und letzte `seq`, getrennt durch `\|`), `journalBytes` (Länge von `events.jsonl`), `unreviewed`, `guideSteps` (Zahl der nummerierten Schritte der Anleitung; Textabschnitte, Pausen und Privatmodus zählen nicht). Gilt nur, solange Revision und Journallänge zum Stand der Sitzung passen. |
 | `cache/thumbs/list-<Breite>.png` | Vorschaubild der Bibliothek und des Startfensters: Vorher-Bild des ersten Anleitungsschritts **über die Leseschicht**, also mit allen Schwärzungen (Standardbreite 192). Daneben `list-<Breite>.png.json` mit `journalBytes` und `revision` als Stand. |
 | `cache/search/` | Suchindex der Sitzung, siehe unten |
 
@@ -2575,8 +2575,8 @@ Felder von `meta.json`:
 | Feld | Typ | Pfl. | Bedeutung |
 |---|---|---|---|
 | `format` | string | ● | Konstant `"steprec.search"`. |
-| `version` | int | ● | Version des Indexformats, hier `1`. Ein Leser, der die Version nicht kennt, verwirft den Index und baut ihn neu. |
-| `stamp` | string | ● | Stand der Sitzung, aus dem der Index entstand: Indexversion, `revision` aus `edits.json` (`0` ohne Datei), Länge von `events.jsonl` in Bytes, Regelversion der Schritte und Sprache, getrennt durch `\|` (`1\|7\|482113\|1.5.0\|de`). Ein Index mit anderem Stand gilt als veraltet. |
+| `version` | int | ● | Version des Indexformats, hier `2`. Ein Leser, der die Version nicht kennt, verwirft den Index und baut ihn neu. |
+| `stamp` | string | ● | Stand der Sitzung, aus dem der Index entstand: Indexversion, `revision` aus `edits.json` (`0` ohne Datei), Länge von `events.jsonl` in Bytes, Regelversion der Schritte und Sprache, getrennt durch `\|` (`2\|7\|482113\|1.5.0\|de`). Ein Index mit anderem Stand gilt als veraltet. |
 | `sessionId` | string | ● | Zugehörige Sitzung. |
 | `entries` | int | ● | Zahl der Einträge. |
 
@@ -2586,6 +2586,7 @@ Je Zeile in `entries.jsonl`:
 |---|---|---|---|
 | `s` | string | ● | Kennung des Schritts (`s1734`). |
 | `n` | int | ● | Schrittnummer in der wirksamen Schrittfolge. |
+| `g` | string | ○ | Nummer in der Anleitung (`"3"`, bei Unterschritten `"2.1"`) – die Nummer, die auch der Editor zeigt. Leer bei Textabschnitten; fehlt, wenn der Schritt in der Anleitung nicht vorkommt. |
 | `a` | int | ● | Anker des Schritts. |
 | `t` | int | ● | Zeit des Schritts (µs seit Aufnahmebeginn). |
 | `f` | enum | ● | Art des Texts: `stepText` (Kurzfassung, Protokollsatz und vom Autor gesetzter Schritttext), `elements` (Name des Ziel-Elements), `windows` (Fenstertitel), `typed` (getippter Text, nur bei durchgesehenen Eingaben), `comments` (Kommentar des Autors), `markers` (Bezeichnung eines Markers). |
@@ -2600,12 +2601,12 @@ Regeln:
 2. **Nur über die Leseschicht.** Jeder Eintrag ist ein Text, den die Leseschicht in diesem Moment auch an den MCP-Server ausgeben würde. In den Index kommen deshalb **nie**: geschwärzte Inhalte, maskierte Eingaben (ihr Inhalt existiert nicht), ungeprüfte auffällige Eingaben, interne und ausgeblendete Kommentare, Texte aus verworfenen Abschnitten und die Originalwerte von Verallgemeinerungen – dort steht der Platzhalter. Auch die Platzhalter der Leseschicht selbst (`[geschwärzt]`, `{unreviewed:N}`, `{masked:N}`) werden nicht aufgenommen.
 3. **Verwerfen.** Ändert sich etwas, das die Sicht der Leseschicht bestimmt, wird der Ordner `cache/search/` gelöscht, **bevor** die Änderung gespeichert ist: Schwärzungen, Verallgemeinerungen, der Stand der Durchsicht, Art und Sichtbarkeit von Kommentaren, Ziel-Angaben, Ersetzungen, verworfene Abschnitte. Zusätzlich gilt ein Index als veraltet und wird nicht benutzt, wenn `stamp` nicht zum Stand der Sitzung passt – andere `revision` von `edits.json`, andere Länge des Journals, andere Regelversion oder andere Sprache.
 4. **Vertraulich wie eine Ausgabe.** Der Index liegt in `cache/`, wird nie in `.steprec` gepackt und nach endgültigem Schwärzen mit dem ganzen Ordner geleert.
-5. **Kein Austauschformat.** Der Aufbau gilt für `version` 1. Neue Arten in `f` und neue Felder dürfen mit einer höheren Version hinzukommen; ein Programm darf daneben eigene Hilfsdateien im selben Ordner führen, die denselben Regeln unterliegen.
+5. **Kein Austauschformat.** Der Aufbau gilt für `version` 2 (gegenüber `1` kam `g` hinzu). Neue Arten in `f` und neue Felder dürfen mit einer höheren Version hinzukommen; ein Programm darf daneben eigene Hilfsdateien im selben Ordner führen, die denselben Regeln unterliegen.
 
 ```json
-{"s":"s1700","n":6,"a":1700,"t":81290000,"f":"typed","x":"notiz.txt"}
-{"s":"s1734","n":7,"a":1734,"t":83412000,"f":"elements","x":"Speichern"}
-{"s":"s1734","n":7,"a":1734,"t":83412000,"f":"windows","x":"Speichern unter"}
+{"s":"s1700","n":6,"a":1700,"t":81290000,"f":"typed","x":"notiz.txt","g":"4"}
+{"s":"s1734","n":7,"a":1734,"t":83412000,"f":"elements","x":"Speichern","g":"5"}
+{"s":"s1734","n":7,"a":1734,"t":83412000,"f":"windows","x":"Speichern unter","g":"5"}
 {"s":"s352","n":3,"a":352,"t":13180000,"f":"comments","x":"Der Text ist beliebig. Wichtig ist der Speichervorgang ab Schritt 5."}
 ```
 

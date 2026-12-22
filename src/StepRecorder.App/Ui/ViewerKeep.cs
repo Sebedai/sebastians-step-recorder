@@ -34,7 +34,7 @@ sealed partial class ViewerWindow
         string path = _view.Session.Path;
         var r = RecycleBin.Delete(new[] { path }, out var error);
         if (r == RecycleResult.NoRecycleBin
-            && Msg.Show(Loc.L("Auf diesem Laufwerk gibt es keinen Papierkorb. Aufnahme endgültig löschen?", "There is no recycle bin on this drive. Delete the recording permanently?"), AppInfo.DisplayName, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            && Msg.Show(Loc.L("Auf diesem Laufwerk gibt es keinen Papierkorb. Aufnahme endgültig löschen?", "There is no recycle bin on this drive. Delete the recording permanently?"), AppInfo.DisplayName, MessageBoxButton.YesNo, MessageBoxImage.Warning, yes: Loc.L("Endgültig löschen", "Delete permanently"), no: Loc.L("Abbrechen", "Cancel")) == MessageBoxResult.Yes)
         {
             try { Directory.Delete(path, true); r = RecycleResult.Recycled; } catch (Exception ex) { error = ex.Message; }
         }
@@ -62,7 +62,7 @@ sealed class KeepDialog : DialogWindow
             _dont,
         } };
         U.Dialog(this, Loc.L("Aufnahme behalten?", "Keep the recording?"), p,
-            U.Primary(Loc.L("Behalten", "Keep"), () => { Choice = "keep"; DialogResult = true; }),
+            U.Primary(Loc.L("Behalten", "Keep"), () => { Choice = "keep"; DialogResult = true; }).OnEnter(),
             U.Btn(Loc.L("Verwerfen", "Discard"), () => { Choice = "discard"; DialogResult = true; }),
             U.Btn(Loc.L("Abbrechen", "Cancel"), () => { Choice = null; DialogResult = false; }));
     }

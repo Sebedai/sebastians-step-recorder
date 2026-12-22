@@ -7,7 +7,7 @@ using StepRecorder.Settings;
 
 namespace StepRecorder.App.Ui;
 
-/// <summary>Veröffentlichen (13, Paket 38, F12): mehrere Formate × Sprachen in einen Ordner, je Sprache ein Unterordner.</summary>
+/// <summary>Mehrere Formate auf einmal (13, Paket 38, F12): mehrere Formate × Sprachen in einen Ordner, je Sprache ein Unterordner.</summary>
 sealed class BatchExportDialog : DialogWindow
 {
     readonly List<(CheckBox box, string id)> _formats = new(), _langs = new();
@@ -39,11 +39,11 @@ sealed class BatchExportDialog : DialogWindow
             U.Field(Loc.L("Formate", "Formats"), fRow), U.Field(Loc.L("Sprachen", "Languages"), lRow, Loc.L("Mehrere Sprachen: je Sprache ein Unterordner (de, en).", "Several languages: one subfolder per language (de, en).")),
             U.Field(Loc.L("Zielordner", "Target folder"), row),
         } };
-        U.Dialog(this, Loc.L("Veröffentlichen", "Publish"), p, U.Primary(Loc.L("Exportieren", "Export"), () =>
+        U.Dialog(this, Loc.L("Mehrere Formate auf einmal", "Several formats at once"), p, U.Primary(Loc.L("Exportieren", "Export"), () =>
         {
             if (Formats.Count == 0 || Languages.Count == 0 || Folder.Length == 0) { Msg.Show(Loc.L("Bitte mindestens ein Format, eine Sprache und einen Ordner wählen.", "Please choose at least one format, one language and a folder.")); return; }
             DialogResult = true;
-        }), U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
+        }).OnEnter(), U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
     }
 }
 
@@ -52,33 +52,33 @@ sealed partial class ViewerWindow
     /// <summary>Stapel-Export aus dem Editor.</summary>
     async void PublishBatch()
     {
-        InlineCommit(now: true);
-        if (_view.UnreviewedCount > 0) { Msg.Show(Loc.L("Bitte zuerst die auffälligen Eingaben durchsehen.", "Please review the flagged inputs first.")); return; }
+        InlineCommit();
+        if (!ReviewedFor("pdf")) return;
         string def = Path.Combine(Path.GetDirectoryName(Exporter.DefaultTarget(_view, "pdf", null)) ?? _path, Loc.L("Veröffentlichung", "Publication"));
         var d = new BatchExportDialog(def, _view.Language) { Owner = this };
         if (d.ShowDialog() != true) return;
         var jobs = BatchExport.Plan(d.Formats, d.Languages, d.Folder);
         string path = _path;
-        var errors = new List<string>();
-        int done = await ExportProgressWindow.Run(this, Loc.L("Wird veröffentlicht …", "Publishing …"), (progress, ct) =>
+        var settings = AppSettings.Load();
+        var made = new List<string>(); var failed = new List<string>();
+        await ExportProgressWindow.Run(this, Loc.L("Dateien werden erstellt …", "Creating files …"), (progress, ct) =>
         {
-            int n = 0;
             foreach (var job in jobs)
             {
-                if (ct.IsCancellationRequested) break;
+                if (ct.IsCancellationRequested) return false;
                 try
                 {
                     Directory.CreateDirectory(job.Folder);
-                    using var view = SessionView.Open(path, lang: job.Language);
+                    using var view = FirstOpen.View(path, settings, lang: job.Language);
                     using var ej = ExportJob.Begin(progress, ct);
-                    Exporter.Run(view, new ExportRequest { Format = job.Format, Language = job.Language, Target = job.Folder + Path.DirectorySeparatorChar });
-                    n++;
+                    made.Add(Exporter.Run(view, new ExportRequest { Format = job.Format, Language = job.Language, Target = job.Folder + Path.DirectorySeparatorChar }).Path);
                 }
-                catch (Exception ex) { lock (errors) errors.Add($"{job.Format}/{job.Language}: {ex.Message}"); }
+                catch (OperationCanceledException) { return false; }
+                catch (Exception ex) { failed.Add($"{job.Format}/{job.Language}: {ex.Message}"); }
             }
-            return n;
+            return true;
         });
-        Msg.Show(Loc.F("{0} von {1} Dateien erstellt.", "{0} of {1} files created.", done, jobs.Count) + (errors.Count > 0 ? "\n\n" + string.Join("\n", errors) : ""));
-        if (done > 0) Shell.Reveal(d.Folder);
+        if (made.Count + failed.Count > 0) ExportResultDialog.ShowMany(this, d.Folder, jobs.Count, made, failed);
+        else _status.Text = Loc.L("Export abgebrochen – am Ziel wurde nichts verändert.", "Export cancelled – nothing was changed at the target.");
     }
 }

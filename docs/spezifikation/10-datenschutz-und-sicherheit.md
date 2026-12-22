@@ -730,7 +730,7 @@ Eine **Verallgemeinerung** ersetzt einen bestimmten Wert – den eigenen Benutze
 | V5 | **Bilder nur mit bekannter Textlage.** In Bildern wird überdeckt, wo die Lage des Textes bekannt ist: das Rechteck eines Elements, dessen Name oder Wert den Wert enthielt, die Titelzeile eines Fensters, das Feld, in das er getippt wurde, oder eine vom Autor markierte Stelle – immer die ganze Fläche. Eine Texterkennung gibt es nicht. Wo keine Lage bekannt ist, **sagt das Programm das**: beim Anlegen der Regel, in der Qualitätsprüfung vor dem Export (Regel Q15, [09](09-anleitungs-export.md#121-qualitätsprüfung-regelkatalog)) und in den Ausgaben für KI. Es behauptet nie, ein Bild sei bereinigt, wenn es das nicht wissen kann. |
 | V6 | **Dauerhaft erst durch endgültiges Anwenden.** Bis dahin stehen die Originalwerte in den Rohdaten, und die Regel nennt den Wert. Wer den Sitzungsordner weitergibt, gibt beides mit ([10.7](#107-was-eine-schwärzung-nicht-leistet)). Dauerhaft entfernt wird auf denselben zwei Wegen wie beim Schwärzen ([10.8](#108-endgültiges-schwärzen)) – bereinigte Kopie oder an Ort und Stelle. Dabei tritt im Rohprotokoll der Platzhalter an die Stelle des Werts, die Bildflächen werden in den Bilddaten gefüllt, **und die Regel verliert ihren Wert**; die Gegenprobe sucht anschließend nach jedem verallgemeinerten Wert. |
 | V7 | **Kein Ersatz für die Schwärzung von Geheimnissen.** Für Passwörter, Schlüssel und Kontodaten ist die Verallgemeinerung nicht gedacht: Die Regel hielte das Geheimnis im Klartext in `edits.json`. Sieht der Wert einer neuen Regel nach einem treffsicheren Muster der Musterprüfung aus ([11.2](#112-musterprüfung)), rät der Dialog zur Schwärzung. |
-| V8 | **Muster ohne Risiko.** Reguläre Ausdrücke einer Regel werden mit begrenzter Länge und einer Zeitgrenze von 200 ms ausgewertet (04), wenn möglich ohne Zurückverfolgung. Wörtliche Werte (etwa ein Benutzername) laufen als ganzes Wort über die normale Engine, weil die Engine ohne Zurückverfolgung die dafür nötigen Vor- und Rückschau-Konstrukte nicht kann; eigene Muster fallen bei nicht unterstützten Konstrukten auf sie zurück. Eine präparierte Sitzung kann damit weder die Leseschicht aufhalten noch – wegen V2 – Inhalte verfälschen. |
+| V8 | **Muster ohne Risiko.** Reguläre Ausdrücke einer Regel werden mit begrenzter Länge ausgewertet, wenn möglich ohne Zurückverfolgung; eigene Muster, die das nicht zulassen, laufen über die normale Engine mit einer Zeitgrenze von 200 ms. **Überschreitet ein Muster die Grenze, wird der ganze Text durch den Platzhalter ersetzt** – nie unverändert ausgegeben. Wörtliche Werte (etwa ein Benutzername) laufen als ganzes Wort über die normale Engine, weil die Engine ohne Zurückverfolgung die dafür nötigen Vor- und Rückschau-Konstrukte nicht kann; sie können nicht ausufern und haben deshalb keine Zeitgrenze. Eine präparierte Sitzung kann damit weder die Leseschicht aufhalten noch – wegen V2 – Inhalte verfälschen. |
 
 **Vorschläge.** Der Viewer schlägt Regeln für vier Werte vor, die fast jede Aufzeichnung verraten:
 
@@ -832,7 +832,7 @@ Was der Ablauf nicht verhindern kann, sagt sein erster Bildschirm in zwei Sätze
 | NW4 | Exporte enthalten keine Verweise auf fremde Quellen; HTML-Exporte sind in sich geschlossen und sperren Nachladen per Richtlinie ([09](09-anleitungs-export.md#5-html)). |
 | NW5 | Der MCP-Server nutzt nur stdio; Netzwerk-Transporte des SDK werden nicht eingebunden ([06](06-ki-export-und-mcp.md)). |
 | NW6 | Eigener Code verwendet keine Netzwerk-Programmierschnittstellen. XML- und andere Parser lösen keine externen Verweise auf. |
-| NW7 | Links in der Oberfläche (Projektseite, Lizenz) öffnen auf ausdrücklichen Klick den Standardbrowser; die Verbindung baut dann der Browser auf, nicht das Tool. |
+| NW7 | Links in der Oberfläche (Projektseite) öffnen auf ausdrücklichen Klick den Standardbrowser; die Verbindung baut dann der Browser auf, nicht das Tool. Die Lizenztexte zeigt das Programm selbst an. |
 | NW8 | Jede künftige Funktion mit Netzwerkbezug wäre ausdrücklich einzuschalten, standardmäßig aus und eigens dokumentiert – und stünde im Widerspruch zu P2, bräuchte also eine Änderung dieses Grundsatzes. |
 
 ### 12.2 Was nicht in der Hand des Tools liegt
@@ -935,7 +935,7 @@ Dazu passt die Regel L6: Es gibt keine Diagnose-Betriebsart, die die Leseschicht
 - **Packen.** Eine `.steprec`-Datei ist ein ZIP einer Sitzung. Gepackt wird nur, was zur Aufnahme gehört (Manifest, Journal, Schritte, Overlay, Bilder, Mauszeiger, eigene Bilder) – nie `cache/`, `export/`, `history/` oder Sperrdateien; absolute Pfade in Anhängen werden entfernt. Die Bibliothek bietet „Bereinigte Kopie“ (erst nach der Durchsicht) oder „Vollständig“; bei „Vollständig“ nennt der Dialog, was der Empfänger sehen oder aufheben kann, und verlangt eine zweite Bestätigung.
 - **Entpacken ist geschützt.** Ein Archiv wird nie mit einem Sammelaufruf entpackt, sondern Eintrag für Eintrag nach einer Positivliste: nur bekannte Dateien und Ordner der Sitzung; keine Pfadsprünge, Laufwerksangaben, Gerätenamen, Namen länger als 260 Zeichen. Grenzen für Zahl der Einträge (200 000), Gesamtgröße (20 GB), Größe je Eintrag (2 GB) und Kompressionsverhältnis (250 : 1 bei Einträgen über 1 MB); überschreitet ein Eintrag beim Schreiben seine angegebene Größe, bricht das Entpacken ab. Es läuft über einen Zwischenordner und ersetzt erst am Ende: Ein präpariertes Archiv hinterlässt nichts. Nichts aus dem Archiv wird ausgeführt.
 - **Fremde Anhänge.** Verweise auf angehängte Aufnahmen innerhalb einer entpackten Sitzung werden ignoriert; Namen von Bilddateien werden auf die erwartete Form geprüft (64 Hexzeichen), damit keine Pfade außerhalb der Sitzung gelesen werden.
-- **Schreibgeschützt.** Eine geöffnete `.steprec` wird nicht entpackt, sondern gelesen; der Editor zeigt „Schreibgeschützt (.steprec)“ und bietet „Entpacken …“ an. Beim Entpacken in den Aufnahmeordner fragt das Programm bei einer bereits vorhandenen gleichen Aufnahme nach.
+- **Schreibgeschützt.** Eine geöffnete `.steprec` wird nicht entpackt, sondern gelesen; der Editor zeigt „Weitergegebene Datei (.steprec) – nur zum Lesen geöffnet“ und bietet „Zum Bearbeiten übernehmen“ an. Beim Entpacken in den Aufnahmeordner fragt das Programm bei einer bereits vorhandenen gleichen Aufnahme nach.
 - **Zielordner fremder Ausgaben.** KI-Paket und AHK-KI-Paket leeren keinen Ordner, den sie nicht selbst angelegt haben; ein vorhandener fremder Zielordner führt zu Exit-Code 8.
 
 ## 14. Bedrohungsmodell
@@ -1050,11 +1050,9 @@ Die Tabelle der Zusicherungen aus [Abschnitt 1](#1-zweck-und-geltungsbereich), d
 
 | Punkt | Festlegung |
 |---|---|
-| Weg | **SignPath Foundation** – kostenlose Signierung für Open-Source-Projekte |
-| Bedingungen (Stand November 2026; die Bedingungen des Anbieters sind als Entwurf gekennzeichnet und vor M8 erneut zu prüfen) | anerkannte Open-Source-Lizenz ohne kommerzielle Doppellizenz; keine proprietären Bestandteile; aktiv gepflegt; bereits veröffentlicht; Funktionsbeschreibung auf der Download-Seite; Bau der signierten Dateien aus dem öffentlichen Repository |
-| Folgen | Als Herausgeber erscheint „SignPath Foundation“; die Projektseite nennt den Anbieter wie verlangt. Die Bedingung „keine proprietären Bestandteile“ deckt sich mit der Abhängigkeitsregel aus [02](02-architektur.md#technologie). |
+| Weg | *Offen* (O-10 in [11 §9](11-roadmap-tests-risiken.md#9-offene-entscheidungen)): eigenes Zertifikat einer Zertifizierungsstelle (kostenpflichtig; Schlüssel auf Hardware oder in einem Cloud-Schlüsseldienst) |
+| Warum nicht die SignPath Foundation | Sie signiert Open-Source-Projekte kostenlos, verlangt dafür aber eine OSI-anerkannte Lizenz ohne kommerzielle Doppellizenz für alle Bestandteile ([Bedingungen](https://signpath.org/terms), Stand 2026-12-22). MITNC-1.0 schließt ein Unternehmen aus und ist nicht OSI-anerkannt. |
 | Warum nicht Azure | Die Signierung über Azure steht Einzelpersonen nur in den USA und Kanada offen, in der EU nur Organisationen. |
-| Ausweichweg | eigenes Zertifikat einer Zertifizierungsstelle (kostenpflichtig; Schlüssel auf Hardware oder in einem Cloud-Schlüsseldienst) |
 | Was signiert wird | die Single-File-EXE; in der ZIP-Variante alle eigenen Programmdateien; eingebettete eigene Dateien vor dem Bündeln; jeweils mit Zeitstempel, damit die Signatur nach Ablauf des Zertifikats gültig bleibt |
 | Bis dahin | Vorabversionen sind ausdrücklich als unsigniert gekennzeichnet und kommen mit Prüfsummen und der Anleitung, wie man sie prüft |
 
@@ -1250,7 +1248,7 @@ Die Priorität „Soll (Schutzregel: Muss bei Umsetzung)“ bei DS-056 bis DS-06
 7. **Verschlüsselte Sitzungsdateien** als Ausbaustufe.
 8. **Schwellen der Passwortmanager-Erkennung** sind empirisch festzulegen.
 9. **Rechtliche Hinweise** (Abschnitt 15) vor der Veröffentlichung fachlich gegenlesen lassen.
-10. **Bedingungen der SignPath Foundation** vor M8 erneut prüfen; Ausweichweg bereithalten.
+10. **Weg der Code-Signierung** vor M8 entscheiden ([16.3](#163-code-signierung)); die SignPath Foundation scheidet mit der Lizenz MITNC-1.0 aus.
 11. **Zeitablauf der Abfragemaskierung:** Die selbsttätige Maskierung einer erkannten Abfragezeile endet nach 60 s ohne Taste ([6.2](#62-regeln)). Ob dieser Wert passt oder ob die Maskierung bestehen bleiben soll, solange die Abfragezeile sichtbar ist, zeigen die Prüfungen DT-05 und DT-06.
 12. **Optik „Verpixeln“ und „Unschärfe“:** Für KI-Paket und MCP-Server gilt immer die schwarz gefüllte Fläche. Ob die beiden optischen Varianten in Anleitungen erhalten bleiben (so 04 und 08) oder auch dort entfallen sollen, ist eine Produktentscheidung.
 13. **Zähler außerhalb des Aufnahmebereichs:** Festgelegt sind Zahlen je Art. Ob die Zahl der Mausbewegungen (`moves`) einen Nutzen hat oder entfallen kann, zeigt die Praxis.
@@ -1260,4 +1258,4 @@ Die Priorität „Soll (Schutzregel: Muss bei Umsetzung)“ bei DS-056 bis DS-06
 17. **Verallgemeinerung und Durchsicht:** Eine Verallgemeinerung zählt nicht als Durchsicht (V3). Ob eine auffällige Eingabe, die vollständig aus einem verallgemeinerten Wert besteht, trotzdem eine Einzelentscheidung braucht, zeigen die ersten Nutzertests.
 18. **Terminal-Erkennung im echten Terminal bestätigen:** Die Regeln T1 bis T3 sind umgesetzt (6), aber nur mit Unit- und synthetischen Tests geprüft. Offen ist der Versuch O-09 an Windows Terminal und der klassischen Konsole (liefert das TextPattern die Zeile an der Schreibmarke, Dauer, Fehlalarme). Danach ist die Priorität von DS-022 zu prüfen, ebenso der Rückbau der Massenfreigabe „Übrige Klartext-Eingaben: in Ordnung“.
 19. **Freigabetaste in „Streng“:** Ohne sie bleibt in dieser Stufe nur, die Stufe zu wechseln, wenn jemand im Terminal bewusst Klartext braucht. Ob die Taste nachgerüstet wird, entscheidet sich nach ersten Erfahrungen.
-20. **Signierung (SignPath):** nicht umgesetzt; Releases sind unsigniert mit Prüfsummen.
+20. **Signierung:** nicht umgesetzt; Releases sind unsigniert mit Prüfsummen.

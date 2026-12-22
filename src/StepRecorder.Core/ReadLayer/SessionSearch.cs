@@ -6,7 +6,8 @@ using StepRecorder.Steps;
 namespace StepRecorder.ReadLayer;
 
 /// <summary>Ein durchsuchbarer Text eines Schritts (aus der Ausgabesicht – Schwärzungen und Durchsicht sind schon angewendet).</summary>
-public sealed record SearchEntry(string StepId, int Number, long Anchor, long T, string Field, string Text, string? MarkerKind = null);
+/// <param name="GuideNumber">Nummer in der Anleitung („3“, „2.1“), leer bei Textabschnitten, null = steht dort nicht.</param>
+public sealed record SearchEntry(string StepId, int Number, long Anchor, long T, string Field, string Text, string? MarkerKind = null, string? GuideNumber = null);
 
 /// <summary>Treffer der Suche über mehrere Aufnahmen.</summary>
 public sealed record SearchHit(string SessionPath, string SessionId, string SessionTitle, SearchEntry Entry, string Snippet);
@@ -19,7 +20,7 @@ public sealed record SearchHit(string SessionPath, string SessionId, string Sess
 /// </summary>
 public static class SessionSearch
 {
-    public const int IndexVersion = 1;
+    public const int IndexVersion = 2;
     public static readonly string[] Fields = { "stepText", "elements", "windows", "typed", "comments", "markers" };
 
     public static List<SearchEntry> Entries(SessionView view)
@@ -29,10 +30,11 @@ public static class SessionSearch
         foreach (var s in view.All)
         {
             if (s.Redacted) continue;
+            string? number = view.GuideNumber(s);
             void Add(string field, string? text)
             {
                 if (string.IsNullOrWhiteSpace(text)) return;
-                list.Add(new SearchEntry(s.Id, s.Number, s.Anchor, s.TFrom, field, SearchQuery.Normalize(text), s.Kind == "marker" ? s.Json.Obj("input")?.Str("markerKind") : null));
+                list.Add(new SearchEntry(s.Id, s.Number, s.Anchor, s.TFrom, field, SearchQuery.Normalize(text), s.Kind == "marker" ? s.Json.Obj("input")?.Str("markerKind") : null, number));
             }
             Add("stepText", string.Join(" ", new[] { s.Title, s.Protocol, s.AuthorTitle, s.AuthorBody }.Where(x => !string.IsNullOrWhiteSpace(x))));
             Add("elements", s.Json.Obj("target")?.Obj("el")?.Str("name"));
@@ -73,7 +75,7 @@ public static class SessionSearch
             var list = new List<SearchEntry>();
             foreach (var line in File.ReadLines(Path.Combine(IndexDir(path), "entries.jsonl"), Encoding.UTF8))
                 if (JsonNode.Parse(line) is JsonObject o)
-                    list.Add(new SearchEntry(o.Str("s") ?? "", o.Int("n"), o.Long("a"), o.Long("t"), o.Str("f") ?? "", o.Str("x") ?? "", o.Str("m")));
+                    list.Add(new SearchEntry(o.Str("s") ?? "", o.Int("n"), o.Long("a"), o.Long("t"), o.Str("f") ?? "", o.Str("x") ?? "", o.Str("m"), o.Str("g")));
             return list;
         }
         if (!archive && Json.ReadObject(Path.Combine(path, "manifest.json"))?.Str("state") == "recording") return new List<SearchEntry>();
@@ -86,7 +88,7 @@ public static class SessionSearch
                 Directory.CreateDirectory(dir);
                 var sb = new StringBuilder();
                 foreach (var e in entries)
-                    sb.Append(Json.Line(new JsonObject { ["s"] = e.StepId, ["n"] = e.Number, ["a"] = e.Anchor, ["t"] = e.T, ["f"] = e.Field, ["x"] = e.Text, ["m"] = e.MarkerKind }.Clean())).Append('\n');
+                    sb.Append(Json.Line(new JsonObject { ["s"] = e.StepId, ["n"] = e.Number, ["a"] = e.Anchor, ["t"] = e.T, ["f"] = e.Field, ["x"] = e.Text, ["m"] = e.MarkerKind, ["g"] = e.GuideNumber }.Clean())).Append('\n');
                 Json.WriteAtomic(Path.Combine(dir, "entries.jsonl"), sb.ToString());
                 Json.WriteAtomic(Path.Combine(dir, "meta.json"), Json.Pretty(new JsonObject { ["format"] = "steprec.search", ["version"] = IndexVersion, ["stamp"] = Stamp(path, lang), ["sessionId"] = v.Session.SessionId, ["entries"] = entries.Count }));
             }

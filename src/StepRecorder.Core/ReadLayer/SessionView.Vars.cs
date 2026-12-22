@@ -13,7 +13,7 @@ namespace StepRecorder.ReadLayer;
 /// </summary>
 public sealed partial class SessionView
 {
-    static readonly Regex VarRx = new(@"\{\{(\p{L}[\p{L}\p{N} _.-]{0,39})\}\}", RegexOptions.Compiled, TimeSpan.FromMilliseconds(50));
+    static readonly Regex VarRx = new(@"\{\{(\p{L}[\p{L}\p{N} _.-]{0,39})\}\}", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     /// <summary>Eingebaute Variablen (deutscher und englischer Name, Schlüssel).</summary>
     public static readonly (string de, string en, string key)[] BuiltInVars =

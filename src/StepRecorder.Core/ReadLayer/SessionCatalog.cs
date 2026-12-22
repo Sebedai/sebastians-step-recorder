@@ -16,6 +16,10 @@ public sealed class SessionInfo
     public DateTime StartUtc;
     public long DurationUs;
     public int Steps, PrimarySteps;
+    /// <summary>Schritte der Anleitung, wenn sie schon gezählt sind (<see cref="SessionDetails"/>); sonst null.</summary>
+    public int? GuideSteps;
+    /// <summary>Schrittzahl zum Anzeigen: wie im Editor, bis dahin die Hauptschritte aus der Aufnahme.</summary>
+    public int ShownSteps => GuideSteps ?? PrimarySteps;
     public string ProfileId = "";
     /// <summary>complete | recording | recovered | unreadable</summary>
     public string State = "complete";
@@ -27,7 +31,7 @@ public sealed class SessionInfo
     public bool Recording => State == "recording";
 }
 
-/// <summary>Teure Angaben (Durchsicht), zwischengespeichert in <c>cache\catalog.json</c>.</summary>
+/// <summary>Teure Angaben (Durchsicht, Schritte der Anleitung), zwischengespeichert in <c>cache\catalog.json</c>.</summary>
 public sealed record SessionDetails(int Unreviewed, int GuideSteps);
 
 /// <summary>
@@ -114,6 +118,7 @@ public static class SessionCatalog
             info.State = man.Str("state") ?? "complete";
             if (info.State == "recording" && !info.Archive && !Session.IsLockAlive(path)) info.State = "recovered";
             info.Edited = edits != null && edits.Long("revision") > 0;
+            if (!info.Archive && info.State != "recording") info.GuideSteps = Cached(path, edits?.Long("revision") ?? 0)?.GuideSteps;
         }
         catch (Exception ex) { info.State = "unreadable"; info.Error = ex.Message; }
         return info;
@@ -137,7 +142,16 @@ public static class SessionCatalog
     /// <summary>Laufende oder abgestürzte Aufnahmen nicht öffnen – das Öffnen würde sie wiederherstellen (schreiben).</summary>
     static bool Untouchable(string path) => !File.Exists(path) && Json.ReadObject(System.IO.Path.Combine(path, "manifest.json"))?.Str("state") == "recording";
 
-    static string Stamp(SessionView v) => $"{v.Edits.Long("revision")}|{v.Steps.Obj("source").Long("lastSeq")}|{StepParams.BuilderVersion}";
+    /// <summary>Zählweise der Anleitungsschritte – ändert sie sich, gelten gespeicherte Angaben nicht mehr.</summary>
+    const int DetailsVersion = 2;
+    static string StampHead(long revision) => $"{revision}|{DetailsVersion}|{StepParams.BuilderVersion}|";
+
+    /// <summary>Zwischengespeicherte Angaben, solange Overlay, Regeln und Journal dieselben sind – ohne die Leseansicht zu bauen.</summary>
+    static SessionDetails? Cached(string path, long revision)
+    {
+        if (Json.ReadObject(System.IO.Path.Combine(path, "cache", "catalog.json")) is not { } c || c.Str("stamp")?.StartsWith(StampHead(revision), StringComparison.Ordinal) != true) return null;
+        return c.Long("journalBytes") == new FileInfo(System.IO.Path.Combine(path, "events.jsonl")).Length ? new SessionDetails(c.Int("unreviewed"), c.Int("guideSteps")) : null;
+    }
 
     /// <summary>Anzahl ungeprüfter Eingaben und Anleitungsschritte (baut die Leseansicht; zwischengespeichert).</summary>
     public static SessionDetails? Details(string path)
@@ -147,20 +161,14 @@ public static class SessionCatalog
             if (Untouchable(path)) return null;
             bool archive = File.Exists(path);
             string cacheFile = System.IO.Path.Combine(path, "cache", "catalog.json");
-            if (!archive && Json.ReadObject(cacheFile) is { } c && c.Str("stamp") is { } cs)
-            {
-                // Stempel ohne Leseansicht prüfen: Overlay-Revision und Journal-Länge
-                var edits = Json.ReadObject(System.IO.Path.Combine(path, "edits.json"));
-                if (cs.StartsWith((edits?.Long("revision") ?? 0) + "|") && c.Long("journalBytes") == new FileInfo(System.IO.Path.Combine(path, "events.jsonl")).Length)
-                    return new SessionDetails(c.Int("unreviewed"), c.Int("guideSteps"));
-            }
+            if (!archive && Cached(path, Json.ReadObject(System.IO.Path.Combine(path, "edits.json"))?.Long("revision") ?? 0) is { } known) return known;
             using var v = SessionView.Open(path, headless: true);
-            var d = new SessionDetails(v.UnreviewedCount, v.GuideSteps().Count);
+            var d = new SessionDetails(v.UnreviewedCount, v.GuideStepCount);
             if (!archive && v.Session.State != "recording")
                 try
                 {
                     Directory.CreateDirectory(System.IO.Path.GetDirectoryName(cacheFile)!);
-                    Json.WriteAtomic(cacheFile, Json.Line(new JsonObject { ["stamp"] = Stamp(v), ["journalBytes"] = new FileInfo(System.IO.Path.Combine(path, "events.jsonl")).Length, ["unreviewed"] = d.Unreviewed, ["guideSteps"] = d.GuideSteps }));
+                    Json.WriteAtomic(cacheFile, Json.Line(new JsonObject { ["stamp"] = StampHead(v.Edits.Long("revision")) + v.Steps.Obj("source").Long("lastSeq"), ["journalBytes"] = new FileInfo(System.IO.Path.Combine(path, "events.jsonl")).Length, ["unreviewed"] = d.Unreviewed, ["guideSteps"] = d.GuideSteps }));
                 }
                 catch { }
             return d;
@@ -196,7 +204,7 @@ public static class SessionCatalog
                 g.DrawImage(img.Bitmap, 0, 0, width, h);
             }
             using var ms = new MemoryStream();
-            small.Save(ms, ImageFormat.Png);
+            small.SavePng(ms);
             var bytes = ms.ToArray();
             if (!archive && v.Session.State != "recording")
                 try

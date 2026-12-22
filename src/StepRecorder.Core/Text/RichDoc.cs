@@ -162,9 +162,13 @@ public sealed class RichDoc
 
     public static List<RichInline> ParseInline(string s) => ParseInline(s, RichStyle.None, allowLinks: true);
 
+    /// <summary>So weit wird nach dem Ende eines Links oder einer Taste gesucht – länger ist keine Beschriftung (und die Suche bleibt linear).</summary>
+    const int MaxSpan = 2000;
+
     static List<RichInline> ParseInline(string s, RichStyle style, bool allowLinks)
     {
         var res = new List<RichInline>();
+        var dead = new HashSet<int>?[4];   // je Sternzahl: Stellen, von denen aus schon vergeblich nach einem Schließer gesucht wurde
         var text = new StringBuilder();
         void Flush() { if (text.Length > 0) { res.Add(new RichInline(RichKind.Text, text.ToString(), style)); text.Clear(); } }
         int i = 0;
@@ -198,7 +202,7 @@ public sealed class RichDoc
             }
             if (c == '[' && i + 1 < s.Length && s[i + 1] == '[')
             {
-                int e = s.IndexOf("]]", i + 2, StringComparison.Ordinal);
+                int e = s.IndexOf("]]", i + 2, Math.Min(MaxSpan, s.Length - i - 2), StringComparison.Ordinal);
                 if (e > i + 2 && s.IndexOf('\n', i, e - i) < 0)
                 {
                     string inner = s[(i + 2)..e];
@@ -220,7 +224,7 @@ public sealed class RichDoc
                 bool canOpen = (i == 0 || IsPunctOrSpace(s[i - 1])) && i + n < s.Length && !char.IsWhiteSpace(s[i + n]);
                 if (canOpen && n <= 3)
                 {
-                    int close = FindCloser(s, i + n, take);
+                    int close = FindCloser(s, i + n, take, dead[take] ??= new());
                     if (close > i + n)
                     {
                         Flush();
@@ -284,11 +288,19 @@ public sealed class RichDoc
     }
 
     /// <summary>Schließer aus genau <paramref name="n"/> Sternen: davor kein Leerraum, danach Ende, Leerraum oder Satzzeichen; nicht in Code, Platzhalter oder Link.</summary>
-    static int FindCloser(string s, int from, int n)
+    /// <remarks>
+    /// Die Suche hängt nur von der Stelle ab. Trifft sie auf eine Stelle in <paramref name="dead"/>, von der aus schon einmal nichts gefunden wurde,
+    /// endet sie sofort – so bleibt auch ein Text aus lauter offenen Sternen linear.
+    /// </remarks>
+    static int FindCloser(string s, int from, int n, HashSet<int> dead)
     {
         int i = from;
+        var seen = new List<int>();
+        int None() { dead.UnionWith(seen); return -1; }
         while (i < s.Length)
         {
+            if (dead.Contains(i)) return None();
+            seen.Add(i);
             char c = s[i];
             if (c == '\\' && i + 1 < s.Length && IsEscapable(s[i + 1])) { i += 2; continue; }
             if (c == MarkOpen) { int e = s.IndexOf(MarkClose, i + 1); i = e > i ? e + 1 : i + 1; continue; }
@@ -303,14 +315,15 @@ public sealed class RichDoc
             }
             i++;
         }
-        return -1;
+        return None();
     }
 
     static bool TryLink(string s, int i, out int end, out string label, out string url)
     {
         end = 0; label = url = "";
         int close = -1, depth = 0;
-        for (int k = i + 1; k < s.Length; k++)
+        int stop = Math.Min(s.Length, i + MaxSpan);
+        for (int k = i + 1; k < stop; k++)
         {
             if (s[k] == '\\' && k + 1 < s.Length) { k++; continue; }
             if (s[k] == MarkOpen) { int e = s.IndexOf(MarkClose, k + 1); if (e < 0) return false; k = e; continue; }

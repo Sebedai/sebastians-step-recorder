@@ -1,6 +1,6 @@
 # 09 – Anleitungs-Export
 
-Status: Entwurf 0.1 · Stand: 2026-11-11
+Status: Entwurf 0.1 · Stand: 2026-12-22
 
 Dieses Dokument legt fest, wie aus einer Sitzung eine Anleitung für Menschen wird: als HTML, Markdown, Word-Dokument oder PDF; dazu kommen PowerPoint, Klick-Tour, Fehlerbericht, GIF und Video ([8a](#8a-powerpoint) bis [8e](#8e-video-mp4)). Es beschreibt den Exportdialog, die Optionen, die Eigenschaften jedes Formats, Vorlagen, die Entschärfung aufgezeichneter Texte, die Prüfung vor dem Export mit dem Regelkatalog der Qualitätsprüfung, das Support-Paket und den Export über die Kommandozeile. Das KI-Paket ist kein Anleitungs-Export und steht in [06](06-ki-export-und-mcp.md).
 
@@ -52,26 +52,29 @@ Der Anleitungs-Export erzeugt aus einer Sitzung ein Dokument, das ein Leser ohne
 
 ### 3.1 Exportdialog
 
-Aufruf mit `Strg+E` oder über das Exportmenü im Editor. Das Menü bietet nur Formate an, die das Programm erzeugen kann. Die Oberfläche ist zweisprachig; die Beschriftungen folgen der Programmsprache.
+**Der schnellste Weg braucht keinen Dialog:** Der Knopf „Exportieren“ in der Kopfleiste des Editors bietet PDF, Word, HTML und PowerPoint direkt an, das zuletzt benutzte zuerst; bei Support-Fällen und nachgestellten Fehlern kommt der Fehlerbericht dazu, bei KI-Spuren das KI-Paket. Ein Klick erstellt die Datei mit den zuletzt benutzten Optionen dieses Formats und zeigt das Ergebnisfenster ([3.3](#33-nach-dem-export)). Sie entsteht im zuletzt gewählten Ordner dieses Formats, sonst im Ordner `export/` der Aufnahme. Ersetzt wird dabei nur eine Datei, die aus dieser Aufnahme stammt; sonst bekommt die neue einen freien Namen („Titel (2).pdf“). Dasselbe bieten „Datei › Exportieren als“, die Suche nach Befehlen („pdf“) und – ohne den Editor zu öffnen – die Bibliothek und das Kontextmenü der Kacheln unter „Zuletzt“ ([08](08-viewer.md#11-sitzungen-verwalten)).
+
+Der Dialog ist für alles andere da: `Strg+E` oder „Exportieren › Alle Formate und Optionen …“. Er bietet nur Formate an, die das Programm erzeugen kann. Die Oberfläche ist zweisprachig; die Beschriftungen folgen der Programmsprache.
 
 ```
 ┌─ Exportieren ─────────────────────────────────────────────────────────────────────┐
 │ Anleitung                │ HTML – eine einzige Datei für den Browser              │
 │ ▌HTML        eine Datei  │ Zum Verschicken per E-Mail, für das Intranet …         │
-│  Word        bearbeitbar │ Enthält: <Titel>.html – Titel, Einleitung, …           │
-│  PDF         Drucken     │ Qualität: 2 Warnungen, 5 Vorschläge     [Ansehen (F8)] │
-│  Markdown    Wiki, Git   │ Speichern unter: [C:\...\export\html\…] [Durchsuchen …]│
+│  Word        bearbeitbar │ Enthält: Titel, Einleitung, alle Hauptschritte …       │
+│  PDF         Drucken     │ Qualität: 2 Warnungen                   [Ansehen (F8)] │
+│  Markdown    Wiki, Git   │                                                        │
 │  PowerPoint  Folien      │ Sprache: [Deutsch v]        Art: [Standard v]          │
 │ Vorführen und melden     │ Umfang:  [Hauptschritte v]  Bildausschnitt: [Ganzer …] │
-│  Klick-Tour · GIF ·      │ Nachher-Bild: Nie · Bei Änderung · Immer               │
-│  Fehlerbericht           │ ˅ Weitere Optionen                                     │
-│ KI und Automatisierung   │   (Fehlt eine Übersetzung, Mausmarken im Bild,         │
-│  KI-Paket · AutoHotkey   │    beim KI-Paket Bildgröße und ZIP)                    │
-│                                                     [Exportieren]  [Abbrechen]   │
+│  Klick-Tour · GIF ·      │ ˅ Weitere Optionen                                     │
+│  Video · Fehlerbericht   │   (Nachher-Bild, fehlende Übersetzung, Mausmarken,     │
+│ KI und Automatisierung   │    beim KI-Paket Vorher-Bild, Bildgröße und ZIP)       │
+│  KI-Paket · AutoHotkey · │ ────────────────────────────────────────────────────── │
+│  UI-Test                 │ Speichern unter: [C:\...\export\html\…] [Durchsuchen …]│
+│                                                     [Exportieren]  [Abbrechen]    │
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Aufbau:** Links stehen die Formate als Liste in drei Gruppen: *Anleitung* (HTML, Word, PDF, Markdown, PowerPoint), *Vorführen und melden* (Klick-Tour, GIF, Fehlerbericht) und *KI und Automatisierung* (KI-Paket, AutoHotkey). Rechts stehen die Beschreibung, das Ziel und nur die Optionen, die zum gewählten Format passen. Seltenes steht unter „Weitere Optionen“; ob der Bereich offen ist, merkt sich das Programm bis zum Beenden. Das Fenster hat eine feste Größe und springt beim Wechsel des Formats nicht; rechts wird bei Bedarf gescrollt. Die Tab-Taste geht von den Formaten über die Optionen zu „Exportieren“ und „Abbrechen“.
+- **Aufbau:** Links stehen die Formate als Liste in drei Gruppen: *Anleitung* (HTML, Word, PDF, Markdown, PowerPoint), *Vorführen und melden* (Klick-Tour, GIF, Video, Fehlerbericht) und *KI und Automatisierung* (KI-Paket, AutoHotkey, UI-Test). Rechts stehen die Beschreibung und nur die Optionen, die zum gewählten Format passen; das Ziel steht fest darunter, sodass man immer sieht, wohin gespeichert wird. Seltenes steht unter „Weitere Optionen“; ob der Bereich offen ist, merkt sich das Programm bis zum Beenden. Das Fenster behält beim Wechsel des Formats seine Größe; rechts wird bei Bedarf gescrollt. Die Tab-Taste geht von den Formaten über die Optionen zu „Exportieren“ und „Abbrechen“.
 
 - **Vorbelegung:** Der Dialog öffnet mit den Optionen, die für das gewählte Format zuletzt galten ([4.5](#45-gespeicherte-export-einstellungen)). Die Sprache ist die des letzten Exports dieser Aufnahme, sonst die der Anleitungstexte. Beim ersten Mal stammen Darstellung und Ausschnittübersicht aus den Dokument-Einstellungen der Aufnahme.
 - **Zielwahl:** „Speichern unter“ zeigt den vollständigen Pfad der Datei (beim KI-Paket und bei AutoHotkey als KI-Paket den des Ordners). „Durchsuchen …“ wählt Ordner und Namen; „Standardort“ kehrt in den Ordner `export/` der Aufnahme zurück. Ein unvollständiger Pfad wird zurückgewiesen. Das Feld „Enthält“ nennt die Dateien, die entstehen.
@@ -82,7 +85,7 @@ Aufruf mit `Strg+E` oder über das Exportmenü im Editor. Das Menü bietet nur F
 - **Hintergrund, Fortschritt, Abbruch:** Der Export läuft in einer eigenen Leseansicht der Aufnahme im Hintergrund; der Editor ist währenddessen gesperrt. Dauert er länger als 0,7 s, erscheint ein Fortschrittsfenster („<Format> wird erstellt …“, „N von M“ und Phase) mit „Abbrechen“. Gearbeitet wird in einem Arbeitsordner; erst die fertige Ausgabe gelangt an ihr Ziel ([Abschnitt 13](#13-dateibenennung-und-ablage)). Ein Abbruch hinterlässt nichts am Ziel, die Statuszeile meldet ihn.
 - **Ergebnisfenster:** Nach dem Export nennt das Fenster „Export erstellt“ den Pfad, die Warnungen und Hinweise des Exports sowie die Schaltflächen aus [3.3](#33-nach-dem-export).
 - **Aufnahmeprofil (Soll):** Hat das Profil der Sitzung ein Format mit Vorlage festgelegt ([07](07-aufnahme-bedienung.md#47-aufnahmeprofile)), öffnet sich der Dialog nach dem Stopp von selbst über dem Viewer und ist damit ausgefüllt – solange die Sitzung noch keinen eigenen Export hat. Exportiert wird erst mit „Exportieren“; Vorprüfung und Durchsicht gelten wie immer.
-- **Vorschau (Soll)** erzeugt die Ausgabe im Ordner `export/.tmp/` der Sitzung – nie in `%TEMP%` – und öffnet sie im Standardprogramm für das Format. Die Vorschaudatei wird beim Schließen der Sitzung entfernt. Im Dialog fehlt sie noch; die Schaltfläche „Vorschau“ der Kopfleiste im Editor öffnet die Anleitung als HTML im Browser und legt die Datei bei Aufnahmen im Ordner `export/.tmp/vorschau/` ab, bei schreibgeschützten Archiven im Temp-Ordner des Benutzers.
+- **Vorschau (Soll)** erzeugt die Ausgabe im Ordner `export/.tmp/` der Sitzung – nie in `%TEMP%` – und öffnet sie im Standardprogramm für das Format. Die Vorschaudatei wird beim Schließen der Sitzung entfernt. Im Dialog fehlt sie noch; „Exportieren › Vorschau im Browser“ im Editor öffnet die Anleitung als HTML im Browser und legt die Datei bei Aufnahmen im Ordner `export/.tmp/vorschau/` ab, bei schreibgeschützten Archiven im Temp-Ordner des Benutzers.
 - **Soll, noch nicht im Dialog:** die Wahl benannter Vorlagen ([9](#9-vorlagen-und-branding)), der Anrede, der Seitenoptionen und des Umfangs „Auswahl“ sowie die Zeile „Prüfung“ mit allen Befunden der Vorprüfung.
 
 ### 3.2 Ein-Klick-Export
@@ -92,15 +95,15 @@ Aufruf mit `Strg+E` oder über das Exportmenü im Editor. Das Menü bietet nur F
 - Gibt es für die Aufnahme noch keinen Export, öffnet sich der Dialog mit dem zuletzt genutzten Format, sonst mit HTML.
 - Sind auffällige Eingaben ungeprüft, fragt das Programm wie beim Dialog nach der Durchsicht.
 - Fortschritt, Abbruch und Ergebnisfenster verhalten sich wie beim Dialog.
+- **Export aktualisieren:** Hat sich seit dem letzten Export etwas geändert, das in der Datei fehlt, bietet der Editor in der Hinweisleiste „Aktualisieren“ an ([08](08-viewer.md#41b-hilfe-im-richtigen-moment)). Ein Klick schreibt dieselbe Datei mit denselben Optionen neu. Geprüft wird beim Öffnen des Editors und bei jeder Rückkehr in sein Fenster, nicht während der Arbeit. Datei und Bearbeitungsstand des letzten Exports merkt sich das Programm je Aufnahme (`StepRecorder.state.json`); was zurückgenommen wurde, zählt nicht als Änderung.
 - **Soll:** Meldet die Vorprüfung eine Sperre oder Warnung, öffnet sich stattdessen der Dialog mit dem Befund; Hinweise ohne Handlungsbedarf erscheinen in der Erfolgsmeldung. Bisher wertet der Ein-Klick-Export die Qualitätsprüfung nicht aus.
 
 ### 3.3 Nach dem Export
 
-Das Ergebnisfenster „Export erstellt“ zeigt den Pfad und bietet an: **Öffnen**, **Im Ordner zeigen**, **Pfad kopieren** und **Schließen**.
+Das Ergebnisfenster „Export erstellt“ zeigt den Dateinamen und bietet an: **Öffnen**, **Im Ordner zeigen**, **Kopieren** (die Datei selbst – zum Einfügen in E-Mail, Teams oder einen Ordner) und **Schließen**. Entstehen mehrere Dateien auf einmal – „Mehrere Formate auf einmal …“ (`F12`) oder mehrere Aufnahmen aus der Bibliothek –, nennt ein gemeinsames Fenster, was entstanden ist, was noch zu tun ist (Eingaben ansehen) und was nicht ging.
 
 - „Öffnen“ fehlt bei AutoHotkey-Skripten und `.steprec`-Dateien: Ein Skript wird nie durch Öffnen gestartet. Bei Ordnerausgaben öffnet es den Ordner. Fehlt „Öffnen“, ist „Im Ordner zeigen“ die Hauptschaltfläche.
 - Die Statuszeile des Editors nennt außerdem den Pfad („Exportiert: …“).
-- **Datei kopieren** (zum Einfügen als E-Mail-Anhang) ist Soll.
 
 ### 3.4 KI-Paket im selben Dialog
 
@@ -122,7 +125,7 @@ Support-2026-11-11-Editor – notiz.txt.zip
 
 | Bestandteil | Inhalt | Festlegung |
 |---|---|---|
-| Anleitung | HTML als eine Datei nach [Abschnitt 5](#5-html) | Vorlage „Standard“, Hauptschritte, Darstellung wie im Viewer festgelegt, Sprache der Sitzung. Am Anfang stehen Ziel, erwartetes Ergebnis, Bezug und der Hinweis für den Empfänger ([4.6](#46-ziel-marker-neuaufnahmen-und-platzhalter)). |
+| Anleitung | HTML als eine Datei nach [Abschnitt 5](#5-html) | Vorlage „Standard“, Hauptschritte, Darstellung wie im Viewer festgelegt, Sprache der Sitzung. Am Anfang stehen Ziel und erwartetes Ergebnis, dazu der Hinweis für den Empfänger; der Bezug steht im KI-Paket ([4.6](#46-ziel-marker-neuaufnahmen-und-platzhalter)). |
 | KI-Paket | Ordner `<Titel>.ki-paket/` neben der HTML-Datei, nicht noch einmal gepackt; Aufbau nach [06](06-ki-export-und-mcp.md#32-das-ki-paket-im-support-paket) | Detailstufe „Standard“, Bildprofil „kompatibel“, Sprache der Sitzung; ohne Rohereignisse, Text-Schnappschüsse und PDF-Variante. Es ist dasselbe Paket, das `export --format ki` mit Standardoptionen aus der bereinigten Kopie erzeugt. Der Hinweis für den Empfänger steht nicht darin. |
 
 - **Nur diese beiden Ausgaben.** Die Sitzung selbst – Rohprotokoll, Bildspeicher, `edits.json` – ist nicht im Paket.
@@ -150,7 +153,7 @@ Diese Optionen gelten für alle Formate, soweit nicht anders vermerkt. Jede Vorl
 | Kapitel | als Überschriften ausgeben · ignorieren | als Überschriften |
 | Kommentare | einschließen · weglassen | einschließen |
 | Hinweis auf nicht aufgezeichnete Sicherheitsdialoge | an · aus | an |
-| Ziel der Aufnahme voranstellen (Soll) | an · aus | aus; im Support-Paket an |
+| Ziel der Aufnahme voranstellen | Ziel und erwartetes Ergebnis stehen unter der Einleitung, sobald sie angegeben sind; ein eigener Schalter ist Soll | an |
 | Technischer Anhang (Kann) | an · aus | aus |
 
 Nie enthalten sind ausgeblendete Schritte, verworfene Schritte, geschwärzte Inhalte sowie interne und ausgeblendete Kommentare. Das ist keine Option. Ebenso fehlen Schritte, die der Autor durch eine Neuaufnahme ersetzt hat; an ihrer Stelle steht die neue Fassung ([4.6](#46-ziel-marker-neuaufnahmen-und-platzhalter)).
@@ -164,7 +167,7 @@ Geschwärztes erscheint so ([08](08-viewer.md#76-schwärzen-und-verpixeln), [10]
 | Ganzer Schritt | Platzhalter „Schritt geschwärzt“ bzw. „Step redacted“ an seiner Stelle; ist der Schritt zugleich ausgeblendet, fehlt er |
 | Zeitraum | neutraler Hinweis „vom Autor entfernt“, englisch „removed by the author“, an der Stelle des Zeitraums |
 
-Lücken der Aufzeichnung erscheinen in der Anleitung nicht, mit zwei Ausnahmen:
+Lücken der Aufzeichnung – Pause, Privatmodus, ausgeschlossene Programme, Arbeit außerhalb des Aufnahmebereichs – erscheinen in der Anleitung nicht. Sie haben deshalb auch keine Schrittnummer; der Editor zeigt sie als Trennzeile zwischen den Schritten ([08](08-viewer.md#42-schrittliste)), und die Nummern dort sind die der fertigen Anleitung. Es gibt zwei Ausnahmen:
 
 - Ein **vom Autor geschwärzter Zeitraum** erscheint immer als neutraler Hinweis „vom Autor entfernt“ mit Zeitpunkt und Dauer, sofern seine Stelle im gewählten Umfang liegt ([10](10-datenschutz-und-sicherheit.md#105-darstellung)). Dass etwas fehlt, wird nie verschwiegen; was fehlt und warum, steht nirgends.
 - Wo ein **Windows-Sicherheitsdialog** oder ein Fenster mit Adminrechten nicht aufgezeichnet werden konnte, steht ein neutraler Hinweis („An dieser Stelle erschien ein Windows-Sicherheitsdialog, der nicht aufgezeichnet werden konnte.“), damit dem Leser kein Schritt fehlt. Der Autor ersetzt ihn im Viewer durch einen eigenen Hinweisschritt oder schaltet die Option ab.
@@ -203,13 +206,13 @@ Einzelheiten zur Sprache in [Abschnitt 10](#10-sprache-der-schritttexte).
 | Option | Werte | Standard | Formate |
 |---|---|---|---|
 | Titelblatt | an · aus; Felder Titel, Untertitel, Autor, Datum, Version, Logo | aus bei HTML und Markdown (dort Titelblock), an bei DOCX und PDF | alle |
-| Einleitung und Voraussetzungen | Text aus der Sitzungsübersicht, falls vorhanden | an | alle |
+| Einleitung und Voraussetzungen | Texte der Titelseite ([08](08-viewer.md#44-ziel-der-aufnahme-und-marker-typen)), falls vorhanden | an | alle |
 | Inhaltsverzeichnis | automatisch (bei Kapiteln oder mehr als 15 Schritten) · immer · nie | automatisch | alle |
 | Kopf- und Fußzeile | Titel, Seitenzahl „Seite X von Y“, Datum, freier Text | Titel links, Seitenzahl rechts | DOCX, PDF |
 | Seitenformat | A4 · Letter; Hoch · Quer | A4 hoch | DOCX, PDF |
 | Ein Schritt je Seite |
 
-**Seitenformat (umgesetzt):** Steht in den Dokument-Einstellungen der Aufnahme (`edits.guide.doc.page` = `a4` oder `letter`, `edits.guide.doc.landscape`; Editor: Reiter „Dokument“, Abschnitt „Seite“) und gehört zu dem, was eine gespeicherte Dokumentvorlage überträgt. Die Kommandozeile überschreibt es für einen einzelnen Export mit `--page` und `--landscape`/`--portrait` ([14](#14-kommandozeilen-export)). A4 ist 595,28 × 841,89 pt bzw. 11906 × 16838 Twips, Letter 612 × 792 pt bzw. 12240 × 15840 Twips; quer werden Breite und Höhe getauscht (Word: `w:orient="landscape"`). Die Ränder bleiben gleich (Word 20 mm, PDF 50 pt). Bildbreiten wachsen mit der Satzspiegelbreite; die Bildhöhe ist auf den Satzspiegel abzüglich Platz für den Schritttext begrenzt, sodass auch quer jedes Bild auf eine Seite passt. Das PDF-Deckblatt verteilt seine Elemente nach der Seitenhöhe. A4 hoch ergibt dieselben Dateien wie vorher. an · aus | aus | DOCX, PDF |
+**Seitenformat (umgesetzt):** Steht in den Dokument-Einstellungen der Aufnahme (`edits.guide.doc.page` = `a4` oder `letter`, `edits.guide.doc.landscape`; Editor: Titelseite, Abschnitt „Seite (Word und PDF)“) und gehört zu dem, was eine gespeicherte Dokumentvorlage überträgt. Die Kommandozeile überschreibt es für einen einzelnen Export mit `--page` und `--landscape`/`--portrait` ([14](#14-kommandozeilen-export)). A4 ist 595,28 × 841,89 pt bzw. 11906 × 16838 Twips, Letter 612 × 792 pt bzw. 12240 × 15840 Twips; quer werden Breite und Höhe getauscht (Word: `w:orient="landscape"`). Die Ränder bleiben gleich (Word 20 mm, PDF 50 pt). Bildbreiten wachsen mit der Satzspiegelbreite; die Bildhöhe ist auf den Satzspiegel abzüglich Platz für den Schritttext begrenzt, sodass auch quer jedes Bild auf eine Seite passt. Das PDF-Deckblatt verteilt seine Elemente nach der Seitenhöhe. A4 hoch ergibt dieselben Dateien wie vorher. an · aus | aus | DOCX, PDF |
 | Zeile „Erstellt mit …“ | an · aus | aus | alle |
 | Hinweis auf Platzhalter (Soll) | an · aus | an, sobald die Anleitung Platzhalter enthält ([4.6](#46-ziel-marker-neuaufnahmen-und-platzhalter)) | alle |
 
@@ -233,9 +236,9 @@ Das Programm merkt sich die Optionen im eigenen Zustand ([02](02-architektur.md#
 
 ### 4.6 Ziel, Marker, Neuaufnahmen und Platzhalter
 
-Vier Angaben des Autors verändern, was die Anleitung zeigt (alle Soll). Sie stammen aus Aufnahme und Viewer; hier steht, wie sie ausgegeben werden.
+Vier Angaben des Autors verändern, was die Anleitung zeigt. Sie stammen aus Aufnahme und Viewer; hier steht, wie sie ausgegeben werden.
 
-**Ziel der Aufnahme.** Mit der Option „Ziel der Aufnahme voranstellen“ ([4.1](#41-umfang)) beginnt die Anleitung nach dem Titel mit einem Block aus bis zu drei Zeilen. Den Wortlaut liefern die Textvorlagen ([05](05-schritterkennung.md#ziel-vorlagen)):
+**Ziel der Aufnahme.** Die Anleitung beginnt nach Titel und Einleitung mit einem Block aus bis zu drei Zeilen. *Stand der Umsetzung:* Ziel und erwartetes Ergebnis stehen in allen Anleitungsformaten, der Bezug im Fehlerbericht und im KI-Paket. Geändert oder geleert werden sie auf der Titelseite unter „Einleitung und Texte“. Den Wortlaut liefern die Textvorlagen ([05](05-schritterkennung.md#ziel-vorlagen)):
 
 | Angabe | Deutsch | Englisch |
 |---|---|---|
@@ -416,7 +419,7 @@ Der Autor kann eine eigene Word-Vorlage (`.dotx` oder `.docx`) angeben, etwa mit
 
 **Umgesetzt** (eigener Schreiber, ohne Word; `SimpleDocx.Template.cs`):
 
-- **Wahl und Ablage:** im Editor, Reiter „Dokument“, Abschnitt „Seite (Word und PDF)“ → „Word-Vorlage wählen …“ / „Entfernen“. Die Datei (höchstens 5 MB) liegt Base64-kodiert in den Dokument-Einstellungen (`edits.guide.doc.wordTemplate`, Anzeigename `wordTemplateName`) – wie das Logo – und reist mit gespeicherten Dokumentvorlagen und dem Einstellungsaustausch; beim Einlesen wird sie erneut geprüft.
+- **Wahl und Ablage:** im Editor auf der Titelseite, Abschnitt „Seite (Word und PDF)“ → „Word-Vorlage wählen …“ / „Entfernen“. Die Datei (höchstens 5 MB) liegt Base64-kodiert in den Dokument-Einstellungen (`edits.guide.doc.wordTemplate`, Anzeigename `wordTemplateName`) – wie das Logo – und reist mit gespeicherten Dokumentvorlagen und dem Einstellungsaustausch; beim Einlesen wird sie erneut geprüft.
 - **Abgelehnt** werden beim Wählen, beim Einlesen und beim Export: Dateien, die keine Word-Datei sind, `.dotm`/`.docm` und jede Datei mit Makroteil (`vbaProject`, Inhaltstyp `macroEnabled`) sowie ActiveX-Steuerelemente. Der Export bricht dann mit einer Meldung ab.
 - **Ergebnis:** Grundlage ist die Vorlage selbst; übernommen werden alle ihre Teile (Formatvorlagen, Design, Schriftentabelle, Einstellungen, Kopf- und Fußzeilen, letzter Abschnitt mit Seitengröße und Rändern). Der Hauptteil erhält den Inhaltstyp eines Dokuments. Entfernt werden der Verweis auf die Vorlagendatei (`w:attachedTemplate`) und Verweise nach außen in den Beziehungen der Einstellungen. Die Dokumentangaben (Titel, Programm) schreibt der Export neu.
 - **Stelle:** Ein Inhaltssteuerelement `StepRecorderContent` (Kennung oder Titel) wird durch den Inhalt ersetzt; bei der Textmarke `StepRecorderContent` steht der Inhalt hinter ihrem Absatz; fehlt beides, vor dem letzten Abschnittsende.
@@ -684,9 +687,9 @@ Die Qualitätsprüfung ist der Teil der Vorprüfung, der nicht nach Schutz fragt
 | Q01 | Hinweis | „Das Ziel dieses Schritts hat keinen Namen.“ | `targetUnnamed` – und der Autor hat den Schritttext nicht selbst geschrieben | Text schreiben · Stelle im Bild markieren | – |
 | Q02 | Hinweis | „Dieser Schritt ist nur durch die Eingabe belegt.“ | `evidenceInputOnly` | Bild und Text prüfen | – |
 | Q03 | Hinweis | „Dieser Schritt ist nicht belegt.“ | `evidenceUnknown` an einem Hauptschritt | Prüfen · ausblenden · neu aufnehmen | – |
-| Q04 | Hinweis | „Hier fehlt ein Stück der Aufzeichnung.“ | `gapInFlow` zwischen dem ersten und dem letzten Schritt des Umfangs | Hinweisschritt einfügen · neu aufnehmen | Ursache der Lücke |
+| Q04 | Hinweis | „Hier fehlt ein Stück der Aufzeichnung.“ | `gapInFlow` zwischen dem ersten und dem letzten Schritt des Umfangs; die Lücke selbst steht nicht in der Anleitung, die Fundstelle heißt deshalb „nach Schritt N“ | Hinweisschritt einfügen · neu aufnehmen | Ursache der Lücke |
 | Q05 | Hinweis | „Dieser Schritt dauert sehr lange.“ | `longStep`: Eingabe länger als 30 s | Teilen · Hinweis einfügen | – |
-| Q06 | Hinweis | „Vor diesem Schritt vergeht viel Zeit.“ | `longIdle`: Leerlauf länger als 60 s, ohne dass davor ein Schritt „Warten“ oder ein Kommentar steht | Hinweisschritt einfügen | – |
+| Q06 | Hinweis | „Vor diesem Schritt vergeht viel Zeit.“ | `longIdle`: Leerlauf länger als 60 s, ohne dass davor ein Schritt „Warten“ oder ein Kommentar steht; Pause und Privatmodus zählen nicht als Leerlauf | Hinweisschritt einfügen | – |
 | Q07 | Hinweis | „Das Bild ist sehr klein.“ bzw. „Das Ziel ist im Bild schwer zu finden.“ | `viewSize`: zu klein unter 400 × 225 Pixeln; zu groß, wenn der gezeigte Ausschnitt breiter ist als 2 560 Pixel oder das Ziel weniger als 0,05 % seiner Fläche einnimmt | Darstellung ändern · Größe des Ausschnitts ändern | `tooSmall` oder `tooLarge` |
 | Q08 | Warnung | „Das Bild zeigt das Ziel nicht vollständig.“ | `targetCutOff` | Ausschnitt anpassen | Bild (`pre` oder `post`) |
 | Q09 | Warnung | „Die Klickmarke liegt außerhalb des Bildes.“ | `clickOutsideView` | Ausschnitt anpassen | Bild |

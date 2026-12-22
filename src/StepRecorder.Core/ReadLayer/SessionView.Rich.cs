@@ -22,7 +22,7 @@ public sealed partial class SessionView
         if (string.IsNullOrEmpty(text)) return text ?? "";
         string Mark(string s) => RichDoc.MarkOpen + s + RichDoc.MarkClose;
         foreach (var r in _redactedStrings.OrderByDescending(s => s.Length)) text = text.Replace(r, Mark(RedactedText), StringComparison.Ordinal);
-        foreach (var (rx, ph) in _subst) { try { string m = Mark(ph); text = rx.Replace(text, _ => m); } catch { } }
+        foreach (var (rx, ph) in _subst) text = Substitute(rx, text, Mark(ph));
         return MaskUnreviewed(text);
     }
 

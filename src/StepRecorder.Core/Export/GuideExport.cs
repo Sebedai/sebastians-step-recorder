@@ -106,9 +106,13 @@ public static partial class GuideExport
         public string? Watermark;
         /// <summary>Enthält die Anleitung formatierten Text? Dann kommen zusätzliche Stile hinzu.</summary>
         public bool UsesRich => IntroRich != null || OutroRich != null || Blocks.Any(b => b is Chapter { Body: not null } || b is Item it && (it.Body != null || it.NoteRich?.Any(n => n != null) == true));
-        public int StepCount => Blocks.OfType<Item>().Count();
+        /// <summary>Schritte ohne Textabschnitte – dieselbe Zahl, die auch der Editor nennt.</summary>
+        public int StepCount => Blocks.OfType<Item>().Count(i => !i.Step.TextSection);
+        /// <summary>„1 Schritt“, „5 Schritte“ in der Sprache der Anleitung.</summary>
+        public string StepsText => StepCount == 1 ? L("1 Schritt", "1 step") : $"{StepCount} {L("Schritte", "steps")}";
+        public string ChaptersText => Blocks.OfType<Chapter>().Count() is var n && n == 1 ? L("1 Kapitel", "1 chapter") : $"{n} {L("Kapitel", "chapters")}";
         public bool HasChapters => Blocks.OfType<Chapter>().Any();
-        public bool ShowToc => S.Toc && (HasChapters ? Blocks.Count >= 3 : StepCount >= 6);
+        public bool ShowToc => S.Toc && Blocks.Count >= (HasChapters ? 3 : 6);
         /// <summary>Rahmentext in der Sprache der Anleitung (Französisch, Spanisch, Italienisch, Niederländisch über <see cref="Settings.OutText.Frame"/>).</summary>
         public string L(string de, string en) => Settings.OutText.T(Lang, de, en);
     }
@@ -283,7 +287,7 @@ public static partial class GuideExport
         if (s.ShowDate) d.Meta.Add((d.L("Stand", "Date"), date));
         if (s.Author.Length > 0) d.Meta.Add((d.L("Autor", "Author"), view.Clean(s.Author)));
         if (s.Audience.Length > 0) d.Meta.Add((d.L("Zielgruppe", "Audience"), view.Clean(s.Audience)));
-        d.Meta.Add((d.L("Umfang", "Length"), $"{d.StepCount} {d.L("Schritte", "steps")}" + (d.HasChapters ? $" · {d.Blocks.OfType<Chapter>().Count()} {d.L("Kapitel", "chapters")}" : "")));
+        d.Meta.Add((d.L("Umfang", "Length"), d.StepsText + (d.HasChapters ? " · " + d.ChaptersText : "")));
         return d;
     }
 
@@ -977,7 +981,7 @@ body.compact .step{padding:8px 0} body.compact .step h3{font-size:1em;margin:0 0
                 g.DrawString(d.Title, titleFont, Brushes.White, new RectangleF(72, y, W - 120, 44), fmt);
                 using var mb = new SolidBrush(Color.FromArgb(0xBA, 0xB8, 0xB1));
                 if (d.Subtitle.Length > 0) g.DrawString(d.Subtitle, subFont, mb, new RectangleF(72, y + 50, W - 120, 30), fmt);
-                g.DrawString($"{items.Count} {d.L("Schritte", "steps")}", subFont, mb, new RectangleF(72, y + 86, W - 120, 30), fmt);
+                g.DrawString(d.StepsText, subFont, mb, new RectangleF(72, y + 86, W - 120, 30), fmt);
             }
             yield return (title, Math.Max(1500, ms1));
 

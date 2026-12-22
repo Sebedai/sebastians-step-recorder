@@ -7,7 +7,7 @@ using StepRecorder.Settings;
 namespace StepRecorder.App.Ui;
 
 /// <summary>
-/// Dokumentbereich „Status und Fertigstellung“ (13, Paket 30): Prüfliste, Entwurf oder Freigabe, Wasserzeichen.
+/// Abschnitt „Status und Freigabe“ (13, Paket 30): Prüfliste, Entwurf oder Freigabe, Wasserzeichen.
 /// Freigeben geht nur, wenn alle Pflichtpunkte erledigt sind; jede inhaltliche Änderung danach macht wieder einen Entwurf daraus.
 /// </summary>
 sealed partial class ViewerWindow
@@ -15,7 +15,6 @@ sealed partial class ViewerWindow
     void StatusSection(DocSettings d)
     {
         bool ro = _view.Session.ReadOnly;
-        var box = Section(Loc.L("Status und Fertigstellung", "Status and completion"));
         string state = GuideStatus.State(_view);
         string label = state switch
         {
@@ -24,6 +23,7 @@ sealed partial class ViewerWindow
             "draft" => Loc.L("Entwurf", "Draft"),
             _ => Loc.L("Ohne Status", "No status"),
         };
+        var box = FoldSection("doc.status", Loc.L("Status und Freigabe", "Status and release"), label);
         var chip = U.Chip(label, state == "released" ? Theme.AccentSoft : Theme.WarnSoft, state == "released" ? Theme.AccentText : Theme.Warn, state == "released" ? Theme.ICheck : Theme.IWarn);
         chip.HorizontalAlignment = HorizontalAlignment.Left; chip.Margin = new Thickness(0, 0, 0, 10);
         box.Children.Add(chip);

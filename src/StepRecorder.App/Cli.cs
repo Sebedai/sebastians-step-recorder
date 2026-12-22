@@ -355,7 +355,7 @@ Exit codes: 0 ok · 1 error · 2 usage · 3 recording not found · 4 check faile
                 ["sessionId"] = view.Session.SessionId, ["title"] = view.Title,
                 ["steps"] = new JsonArray(steps.Select(s => (JsonNode)new JsonObject
                 {
-                    ["number"] = s.Number, ["id"] = s.Id, ["t"] = Fmt.Time(s.TFrom, "en"), ["kind"] = s.Kind, ["importance"] = s.Importance,
+                    ["number"] = s.Number, ["guideNumber"] = view.GuideNumber(s) is { Length: > 0 } gn ? gn : null, ["id"] = s.Id, ["t"] = Fmt.Time(s.TFrom, "en"), ["kind"] = s.Kind, ["importance"] = s.Importance,
                     ["title"] = s.Title, ["text"] = s.Protocol, ["evidence"] = s.EvidenceLevel, ["markerKind"] = s.Kind == "marker" ? s.Json.Obj("input")?.Str("markerKind") : null,
                     ["timing"] = s.Redacted ? null : Timing.Of(s.Json)
                 }.Clean()).ToArray())

@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using StepRecorder.Data;
 using StepRecorder.Export;
+using StepRecorder.Native;
 using StepRecorder.Settings;
 
 namespace StepRecorder.App.Ui;
@@ -15,6 +16,8 @@ sealed partial class ViewerWindow
 {
     /// <summary>Zwischenablage für Zeichnungen (auch zwischen Schritten und Editorfenstern): JSON der Zeichnung und Bildgröße.</summary>
     static (JsonObject ann, int w, int h)? _markClip;
+    /// <summary>Stand der Windows-Zwischenablage dabei: Wer danach ein Bild kopiert, meint bei Strg+V das Bild.</summary>
+    static uint _markClipAt;
     string _stamp = "check";
 
     JsonObject? SelectedAnnotation() => _selAnn != null && _currentMeta != null ? AnnotationsFor(_currentMeta.FrameId).FirstOrDefault(x => x.Str("id") == _selAnn) : null;
@@ -23,8 +26,11 @@ sealed partial class ViewerWindow
     {
         if (SelectedAnnotation() is not { } a || _currentMeta == null) return;
         _markClip = ((JsonObject)a.DeepClone(), _currentMeta.SourceRect.Width, _currentMeta.SourceRect.Height);
+        _markClipAt = Win32.GetClipboardSequenceNumber();
         _status.Text = Loc.L("Zeichnung kopiert – mit Strg+V in diesem oder einem anderen Schritt einfügen.", "Drawing copied – paste it with Ctrl+V into this or another step.");
     }
+
+    static bool MarkIsNewest() => _markClip != null && (_markClipAt == Win32.GetClipboardSequenceNumber() || !ClipboardHasImage());
 
     /// <summary>Einfügen: auf das aktuelle Bild, etwas versetzt; bei anderer Bildgröße an die gleiche relative Stelle.</summary>
     void PasteMark() => InsertMarkCopy(_markClip?.ann, 16, scaleFrom: _markClip is { } c ? (c.w, c.h) : null);
@@ -83,12 +89,12 @@ sealed partial class ViewerWindow
         m.IsOpen = true;
     }
 
-    /// <summary>Sprechblase: Kasten wie aufgezogen, Spitze unten links außerhalb; Text über einen Dialog.</summary>
+    /// <summary>Sprechblase: Kasten wie aufgezogen, Spitze unten links außerhalb; der Text wird gleich im Kasten geschrieben.</summary>
     void AddCallout(int x, int y, int w, int h)
     {
-        var d = new InputDialog(Loc.L("Text der Sprechblase", "Text of the speech bubble"), "") { Owner = this };
-        if (d.ShowDialog() != true || d.Value.Trim().Length == 0) { ShowStep(); return; }
+        if (Sel is not { } step || _currentMeta is not { } meta) return;
         w = Math.Max(w, 60); h = Math.Max(h, 28);
-        AddAnnotation("callout", new JsonArray(x, y, w, h, x - 30, y + h + 40), d.Value.Trim());
+        string frame = meta.FrameId;
+        TypeOnImage(new Rect(ToOverlay(new Point(x, y)), ToOverlay(new Point(x + w, y + h))), "", _fontSize * meta.Scale, MarkBrush(_color), t => AddAnnotation("callout", new JsonArray(x, y, w, h, x - 30, y + h + 40), t, at: (step, frame)));
     }
 }

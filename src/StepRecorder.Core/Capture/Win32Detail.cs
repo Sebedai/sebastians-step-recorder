@@ -160,7 +160,7 @@ public static partial class Win32Detail
             home = home?.TrimEnd('\\', '/');
             if (string.IsNullOrEmpty(path) || home is not { Length: > 3 }) return path;
             return System.Text.RegularExpressions.Regex.Replace(path, System.Text.RegularExpressions.Regex.Escape(home) + @"(?=[\\/""\s]|$)", "%USERPROFILE%",
-                System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100));
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);   // wörtlicher Wert, kann nicht ausufern: keine Zeitgrenze, die den Namen stehen ließe
         }
         catch { return path; }
     }

@@ -48,6 +48,10 @@ public static class ChapterSuggest
         return res;
     }
 
+    /// <summary>Programme der Aufnahme mit lesbarem Namen, in der Reihenfolge ihres Auftretens.</summary>
+    public static List<string> Programs(SessionView view)
+        => view.All.Where(s => !s.Redacted && Proc(s) != null).GroupBy(s => Proc(s)!).Select(g => TitleFor(view, g.ToList(), g.Key)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     static string TitleFor(SessionView view, List<ViewStep> run, string proc)
     {
         var titles = run.Select(s => s.Json.Obj("ctx")?.Str("title")).Where(t => t is { Length: > 0 }).Select(t => t!).ToList();

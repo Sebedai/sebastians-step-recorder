@@ -14,7 +14,11 @@ sealed class HotkeyEditor : StackPanel
     readonly Dictionary<string, string> _map;
     readonly Dictionary<string, (Button box, Border chip, TextBlock chipText)> _rows = new();
     readonly TextBlock _summary = U.Text("", 12, fg: Theme.Warn, margin: new Thickness(0, 8, 0, 0));
+    readonly HashSet<string> _own;
     string? _capturing;
+
+    /// <summary>Eine Belegung wurde geändert, geleert oder zurückgesetzt.</summary>
+    public event Action? Changed;
 
     public IReadOnlyDictionary<string, string> Map => _map;
     public List<HotkeyIssue> Issues => HotkeyRules.Validate(_map);
@@ -22,6 +26,7 @@ sealed class HotkeyEditor : StackPanel
     public HotkeyEditor(IReadOnlyDictionary<string, string> current)
     {
         _map = new Dictionary<string, string>(current);
+        _own = current.Values.ToHashSet();
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
@@ -30,7 +35,7 @@ sealed class HotkeyEditor : StackPanel
         foreach (var a in HotkeyActions.All)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var label = U.Text(HotkeyActions.Label(a) + (a.Required ? " *" : ""), 13, fg: Theme.Fg2, margin: new Thickness(0, 6, 10, 6));
+            var label = U.Text(HotkeyActions.Label(a), 13, fg: Theme.Fg2, margin: new Thickness(0, 6, 10, 6));
             label.VerticalAlignment = VerticalAlignment.Center;
             var box = new Button { HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 3, 8, 3), ToolTip = Loc.L("Klicken oder Eingabe drücken, dann die neue Kombination drücken · Esc: abbrechen · Rücktaste: kein Kürzel", "Click or press Enter, then press the new combination · Esc: cancel · Backspace: no shortcut") };
             string id = a.Id;
@@ -45,7 +50,7 @@ sealed class HotkeyEditor : StackPanel
             r++;
         }
         Children.Add(grid);
-        var reset = U.Btn(Theme.IUndo, Loc.L("Standard wiederherstellen", "Restore defaults"), () => { foreach (var a in HotkeyActions.All) _map[a.Id] = a.Default; Refresh(); }, null, "Ghost");
+        var reset = U.Btn(Theme.IUndo, Loc.L("Standard wiederherstellen", "Restore defaults"), () => { foreach (var a in HotkeyActions.All) _map[a.Id] = a.Default; Refresh(); Changed?.Invoke(); }, null, "Ghost");
         reset.HorizontalAlignment = HorizontalAlignment.Left; reset.Margin = new Thickness(-4, 8, 0, 0);
         Children.Add(reset);
         Children.Add(_summary);
@@ -75,7 +80,7 @@ sealed class HotkeyEditor : StackPanel
         if (key == Key.Back && Keyboard.Modifiers == ModifierKeys.None)
         {
             if (!(HotkeyActions.ById(id)?.Required ?? false)) _map[id] = "";
-            _capturing = null; Refresh(); return;
+            _capturing = null; Refresh(); Changed?.Invoke(); return;
         }
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin) return;
         var parts = new List<string>();
@@ -98,13 +103,13 @@ sealed class HotkeyEditor : StackPanel
         if (HotkeyCombo.TryParse(string.Join("+", parts), out var c)) _map[id] = c.ToString();
         _capturing = null;
         Refresh();
+        Changed?.Invoke();
     }
 
     /// <summary>Anzeige und Status aller Zeilen aktualisieren.</summary>
     public void Refresh()
     {
         var issues = HotkeyRules.Validate(_map);
-        var own = AppSettings.Load().EffectiveHotkeys();
         foreach (var a in HotkeyActions.All)
         {
             var (box, chip, text) = _rows[a.Id];
@@ -112,16 +117,16 @@ sealed class HotkeyEditor : StackPanel
             if (_capturing != a.Id) box.Content = combo.Length == 0 ? Loc.L("– kein Kürzel –", "– none –") : Loc.Keys(combo);
             var mine = issues.FirstOrDefault(i => i.Id == a.Id);
             // „belegt“: nur prüfen, wenn sich die Kombination gegenüber der eigenen, gerade angemeldeten Belegung geändert hat
-            bool taken = mine == null && combo.Length > 0 && !own.Values.Contains(combo) && !Hotkeys.Probe(combo);
+            bool taken = mine == null && combo.Length > 0 && !_own.Contains(combo) && !Hotkeys.Probe(combo);
+            // gezeigt wird nur, was Aufmerksamkeit braucht
+            chip.Visibility = mine != null || taken ? Visibility.Visible : Visibility.Hidden;
             (string t, System.Windows.Media.Brush bg, System.Windows.Media.Brush fg) = mine != null
                 ? (mine.Kind == "duplicate" ? Loc.L("doppelt", "duplicate") : mine.Kind == "required" ? Loc.L("fehlt", "missing") : Loc.L("ungültig", "invalid"), Theme.DangerSoft, Theme.Danger)
-                : taken ? (Loc.L("belegt", "taken"), Theme.WarnSoft, Theme.Warn)
-                : combo.Length == 0 ? (Loc.L("aus", "off"), Theme.Surface2, Theme.Muted)
-                : (Loc.L("frei", "free"), Theme.SuccessSoft, Theme.Success);
+                : (Loc.L("belegt", "taken"), Theme.WarnSoft, Theme.Warn);
             text.Text = t; text.Foreground = fg; chip.Background = bg;
             chip.ToolTip = mine?.Text ?? (taken ? Loc.L("Ein anderes Programm hat diese Kombination angemeldet.", "Another program has registered this combination.") : null);
         }
-        _summary.Text = string.Join("\n", issues.Select(i => i.Text).Distinct());
+        _summary.Text = string.Join("\n", issues.Select(i => i.Text).Distinct()) + Loc.L("\nGespeichert wird, sobald das behoben ist.", "\nThis is saved as soon as it is fixed.");
         _summary.Visibility = issues.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

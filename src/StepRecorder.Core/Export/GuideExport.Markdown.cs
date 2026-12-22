@@ -43,17 +43,21 @@ public static partial class GuideExport
         finally { view.AuthorTextFallback = fb; view.Rebuild(); }
     }
 
-    /// <summary>Ein einzelner Schritt als Markdown (ohne Bildverweis – das Bild käme beim Kopieren nicht mit).</summary>
+    /// <summary>
+    /// Ein einzelner Schritt als Markdown (ohne Bildverweis – das Bild käme beim Kopieren nicht mit), mit der Nummer aus der Anleitung.
+    /// Was dort nicht oder ohne Nummer steht, beginnt gleich mit der Überschrift.
+    /// </summary>
     public static string StepMarkdown(SessionView view, ViewStep s, string dialect = "github")
     {
         string lang = view.Language;
         var sb = new StringBuilder();
-        sb.Append(s.Number).Append(". **").Append(MdInline(s.AuthorTitle ?? s.Title, s, false)).Append("**\n");
+        string marker = view.PrintedNumber(s) is { Length: > 0 } n ? n.Split('.').Last() + ". " : "", ind = new(' ', marker.Length);
+        sb.Append(marker).Append("**").Append(MdInline(s.AuthorTitle ?? s.Title, s, false)).Append("**\n");
         string body = s.AuthorBody ?? s.Guide;
-        if (body.Length > 0 && body != (s.AuthorTitle ?? s.Title)) { sb.Append('\n'); AppendParagraph(sb, body, s, "   "); }
-        if (ConsoleBlock(s) is { } cmd) { sb.Append('\n'); AppendFence(sb, cmd, "   "); }
+        if (body.Length > 0 && body != (s.AuthorTitle ?? s.Title)) { sb.Append('\n'); AppendParagraph(sb, body, s, ind); }
+        if (ConsoleBlock(s) is { } cmd) { sb.Append('\n'); AppendFence(sb, cmd, ind); }
         foreach (var c in s.Comments)
-            if (c.Str("text") is { Length: > 0 } t) { sb.Append('\n'); AppendNote(sb, c.Str("kind") ?? "note", t, dialect, lang, "   "); }
+            if (c.Str("text") is { Length: > 0 } t) { sb.Append('\n'); AppendNote(sb, c.Str("kind") ?? "note", t, dialect, lang, ind); }
         return sb.ToString();
     }
 

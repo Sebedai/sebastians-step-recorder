@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using Windows.Storage.Streams;
+using StepRecorder.Data;
 
 namespace StepRecorder.Export;
 
@@ -32,7 +33,7 @@ public static class Ocr
     {
         if (!Available) return null;
         byte[] png;
-        using (var ms = new MemoryStream()) { bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png); png = ms.ToArray(); }
+        using (var ms = new MemoryStream()) { bmp.SavePng(ms); png = ms.ToArray(); }
         var task = Task.Run(async () =>
         {
             using var ras = new InMemoryRandomAccessStream();
@@ -95,7 +96,7 @@ public static class Ocr
         try
         {
             byte[] png;
-            using (var ms = new MemoryStream()) { bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png); png = ms.ToArray(); }
+            using (var ms = new MemoryStream()) { bmp.SavePng(ms); png = ms.ToArray(); }
             var task = Task.Run(async () =>
             {
                 using var ras = new InMemoryRandomAccessStream();

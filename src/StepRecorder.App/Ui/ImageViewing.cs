@@ -97,10 +97,6 @@ sealed class ZoomPanel : Grid
     /// <summary>Zoomleiste: − · Prozent · + · Einpassen · 100 %.</summary>
     public FrameworkElement Toolbar(Brush? fg = null)
     {
-        var pct = new TextBlock { MinWidth = 52, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = Theme.FsHint };
-        if (fg != null) pct.Foreground = fg; else pct.Foreground = Theme.Fg2;
-        void Upd() => pct.Text = $"{Math.Round(Zoom * 100)} %";
-        ZoomChanged += Upd; Upd();
         Button B(string glyph, string? text, Action a, string tip)
         {
             // auf der dunklen Großansicht eigene helle Schaltflächen, sonst Fluent-Textschaltflächen
@@ -108,8 +104,14 @@ sealed class ZoomPanel : Grid
             if (fg != null) b.Foreground = fg;
             return b;
         }
-        return U.Row(B(Theme.IZoomOut, null, ZoomOut, Loc.L("Verkleinern (Strg+Minus, Strg+Mausrad)", "Zoom out (Ctrl+Minus, Ctrl+mouse wheel)")), pct, B(Theme.IZoomIn, null, ZoomIn, Loc.L("Vergrößern (Strg+Plus, Strg+Mausrad)", "Zoom in (Ctrl+Plus, Ctrl+mouse wheel)")),
-            B(Theme.IFit, Loc.L("Einpassen", "Fit"), FitNow, Loc.L("Ganzes Bild zeigen (Strg+0)", "Show whole image (Ctrl+0)")), B(Theme.IActual, "100 %", Actual, Loc.L("Originalgröße (Strg+1)", "Actual size (Ctrl+1)")));
+        // Die Prozentzahl ist selbst der Knopf für die Originalgröße
+        var pct = new TextBlock { MinWidth = 46, TextAlignment = TextAlignment.Center, FontSize = Theme.FsHint };
+        var actual = B(Theme.IActual, null, () => { if (Math.Abs(Zoom - 1) < 0.005) FitNow(); else Actual(); }, Loc.L("Originalgröße, 100 % (Strg+1) – noch einmal: einpassen", "Actual size, 100 % (Ctrl+1) – again: fit"));
+        actual.Content = pct; actual.Padding = new Thickness(4, 6, 4, 6);
+        void Upd() => pct.Text = $"{Math.Round(Zoom * 100)} %";
+        ZoomChanged += Upd; Upd();
+        return U.Row(B(Theme.IZoomOut, null, ZoomOut, Loc.L("Verkleinern (Strg+Minus, Strg+Mausrad)", "Zoom out (Ctrl+Minus, Ctrl+mouse wheel)")), actual,
+            B(Theme.IZoomIn, null, ZoomIn, Loc.L("Vergrößern (Strg+Plus, Strg+Mausrad)", "Zoom in (Ctrl+Plus, Ctrl+mouse wheel)")), B(Theme.IFit, null, FitNow, Loc.L("Einpassen (Strg+0)", "Fit (Ctrl+0)")));
     }
 
     /// <summary>Tastenkürzel für Zoom; true, wenn behandelt.</summary>
@@ -133,7 +135,8 @@ sealed class ImageLightbox : Window
     readonly Func<int, (BitmapSource img, string caption)?> _get;
     readonly int _count;
     int _index;
-    readonly Image _img = new() { Stretch = Stretch.None };
+    // Größe kommt aus den Bildpunkten: „Stretch.None“ rechnete die Bildschirmskalierung ein und zeigte das Bild bei 150 % nur zu zwei Dritteln groß
+    readonly Image _img = new() { Stretch = Stretch.Fill };
     readonly TextBlock _caption = new() { Foreground = Theme.Night.Fg, FontSize = Theme.FsBody, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     readonly ZoomPanel _zoom;
     public event Action<int>? IndexChanged;

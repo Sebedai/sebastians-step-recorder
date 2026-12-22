@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using StepRecorder.ReadLayer;
 using StepRecorder.Settings;
 
 namespace StepRecorder.App.Ui;
@@ -61,11 +62,13 @@ sealed partial class ViewerWindow
         string Ins(string name) => Loc.F("Schritt einfügen: {0}", "Insert step: {0}", name);
         string Rep(string name) => Loc.F("Bild ersetzen: {0}", "Replace image: {0}", name);
         string Zoom(string name) => Loc.F("Zoom: {0}", "Zoom: {0}", name);
-        return new List<ViewerCmd>
+        var formats = ExportDialog.Formats().Select(f => new ViewerCmd("export:" + f.Id, "copy", f.Name + " …", Key.None, N, () => ShowExportDialog(f.Id == "uitest" ? LastTestFormat() : f.Id), Listed: false,
+            PaletteLabel: Loc.F("Exportieren als {0} …", "Export as {0} …", f.Name)));
+        return new List<ViewerCmd>(formats)
         {
             // Zeichnungen (13, Paket 28): nur mit ausgewählter Zeichnung bzw. gefüllter Zwischenablage
             new("copyMark", "image", Loc.L("Zeichnung kopieren", "Copy drawing"), Key.C, C, CopyMark, () => _selAnn != null),
-            new("pasteMark", "image", Loc.L("Zeichnung einfügen", "Paste drawing"), Key.V, C, PasteMark, () => _markClip != null && _currentMeta != null, Edits: true),
+            new("pasteMark", "image", Loc.L("Zeichnung einfügen", "Paste drawing"), Key.V, C, PasteMark, () => _currentMeta != null && MarkIsNewest(), Edits: true),
             new("dupMark", "image", Loc.L("Zeichnung duplizieren", "Duplicate drawing"), Key.D, C, DuplicateMark, () => _selAnn != null, Edits: true),
             new("nudgeLeft", "image", Loc.L("Zeichnung nach links", "Drawing left"), Key.Left, N, () => NudgeMark(-1, 0), () => _selAnn != null, Listed: false, Palette: false),
             new("nudgeRight", "image", Loc.L("Zeichnung nach rechts", "Drawing right"), Key.Right, N, () => NudgeMark(1, 0), () => _selAnn != null, Listed: false, Palette: false),
@@ -75,8 +78,8 @@ sealed partial class ViewerWindow
             new("nudgeRight10", "image", Loc.L("Zeichnung 10 px nach rechts", "Drawing 10 px right"), Key.Right, S, () => NudgeMark(10, 0), () => _selAnn != null, Listed: false, Palette: false),
             new("nudgeUp10", "image", Loc.L("Zeichnung 10 px nach oben", "Drawing 10 px up"), Key.Up, S, () => NudgeMark(0, -10), () => _selAnn != null, Listed: false, Palette: false),
             new("nudgeDown10", "image", Loc.L("Zeichnung 10 px nach unten", "Drawing 10 px down"), Key.Down, S, () => NudgeMark(0, 10), () => _selAnn != null, Listed: false, Palette: false),
-            new("present", "general", Loc.L("Präsentieren", "Present"), Key.F5, S, () => { InlineCommit(now: true); new PresentationWindow(_view, Sel?.Anchor).Show(); }, InText: true),
-            new("publish", "copy", Loc.L("Veröffentlichen (mehrere Formate und Sprachen) …", "Publish (several formats and languages) …"), Key.F12, N, PublishBatch, InText: true),
+            new("present", "general", Loc.L("Präsentieren", "Present"), Key.F5, S, () => { InlineCommit(); new PresentationWindow(_view, Sel?.Anchor).Show(); }, InText: true),
+            new("publish", "copy", Loc.L("Mehrere Formate auf einmal …", "Several formats at once …"), Key.F12, N, PublishBatch, InText: true),
             new("suggestChapters", "steps", Loc.L("Kapitel vorschlagen …", "Suggest chapters …"), Key.None, N, SuggestChapters, Edits: true),
             new("splitStep", "steps", Loc.L("Schritt teilen …", "Split step …"), Key.None, N, SplitStep, Edits: true),
             new("resultStep", "steps", Loc.L("Ergebnis als eigenen Schritt", "Result as a separate step"), Key.None, N, ResultStep, Edits: true),
@@ -95,16 +98,17 @@ sealed partial class ViewerWindow
             new("repeatExport", "copy", Loc.L("Letzten Export wiederholen", "Repeat last export"), Key.E, CS, RepeatLastExport),
             new("save", "general", Loc.L("Speichern (geschieht automatisch)", "Save (automatic)"), Key.S, C, () => _status.Text = Loc.L("Automatisch gespeichert", "Saved automatically"), Listed: false, Palette: false),
             // Allgemein
-            new("review", "general", Loc.L("Durchsicht der Eingaben", "Review input"), Key.R, CS, ShowReview),
+            new("review", "general", Loc.L("Durchsicht der Eingaben", "Review input"), Key.R, CS, ShowReview, Edits: true),
             new("generalize", "general", Loc.L("Werte verallgemeinern …", "Generalize values …"), Key.G, CS, Generalize, Edits: true),
             new("undo", "general", Loc.L("Rückgängig", "Undo"), Key.Z, C, Undo, Edits: true),
             new("redo", "general", Loc.L("Wiederholen", "Redo"), Key.Y, C, Redo, Edits: true),
             new("find", "general", Loc.L("Schritte suchen", "Search steps"), Key.F, C, () => { _search.Focus(); _search.SelectAll(); }),
-            new("replace", "general", Loc.L("Suchen und Ersetzen …", "Find and replace …"), Key.H, C, ShowSearchReplace),
-            new("insertStep", "steps", Loc.L("Schritt einfügen …", "Insert step …"), Key.Insert, S, () => InsertManual(null), Edits: true, PaletteLabel: Ins(Loc.L("Textschritt", "Text step"))),
+            new("replace", "general", Loc.L("Suchen und Ersetzen …", "Find and replace …"), Key.H, C, ShowSearchReplace, Edits: true),
+            new("gotoStep", "general", Loc.L("Zu Schritt springen …", "Go to step …"), Key.G, C, GoToStep),
+            new("insertStep", "steps", Loc.L("Schritt einfügen …", "Insert step …"), Key.Insert, S, InsertTextStep, Edits: true, PaletteLabel: Ins(Loc.L("Textschritt", "Text step"))),
             new("newRecording", "general", Loc.L("Neue Aufnahme", "New recording"), Key.N, C, () => UiApp.Instance.ShowStart()),
             new("library", "general", Loc.L("Alle Aufnahmen …", "All recordings …"), Key.L, C, () => UiApp.Instance.ShowLibrary()),
-            new("open", "general", Loc.L("Öffnen …", "Open …"), Key.O, C, OpenSessionDialog),
+            new("open", "general", Loc.L("Öffnen …", "Open …"), Key.O, C, () => RecordingPicker.Open(this)),
             new("close", "general", Loc.L("Fenster schließen", "Close window"), Key.W, C, Close),
             // Schritte
             new("moreImportant", "steps", Loc.L("Wichtiger", "More important"), Key.Up, C, () => ChangeImportance(+1), Edits: true, PaletteLabel: Loc.L("Schritt wichtiger machen", "Make step more important")),
@@ -121,7 +125,7 @@ sealed partial class ViewerWindow
             new("unreplace", "steps", Loc.L("Ersetzung aufheben", "Undo replacement"), Key.None, N, UndoReplacement, Listed: false, Edits: true, PaletteLabel: Loc.L("Ersetzung durch Neuaufnahme aufheben", "Undo replacement by re-recording")),
             new("reapply", "steps", Loc.L("Ersetzung erneut einsetzen", "Reapply replacement"), Key.None, N, ReapplyReplacement, Listed: false, Edits: true, PaletteLabel: Loc.L("Neuaufnahme erneut als Ersatz einsetzen", "Reapply re-recording as replacement")),
             new("redactStep", "steps", Loc.L("Schritt schwärzen", "Redact step"), Key.Delete, S, RedactStep, Edits: true),
-            new("deleteMark", "image", Loc.L("Ausgewählte Zeichnung löschen", "Delete selected drawing"), Key.Delete, N, DeleteSelectedOrAll, () => _selAnn != null, Edits: true),
+            new("deleteMark", "image", Loc.L("Ausgewählte Zeichnung löschen", "Delete selected drawing"), Key.Delete, N, DeleteSelectedOrAll, () => MarkToDelete != null, Edits: true),
             new("hide", "steps", Loc.L("Schritt aus-/einblenden", "Hide/show step"), Key.Delete, N, ToggleHidden, Edits: true),
             new("editText", "steps", Loc.L("Überschrift und Text bearbeiten", "Edit heading and text"), Key.F2, N, FocusInlineTitle, InText: true, Edits: true),
             new("comment", "steps", Loc.L("Hinweis hinzufügen …", "Add note …"), Key.K, N, AddComment, Edits: true),
@@ -148,6 +152,7 @@ sealed partial class ViewerWindow
             Tool("toolPixelate", Loc.L("Verpixeln", "Pixelate"), Key.P, N, "pixelate"),
             Tool("toolCrop", Loc.L("Zuschneiden", "Crop"), Key.C, N, "crop"),
             new("deselect", "image", Loc.L("Auswahl aufheben", "Clear selection"), Key.Escape, N, () => { _selAnn = null; DrawSelection(); }, () => _selAnn != null, PaletteLabel: Loc.L("Auswahl der Zeichnung aufheben", "Clear drawing selection")),
+            new("endTool", "image", Loc.L("Werkzeug weglegen", "Put tool away"), Key.Escape, N, () => SelectTool("select"), () => _tool != "select", Listed: false, Palette: false),
             new("beforeAfter", "image", Loc.L("Vorher/Nachher wechseln", "Switch before/after"), Key.W, N, ToggleBeforeAfter),
             new("markTarget", "image", Loc.L("Ziel markieren (Rahmen und Nummer)", "Mark target (frame and number)"), Key.None, N, MarkTarget, Edits: true),
             new("stepMarks", "image", Loc.L("Mausmarken dieses Schritts ein/aus", "Mouse marks for this step on/off"), Key.H, N, ToggleStepMarks, Edits: true),
@@ -162,34 +167,34 @@ sealed partial class ViewerWindow
             new("shortcuts", "general", Loc.L("Alle Tastenkürzel", "All shortcuts"), Key.F1, N, () => ShortcutsWindow.Show(this, Cmds), InText: true),
             new("pageView", "general", Loc.L("Seitenansicht ein/aus", "Page view on/off"), Key.F2, C, TogglePageMode, InText: true),
             new("print", "copy", Loc.L("Drucken …", "Print …"), Key.P, C, PrintGuide, InText: true),
-            new("palette", "general", Loc.L("Befehlspalette", "Command palette"), Key.P, CS, ShowPalette, InText: true, Palette: false),
+            new("palette", "general", Loc.L("Befehl suchen …", "Search command …"), Key.P, CS, ShowPalette, InText: true, Palette: false),
             // Nur in Menüs (ohne Tastenkürzel) – damit Menüleiste, Rechtsklick und Knöpfe dieselben Namen tragen; die Palette findet sie auch
             new("rename", "general", Loc.L("Umbenennen …", "Rename …"), Key.None, N, Rename, Listed: false, Edits: true, PaletteLabel: Loc.L("Anleitung umbenennen …", "Rename guide …")),
             new("preview", "copy", Loc.L("Vorschau im Browser", "Preview in browser"), Key.None, N, PreviewDocument, Listed: false),
             new("support", "copy", Loc.L("Support-Paket erstellen …", "Create support package …"), Key.None, N, StartSupportFlow, Listed: false, Edits: true),   // schreibt das ZIP in den Aufnahmeordner
             new("continueRec", "general", Loc.L("Aufnahme fortsetzen", "Continue recording"), Key.None, N, ContinueRecording, Listed: false, Edits: true),
             new("append", "general", Loc.L("Aufnahme anhängen …", "Append recording …"), Key.None, N, AppendSession, Listed: false, Edits: true),
-            new("pack", "general", Loc.L("Als .steprec packen …", "Pack as .steprec …"), Key.None, N, () => { if (_view.Session.ReadOnly) Msg.Show(Loc.L("Das ist bereits ein .steprec-Archiv.", "This already is a .steprec archive.")); else PackDialog.Show(this, _path); }, Listed: false),
+            new("pack", "general", Loc.L("Als Datei weitergeben …", "Share as a file …"), Key.None, N, () => { if (_view.Session.ReadOnly) Msg.Show(Loc.L("Das ist bereits ein .steprec-Archiv.", "This already is a .steprec archive.")); else PackDialog.Show(this, _path); }, Listed: false),
             new("showFolder", "general", Loc.L("Aufnahmeordner zeigen", "Show recording folder"), Key.None, N, () => Shell.Reveal(_view.Session.Path), Listed: false),
             new("aiConnect", "general", Loc.L("Mit KI verbinden …", "Connect to AI …"), Key.None, N, () => AiConnect.Show(this), Listed: false),
             new("settings", "general", Loc.L("Einstellungen …", "Settings …"), Key.None, N, () => UiApp.Instance.ShowStart("settings"), Listed: false),
             new("history", "general", Loc.L("Bearbeitungsstände …", "Edit history …"), Key.None, N, ShowHistory, Listed: false, Edits: true),
-            new("copyGuide", "copy", Loc.L("Ganze Anleitung kopieren", "Copy whole guide"), Key.None, N, CopyWholeGuide, Listed: false, Edits: true),   // Zwischendatei im Aufnahmeordner
+            new("copyGuide", "copy", Loc.L("Ganze Anleitung kopieren", "Copy whole guide"), Key.None, N, CopyWholeGuide, Listed: false),   // Zwischendatei im Aufnahmeordner
             new("copyAllMarkdown", "copy", Loc.L("Alle Schritte als Markdown kopieren", "Copy all steps as Markdown"), Key.M, CS, CopyAllMarkdown),
             new("copyBugReport", "copy", Loc.L("Als Fehlerbericht kopieren (Markdown)", "Copy as bug report (Markdown)"), Key.None, N, CopyBugReport, Listed: false),
             new("saveClip", "copy", Loc.L("Kurzen Clip speichern (GIF) …", "Save short clip (GIF) …"), Key.None, N, SaveClip, Listed: false),
-            new("insertFile", "steps", fromFile, Key.None, N, () => { if (PickImageFile() is { } b) using (b) InsertManual(b); }, Listed: false, Edits: true, PaletteLabel: Ins(fromFile)),
-            new("insertClip", "steps", fromClip, Key.None, N, () => { if (ClipboardImage() is { } b) using (b) InsertManual(b); else Msg.Show(Loc.L("In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.")); }, Listed: false, Edits: true, PaletteLabel: Ins(fromClip)),
-            new("insertShot", "steps", shot, Key.None, N, () => CaptureAfterCountdown(b => InsertManual(b)), Listed: false, Edits: true, PaletteLabel: Ins(shot)),
+            new("insertFile", "steps", fromFile, Key.None, N, () => AddImageFiles(PickImages(many: true)), Listed: false, Edits: true, PaletteLabel: Ins(fromFile)),
+            new("insertClip", "steps", fromClip, Key.V, C, PasteImage, Edits: true, PaletteLabel: Ins(fromClip)),
+            new("insertShot", "steps", shot, Key.None, N, () => CaptureAfterCountdown(AddImage), Listed: false, Edits: true, PaletteLabel: Ins(shot)),
             new("deleteInserted", "steps", Loc.L("Eingefügten Schritt löschen", "Delete inserted step"), Key.None, N, () => DeleteManual(SelSteps), Listed: false, Edits: true),
             new("chapter", "steps", Loc.L("Kapitel hier beginnen", "Start chapter here"), Key.None, N, () => { if (Sel is { } s) ToggleChapter(s.Anchor, s.ChapterTitle == null); }, Listed: false, Edits: true, PaletteLabel: Loc.L("Kapitel hier beginnen/entfernen", "Start/remove chapter here")),
             new("cropRemove", "image", Loc.L("Zuschnitt entfernen", "Remove crop"), Key.None, N, () => { if (Sel is { } s && _view.CropFor(s) != null) RemoveCrop(s); else if (Sel != null) _status.Text = Loc.L("Dieser Schritt ist nicht zugeschnitten.", "This step is not cropped."); }, Listed: false, Edits: true),
             new("cropAll", "image", Loc.L("Zuschnitt auf alle Schritte übertragen", "Apply crop to all steps"), Key.None, N, CropToAll, Listed: false, Edits: true),
             new("replaceShot", "image", shot, Key.None, N, () => { if (Sel is { } s) CaptureAfterCountdown(b => ReplaceImage(s, b)); }, Listed: false, Edits: true, PaletteLabel: Rep(shot)),
-            new("replaceFile", "image", fromFile, Key.None, N, () => { if (Sel is { } s && PickImageFile() is { } b) using (b) ReplaceImage(s, b); }, Listed: false, Edits: true, PaletteLabel: Rep(fromFile)),
-            new("replaceClip", "image", fromClip, Key.None, N, () => { if (Sel is not { } s) return; if (ClipboardImage() is { } b) using (b) ReplaceImage(s, b); else Msg.Show(Loc.L("In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.")); }, Listed: false, Edits: true, PaletteLabel: Rep(fromClip)),
+            new("replaceFile", "image", fromFile, Key.None, N, () => { if (Sel is { } s) ReplaceFromFile(s); }, Listed: false, Edits: true, PaletteLabel: Rep(fromFile)),
+            new("replaceClip", "image", fromClip, Key.None, N, () => { if (Sel is { } s) ReplaceFromClipboard(s); }, Listed: false, Edits: true, PaletteLabel: Rep(fromClip)),
             new("restoreImage", "image", Loc.L("Originalbild wiederherstellen", "Restore original image"), Key.None, N, () => { if (Sel is { ImageReplaced: true } s) Change(e => StepEdit(e, s.Anchor).Remove("frameChoice"), refill: false); else if (Sel != null) _status.Text = Loc.L("Das Bild dieses Schritts ist nicht ersetzt.", "The image of this step has not been replaced."); }, Listed: false, Edits: true),
-            new("clearDrawings", "image", Loc.L("Alle Zeichnungen dieses Bilds löschen", "Delete all drawings on this image"), Key.None, N, () => { _selAnn = null; DeleteSelectedOrAll(); }, Listed: false, Edits: true),
+            new("clearDrawings", "image", Loc.L("Alle Zeichnungen dieses Bilds löschen", "Delete all drawings on this image"), Key.None, N, () => { _selAnn = null; _ink.Clear(); DeleteSelectedOrAll(); }, Listed: false, Edits: true),
             new("zoomIn", "image", Loc.L("Vergrößern", "Zoom in"), Key.None, N, () => _zoom.ZoomIn(), Listed: false, PaletteLabel: Zoom(Loc.L("Vergrößern", "Zoom in"))),
             new("zoomOut", "image", Loc.L("Verkleinern", "Zoom out"), Key.None, N, () => _zoom.ZoomOut(), Listed: false, PaletteLabel: Zoom(Loc.L("Verkleinern", "Zoom out"))),
             new("zoomFit", "image", Loc.L("Einpassen", "Fit"), Key.None, N, () => _zoom.FitNow(), Listed: false, PaletteLabel: Zoom(Loc.L("Einpassen", "Fit"))),
@@ -197,7 +202,8 @@ sealed partial class ViewerWindow
             new("piiScan", "general", Loc.L("Persönliche Daten in Bildern suchen …", "Find personal data in images …"), Key.None, N, ScanImagesForPersonalData, Listed: false, Edits: true),
             new("redactText", "general", Loc.L("Text überall schwärzen …", "Redact text everywhere …"), Key.None, N, RedactText, Listed: false, Edits: true),
             new("cleanup", "general", Loc.L("Aufräumen …", "Clean up …"), Key.None, N, ShowCleanup, Listed: false, Edits: true),
-            new("overview", "general", Loc.L("Übersicht und Vollständigkeit …", "Overview and completeness …"), Key.None, N, ShowOverview, Listed: false),
+            new("overview", "general", Loc.L("Über diese Aufnahme …", "About this recording …"), Key.None, N, ShowOverview, Listed: false),
+            new("testability", "general", Loc.L("Testbarkeit prüfen …", "Check testability …"), Key.None, N, ShowTestability, Listed: false),
             new("finalRedact", "general", Loc.L("Endgültig schwärzen …", "Redact permanently …"), Key.None, N, FinalRedact, Listed: false, Edits: true),
             new("help", "general", Loc.L("Hilfe und Info", "Help and info"), Key.None, N, () => UiApp.Instance.ShowStart("help"), Listed: false),
         };
@@ -213,15 +219,55 @@ sealed partial class ViewerWindow
 
     /// <summary>
     /// Befehlspalette: Kürzel wie im Menü (Zoom samt Bildbereich-Tasten); ändernde Befehle meldet sie bei schreibgeschützten Aufnahmen
-    /// über <see cref="Change"/>, das dort nur den Schreibschutz anzeigt und nichts ändert.
+    /// über <see cref="Locked"/>.
     /// </summary>
-    void ShowPalette() => CommandPalette.Show(this, Cmds, GestureOf, _view.Session.ReadOnly, () => { if (_view.Session.ReadOnly) Change(_ => { }); });
-
-    /// <summary>Menüeintrag aus der Befehlstabelle: Beschriftung und Kürzel (durch Tabulator getrennt) samt Aktion.</summary>
-    (string label, Action action) M(string id, string? label = null)
+    void ShowPalette()
     {
-        var c = Cmd(id);
-        return ((label ?? c.Label) + (c.Gesture.Length > 0 ? "\t" + c.Gesture : ""), c.Run);
+        InlineCommit();
+        CommandPalette.Show(this, Cmds, GestureOf, _view.Session.ReadOnly, () => Locked(), FittingCommands(), StepHits);
+    }
+
+    /// <summary>Befehle, die zum augenblicklichen Zustand passen – sie stehen in der leeren Befehlssuche oben.</summary>
+    List<string> FittingCommands()
+    {
+        var ids = new List<string>();
+        if (_view.UnreviewedCount > 0) ids.Add("review");
+        if (_selAnn != null) ids.AddRange(new[] { "dupMark", "copyMark", "deleteMark" });
+        if (_list.SelectedItems.Count > 1) ids.AddRange(new[] { "merge", "hide", "comment" });
+        else if (Sel is { } s)
+        {
+            if (s.Members != null) ids.Add("unmerge");
+            if (s.Manual && s.PreFrame == null) ids.Add("replaceShot");
+            ids.AddRange(new[] { "editText", "comment", "toolArrow", "toolRedact" });
+        }
+        ids.AddRange(new[] { "export", "copyGuide", "insertStep", "rename", "quality", "pageView" });
+        return ids.Distinct().ToList();
+    }
+
+    /// <summary>Alle Schritte in der Reihenfolge der Anleitung, auch ausgeblendete und nebensächliche.</summary>
+    List<ViewStep> StepsInOrder() => _view.Effective(guide: false, importance: "all", includeManual: true, ordered: true).ToList();
+
+    /// <summary>Schritte zur Eingabe: der mit dieser Nummer, danach alle, in deren Text sie vorkommt. Die Auswahl springt dorthin.</summary>
+    IEnumerable<PaletteExtra> StepHits(string query)
+    {
+        string number = query.Trim().TrimEnd('.');
+        var steps = StepsInOrder();
+        var hits = steps.Where(s => number.Length > 0 && _view.GuideNumber(s) == number);
+        // ein einzelnes Zeichen meint die Nummer – im Text käme es fast überall vor
+        if (query.Trim().Length > 1) { var q = SearchQuery.Parse(query); hits = hits.Concat(steps.Where(s => !s.Redacted && StepSearch.Matches(s, q))).Distinct(); }
+        return hits.Select(s => new PaletteExtra(Theme.INext, s.AuthorTitle ?? s.Title, _view.StepName(s), () => JumpTo(s.Anchor, null)));
+    }
+
+    /// <summary>Strg+G: zum Schritt mit dieser Nummer der Anleitung.</summary>
+    void GoToStep()
+    {
+        var steps = StepsInOrder().Select(s => (step: s, number: _view.GuideNumber(s))).Where(x => x.number is { Length: > 0 }).ToList();
+        if (steps.Count == 0) return;
+        var d = new InputDialog(Loc.F("Zu welchem Schritt? ({0} bis {1})", "Go to which step? ({0} to {1})", steps[0].number, steps[^1].number), Sel is { } now ? _view.GuideNumber(now) ?? "" : "", line: true) { Owner = this };
+        if (d.ShowDialog() != true) return;
+        string want = d.Value.Trim().TrimEnd('.');
+        if (steps.FirstOrDefault(x => x.number == want).step is { } hit) JumpTo(hit.Anchor, null);
+        else _status.Text = Loc.F("Schritt „{0}“ gibt es in dieser Anleitung nicht.", "There is no step “{0}” in this guide.", want);
     }
 
     void OnKey(object sender, KeyEventArgs e)
@@ -233,22 +279,16 @@ sealed partial class ViewerWindow
         var mods = Keyboard.Modifiers;
         foreach (var c in Cmds)
         {
-            if (c.Key != key || c.Mods != mods || (inText && !c.InText)) continue;
+            if (c.Key != key || c.Mods != mods) continue;
+            // Strg+V im Textfeld fügt Text ein; liegt nur ein Bild in der Zwischenablage, ist das Bild gemeint
+            if (inText && !c.InText && !(c.Id == "insertClip" && _details.IsKeyboardFocusWithin && !Clipboard.ContainsText() && ClipboardHasImage())) continue;
             if (c.When != null && !c.When()) continue;
             e.Handled = true;
-            try { c.Run(); } catch (Exception ex) { UiApp.ShowError(ex); }
+            Run(c);
             return;
         }
     }
 
-    /// <summary>Menübeschriftung zerlegen: „Text\tKürzel“ oder alt „Text (Kürzel)“.</summary>
-    static (string header, string gesture) SplitLabel(string label)
-    {
-        int tab = label.IndexOf('\t');
-        if (tab >= 0) return (label[..tab], label[(tab + 1)..]);
-        var mt = System.Text.RegularExpressions.Regex.Match(label, @"^(.*?)\s*\((K|[^()]*(?:Strg|Ctrl|Alt|Umschalt|Shift|Entf|Del|Einfg|Ins|F\d)[^()]*)\)$");
-        return mt.Success ? (mt.Groups[1].Value, mt.Groups[2].Value) : (label, "");
-    }
 }
 
 /// <summary>F1: alle Tastenkürzel des Editors und der Aufnahme, durchsuchbar.</summary>
@@ -260,8 +300,8 @@ static class ShortcutsWindow
         Theme.Prepare(w, Theme.Surface);
         var rows = new List<(string group, string label, string keys)>();
         foreach (var (gid, groupLabel) in ViewerCommands.Groups())
-            foreach (var c in commands.Where(c => c.Group == gid && c.Listed))
-                rows.Add((groupLabel, c.Label, c.Gesture));
+            foreach (var c in commands.Where(c => c.Group == gid && c.Listed && c.Gesture.Length > 0))
+                rows.Add((groupLabel, c.PaletteName, c.Gesture));
         var rec = Loc.L("Während der Aufnahme (systemweit)", "While recording (system-wide)");
         var s = AppSettings.Load();
         foreach (var a in HotkeyActions.All)
@@ -302,7 +342,6 @@ static class ShortcutsWindow
         body.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = Math.Max(240, w.Height - 220) });
         U.Dialog(w, Loc.L("Tastenkürzel", "Keyboard shortcuts"), body, U.Primary(Loc.L("Schließen", "Close"), () => w.Close()));
         w.Loaded += (_, _) => search.Focus();
-        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(); };
         w.ShowDialog();
     }
 }

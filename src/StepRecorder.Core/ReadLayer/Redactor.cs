@@ -78,7 +78,7 @@ public static class Redactor
                     n++;
                 }
                 foreach (var up in ups.Where(u => u.Str("key") != "Redacted")) { NeuterKey(up); up["redacted"] = new JsonArray("ch"); n++; }
-                r.AsObject()["applied"] = true; r.AsObject()["appliedUtc"] = Json.UtcNow();
+                r!["applied"] = true; r["appliedUtc"] = Json.UtcNow();
             }
             else if (r.Str("kind") == "range" && !r.Bool("applied"))
             {
@@ -96,7 +96,7 @@ public static class Redactor
                     cut["redacted"] = new JsonArray("*");
                     lines[i] = cut; n++;
                 }
-                r.AsObject()["applied"] = true; r.AsObject()["appliedUtc"] = Json.UtcNow();
+                r!["applied"] = true; r["appliedUtc"] = Json.UtcNow();
             }
         }
         RewriteJournal(folder, lines);

@@ -98,17 +98,20 @@ sealed class RecordingController
         RegisterHotkeys();
         _tick.Tick += (_, _) => UpdateBar();
         _tick.Start();
-        string protection = _o.PrivacyLevel == "balanced"
-            ? Loc.F("Schutznetz – Passwortfelder werden maskiert; Eingaben im Terminal und in Remote-Desktop müssen vor der Weitergabe durchgesehen werden (Privattaste {0}).", "Safety net – password fields are masked; input in terminals and remote desktops must be reviewed before sharing (privacy key {0}).", Key("privacy"))
-            : Loc.L("Streng – Eingaben in unbekannten Feldern, Terminals und Remote-Desktop werden maskiert.", "Strict – input in unknown fields, terminals and remote desktops is masked.");
+        string protection = StartText(_o.PrivacyLevel);
         // Nie unbemerkt schwächer (10 §4.4): Abweichungen und mitgelesene Quellen in der Startmeldung und dauerhaft in der Leiste
         var weak = _o.Weakens(_o.SettingsPrivacyLevel ?? AppSettings.Load().PrivacyLevel);
         string weakText = weak.Count == 0 ? "" : " · " + Loc.F("Schwächer als die Einstellungen: {0}", "Less protected than the settings: {0}", string.Join(", ", weak.Select(w => RecordingOptions.WeakenName(w, Loc.Lang))))
             + (_rec.LogFiles.Count > 0 ? Loc.F(" ({0})", " ({0})", string.Join(", ", _rec.LogFiles)) : _o.LogFiles.Count > 0 && _o.ContentSources().Contains("logFiles") ? Loc.L(" (keine Protokolldatei gefunden)", " (no log file found)") : "");
         if (_o.ContentSources() is { Count: > 0 } src) _bar.SetSources(Loc.F("Liest mit: {0} – vor der Weitergabe durchsehen", "Reading along: {0} – review before sharing", string.Join(", ", src.Select(w => RecordingOptions.WeakenName(w, Loc.Lang)))));
-        _bar.Message((selfTest ? Loc.L("Unsichtbarkeit geprüft · ", "Invisibility checked · ") : _hiddenMode ? Loc.L("Ausgeblendete Anzeige – Achtung: eingeblendet ist die Leiste auf den Bildern zu sehen · ", "Hidden display – note: when shown, the bar appears in the images · ") : Loc.L("Unsichtbarkeit nicht bestätigt · ", "Invisibility not confirmed · ")) + protection + weakText, !selfTest || weak.Count > 0);
+        _bar.Message((selfTest ? Loc.L("Aufnahme läuft · ", "Recording · ") : _hiddenMode ? Loc.L("Ausgeblendete Anzeige – Achtung: eingeblendet ist die Leiste auf den Bildern zu sehen · ", "Hidden display – note: when shown, the bar appears in the images · ") : Loc.L("Unsichtbarkeit nicht bestätigt · ", "Invisibility not confirmed · ")) + protection + weakText, !selfTest || weak.Count > 0);
         return true;
     }
+
+    /// <summary>Startmeldung: kurz, denn man liest sie im Vorbeigehen. Was im Terminal oder beim Fernzugriff gilt, steht da, sobald man dort arbeitet.</summary>
+    internal static string StartText(string level) => (level == "balanced" ? Loc.L("Passwortfelder werden maskiert", "Password fields are masked")
+        : Loc.L("Schutz streng: Eingaben in unbekannten Feldern, Terminals und Fernzugriff werden maskiert", "Strict protection: input in unknown fields, terminals and remote sessions is masked"))
+        + (Key("stop") is { Length: > 0 } stop ? Loc.F(" · Beenden: {0}", " · Stop: {0}", stop) : "");
 
     void ShowFrame()
     {
@@ -157,12 +160,26 @@ sealed class RecordingController
             _bar.Visibility = Visibility.Hidden;
             if (_hiddenMode && _frame != null) _frame.Visibility = Visibility.Hidden;
         }
+        UpdateFrame();
+    }
+
+    /// <summary>
+    /// Rahmen nach Zustand, nicht nur an der Farbe erkennbar: Aufnahme rot durchgezogen, privat rot gestrichelt mit Schloss, Pause grau
+    /// gestrichelt. Bei ausgeblendeter Leiste warnt er gelb gestrichelt, solange Eingaben im aktiven Fenster lesbar aufgezeichnet werden.
+    /// </summary>
+    void UpdateFrame()
+    {
+        bool readable = _notice is "terminal" or "remote" && _bar is not { IsVisible: true };
+        if (_rec.State == RecorderState.Paused) _frame?.SetStyle(Theme.Night.Muted, dashed: true);
+        else if (Private) _frame?.SetStyle(FrameWindow.RecBrush, dashed: true, locked: true);
+        else _frame?.SetStyle(readable ? Theme.Night.Warn : FrameWindow.RecBrush, dashed: readable);
     }
 
     void UpdateBar()
     {
         var elapsed = (_pausedAt ?? DateTime.Now) - _started - _pausedTotal;
         _bar?.SetTime(elapsed, _rec.ActionCount, _rec.State, Private);
+        UpdateNotice();
         if (_tray != null)
         {
             string state = _rec.State == RecorderState.Paused ? "paused" : Private ? "private" : "rec";
@@ -171,6 +188,37 @@ sealed class RecordingController
             string what = _rec.State == RecorderState.Paused ? Loc.L("pausiert", "paused") : Private ? Loc.L("läuft (privat)", "running (private)") : Loc.L("läuft", "running");
             _tray.SetTip(StepRecorder.Data.AppInfo.DisplayName + "\n" + Loc.F("Aufnahme {0} · {1} · {2}", "Recording {0} · {1} · {2}", what, elapsed.ToString("mm\\:ss"), Loc.N(_rec.ActionCount, "1 Schritt", "{0} Schritte", "1 step", "{0} steps")) + "\n" + Loc.L("Klick: Leiste · Rechtsklick: Menü", "Click: bar · Right-click: menu"));
         }
+    }
+
+    /// <summary>Satz zum Hinweis aus <see cref="StepRecorder.Capture.WindowRegistry.NoticeFor"/>.</summary>
+    internal static string? NoticeText(string? notice)
+    {
+        string key = Key("privacy") is { Length: > 0 } k ? k : Loc.L("Schloss in der Leiste", "padlock in the bar");
+        return notice switch
+        {
+            "excluded" => Loc.L("Ausgeschlossenes Programm – hier wird nichts aufgezeichnet.", "Excluded program – nothing is recorded here."),
+            "outOfScope" => Loc.L("Außerhalb des Aufnahmebereichs – hier wird nichts aufgezeichnet.", "Outside the recording area – nothing is recorded here."),
+            "terminal" => Loc.F("Terminal: Eingaben stehen lesbar in der Aufnahme. Vor Passwörtern die Privattaste drücken ({0}).", "Terminal: input is readable in the recording. Press the privacy key before passwords ({0}).", key),
+            "remote" => Loc.F("Fernzugriff: Passwortfelder sind hier nicht erkennbar. Vor Passwörtern die Privattaste drücken ({0}).", "Remote session: password fields cannot be detected here. Press the privacy key before passwords ({0}).", key),
+            _ => null
+        };
+    }
+
+    string? _notice;
+
+    /// <summary>
+    /// Hinweis zum aktiven Fenster, solange es vorn ist: ausgeschlossen, außerhalb des Bereichs, Terminal oder Fernzugriff. Bei ausgeblendeter
+    /// Leiste erscheint er kurz am Rahmen.
+    /// </summary>
+    void UpdateNotice()
+    {
+        var n = Private ? null : _rec.ForegroundNotice;
+        if (n == _notice) return;
+        _notice = n;
+        string? text = NoticeText(n);
+        _bar?.SetNotice(text);
+        UpdateFrame();
+        if (text != null && !_hiddenMode && _bar is not { IsVisible: true }) _frame?.ShowTag(text, 3);
     }
 
     /// <summary>Erinnerung: bleibende Zeile in der Leiste, blinkendes Symbol, Ton bei ausgeblendeter Leiste. Keine Windows-Benachrichtigung (wäre im Bild).</summary>
@@ -253,12 +301,9 @@ sealed class RecordingController
 
     void OnState(RecorderState s)
     {
-        if (s == RecorderState.Paused) { _pausedAt ??= DateTime.Now; _frame?.SetStyle(Theme.Night.Muted, dashed: true); }
-        else if (s == RecorderState.Recording)
-        {
-            if (_pausedAt != null) { _pausedTotal += DateTime.Now - _pausedAt.Value; _pausedAt = null; }
-            _frame?.SetStyle(FrameWindow.RecBrush, dashed: Private);
-        }
+        if (s == RecorderState.Paused) _pausedAt ??= DateTime.Now;
+        else if (s == RecorderState.Recording && _pausedAt != null) { _pausedTotal += DateTime.Now - _pausedAt.Value; _pausedAt = null; }
+        UpdateFrame();
         UpdateBar();
     }
 
@@ -270,7 +315,7 @@ sealed class RecordingController
     /// <summary>Erkannte Passwortabfrage im Terminal (10 §6.2): Leiste und Rahmen wie im Privatmodus, mit „Passwortabfrage erkannt“.</summary>
     void OnTerminalPrompt(bool on)
     {
-        _frame?.SetStyle(FrameWindow.RecBrush, dashed: Private);
+        UpdateFrame();
         string text = on ? Loc.L("Passwortabfrage erkannt – Eingabe wird maskiert bis zur Eingabetaste.", "Password prompt detected – input is masked until Enter.")
                          : Loc.L("Passwortabfrage beendet.", "Password prompt ended.");
         _bar?.Message(text, on, sticky: on);
@@ -281,7 +326,7 @@ sealed class RecordingController
     public void TogglePrivacy()
     {
         _rec.TogglePrivacy();
-        _frame?.SetStyle(FrameWindow.RecBrush, dashed: Private);
+        UpdateFrame();
         _bar?.Message(_rec.PrivacyMode ? Loc.L("Privat – Eingaben werden nicht gespeichert.", "Private – input is not being saved.") : Loc.L("Privatmodus aus.", "Private mode off."), _rec.PrivacyMode);
         UpdateBar();
     }
@@ -354,13 +399,15 @@ sealed class RecordingController
     /// <summary>Tastenkürzel während der Aufnahme (dieselbe Liste wie auf der Startseite „Hilfe“).</summary>
     public void ShowShortcuts() => Shortcuts.ShowWindow(null, Shortcuts.Recording(), Loc.L("Tastenkürzel während der Aufnahme", "Shortcuts while recording"));
 
+    internal static bool ConfirmDiscard(bool bin) => Msg.Show(bin
+            ? Loc.L("Aufnahme verwerfen?\n\nDer Aufnahmeordner wird in den Papierkorb verschoben.", "Discard recording?\n\nThe recording folder will be moved to the Recycle Bin.")
+            : Loc.L("Aufnahme verwerfen?\n\nDieses Laufwerk hat keinen Papierkorb – die Aufnahme wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.", "Discard recording?\n\nThis drive has no Recycle Bin – the recording will be deleted permanently. This cannot be undone."),
+        Loc.L("Aufnahme verwerfen", "Discard recording"), MessageBoxButton.YesNo, MessageBoxImage.Warning, yes: Loc.L("Verwerfen", "Discard"), no: Loc.L("Weiter aufnehmen", "Keep recording")) == MessageBoxResult.Yes;
+
     public void Discard()
     {
         bool bin = _rec.Folder is { } f && RecycleBin.LikelyAvailable(f);
-        string text = bin
-            ? Loc.L("Aufnahme verwerfen?\n\nDer Aufnahmeordner wird in den Papierkorb verschoben.", "Discard recording?\n\nThe recording folder will be moved to the Recycle Bin.")
-            : Loc.L("Aufnahme verwerfen?\n\nDieses Laufwerk hat keinen Papierkorb – die Aufnahme wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.", "Discard recording?\n\nThis drive has no Recycle Bin – the recording will be deleted permanently. This cannot be undone.");
-        if (Msg.Show(text, Loc.L("Aufnahme verwerfen", "Discard recording"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!ConfirmDiscard(bin)) return;
         _discard = true;
         _allowPermanent = !bin;
         Stop();
@@ -426,7 +473,7 @@ sealed class RecordingBar : Window
     readonly TextBlock _state = new() { FontSize = Theme.FsCaption, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(7, 1, 10, 0), Text = "REC" };
     readonly TextBlock _count = new() { FontSize = Theme.FsHint, VerticalAlignment = VerticalAlignment.Center };
     readonly Ellipse _dot = new() { Width = 10, Height = 10, VerticalAlignment = VerticalAlignment.Center };
-    readonly TextBlock _msg = new() { FontSize = Theme.FsHint, TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
+    readonly TextBlock _msg = new() { FontSize = Theme.FsHint, TextWrapping = TextWrapping.Wrap, LineHeight = 19 }, _hint = new() { FontSize = Theme.FsHint, TextWrapping = TextWrapping.Wrap, LineHeight = 19, Visibility = Visibility.Collapsed };
     readonly Border _msgRow;
     readonly Button _privacy;
     readonly TextBlock _pauseIcon = new(), _privacyIcon = new(), _dictIcon = new();
@@ -442,15 +489,19 @@ sealed class RecordingBar : Window
     }
     readonly Button _dictBtn;
 
-    /// <summary>Diktat-Anzeige: Mikrofon-Symbol rot, solange das Mikrofon offen ist.</summary>
+    /// <summary>Diktat-Anzeige: Das Mikrofon steht nur in der Leiste, solange es offen ist – rot, ein Klick beendet das Diktat.</summary>
     public void SetDictation(bool on)
     {
+        _dictBtn.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         _dictIcon.Foreground = on ? RecRed : BarFg;
         _dictBtn.ToolTip = on ? K(Loc.L("Diktat läuft – klicken zum Beenden", "Dictation running – click to stop"), "dictation")
                               : K(Loc.L("Diktat: Gesprochenes wird offline zu Kommentaren", "Dictation: speech is turned into comments offline"), "dictation");
     }
     readonly DispatcherTimer _msgTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     bool _dragged, _pulsing, _sticky;
+
+    /// <summary>Nur für Entwickler-Schnappschüsse: „⋯“ aufklappen.</summary>
+    internal readonly Func<ContextMenu> DevOpenMenu;
 
     static string K(string text, string id) => RecordingController.Key(id) is { Length: > 0 } k ? $"{text} ({k})" : text;
 
@@ -490,31 +541,43 @@ sealed class RecordingBar : Window
         var mm = U.MenuScope(new ContextMenu());
         foreach (var it in c.MarkerMenu().Items.Cast<object>().ToList()) { if (it is FrameworkElement fe) (LogicalTreeHelper.GetParent(fe) as ItemsControl)?.Items.Remove(fe); mm.Items.Add(it); }
         marker.ContextMenu = mm;
-        var photo = B(Theme.ICamera, K(Loc.L("Schnappschuss", "Snapshot"), "snapshot"), () => c.Marker("snapshot"));
         _privacy = B(Theme.IUnlock, K(Loc.L("Privattaste: Eingaben nicht speichern", "Privacy key: do not store input"), "privacy"), c.TogglePrivacy, _privacyIcon);
-        var discard = B(Theme.IUndo, K(Loc.L("Letzten Schritt zurücknehmen", "Undo last step"), "discard"), c.DiscardPrevious);
         var more = B(Theme.IMore, Loc.L("Weitere Funktionen", "More functions"), () => { });
         var minimize = B("\uE921", K(Loc.L("In den Infobereich minimieren", "Minimise to notification area"), "bar") + Loc.L(" – Symbol unten rechts in der Taskleiste", " – icon at the bottom right of the taskbar"), c.MinimizeToTray);
         var menu = U.MenuScope(new ContextMenu());
-        void Add(string h, Action a, string? glyph = null) => menu.Items.Add(U.Mi(h, null, a, glyph));
-        menu.Items.Add(c.MarkerMenu());
-        Add(Loc.L("Letzte Eingabe schwärzen", "Redact last input"), c.RedactLastInput, Theme.IShield);
-        menu.Items.Add(new Separator());
-        Add(Loc.L("Tastenkürzel …", "Shortcuts …"), c.ShowShortcuts, Theme.IKeyboard);
-        menu.Items.Add(new Separator());
-        Add(Loc.L("Aufnahme verwerfen …", "Discard recording …"), c.Discard, Theme.IDelete);
-        more.Click += (_, _) => { menu.PlacementTarget = more; menu.Placement = PlacementMode.Bottom; menu.IsOpen = true; };
+        DevOpenMenu = () => { more.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); return menu; };
+        void Add(string h, Action a, string? glyph = null, string? id = null) => menu.Items.Add(U.Mi(h, id != null && RecordingController.Key(id) is { Length: > 0 } k ? k : null, a, glyph));
+        // erst beim Öffnen gebaut: Diktat und Kürzel stehen so da, wie sie gerade sind
+        more.Click += (_, _) =>
+        {
+            menu.Items.Clear();
+            Add(Loc.L("Letzten Schritt zurücknehmen", "Undo last step"), c.DiscardPrevious, Theme.IUndo, "discard");
+            Add(Loc.L("Letzte Eingabe schwärzen", "Redact last input"), c.RedactLastInput, Theme.IShield);
+            menu.Items.Add(new Separator());
+            Add(Loc.L("Schnappschuss", "Snapshot"), () => c.Marker("snapshot"), Theme.ICamera, "snapshot");
+            Add(c.Dictating ? Loc.L("Diktat beenden", "Stop dictation") : Loc.L("Diktat starten (Mikrofon)", "Start dictation (microphone)"), c.ToggleDictation, "\uE720", "dictation");
+            menu.Items.Add(c.MarkerMenu());
+            menu.Items.Add(new Separator());
+            Add(Loc.L("Tastenkürzel …", "Shortcuts …"), c.ShowShortcuts, Theme.IKeyboard);
+            menu.Items.Add(new Separator());
+            Add(Loc.L("Aufnahme verwerfen …", "Discard recording …"), c.Discard, Theme.IDelete);
+            menu.PlacementTarget = more; menu.Placement = PlacementMode.Bottom; U.Open(menu);
+        };
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var e in new UIElement[] { grip, status, countChip, _sources, Sep(), pause, stop, Sep(), comment, _dictBtn, marker, photo, _privacy, discard, more, minimize }) row.Children.Add(e);
-        _msgRow = new Border { Child = _msg, Padding = new Thickness(10, 4, 10, 4), Visibility = Visibility.Collapsed };
-        _msg.SetBinding(MaxWidthProperty, new System.Windows.Data.Binding("ActualWidth") { Source = row });
+        foreach (var e in new UIElement[] { grip, status, countChip, _sources, Sep(), pause, stop, Sep(), comment, marker, _privacy, _dictBtn, more, minimize }) row.Children.Add(e);
+        _dictBtn.Visibility = Visibility.Collapsed;
+        _hint.Foreground = WarnFg;
+        _msgRow = new Border { Child = new StackPanel { Children = { _hint, _msg } }, Padding = new Thickness(10, 4, 10, 4), Visibility = Visibility.Collapsed };
+        // die Zeilen richten sich nach der Breite der Leiste – mindestens so breit, dass ein Satz in zwei Zeilen passt
+        row.MinWidth = 380;
+        foreach (var t in new[] { _hint, _msg }) t.SetBinding(MaxWidthProperty, new System.Windows.Data.Binding("ActualWidth") { Source = row });
         Content = new Border
         {
             Margin = new Thickness(14), CornerRadius = new CornerRadius(Theme.RCard), Background = BarBg, BorderBrush = BarLine, BorderThickness = new Thickness(1), Padding = new Thickness(6),
             Effect = Theme.Shadow(24, 4, 0.45), Child = new StackPanel { Children = { row, _msgRow } }
         };
-        _msgTimer.Tick += (_, _) => { if (_sticky) return; _msg.Text = ""; _msgRow.Visibility = Visibility.Collapsed; _msgTimer.Stop(); };
+        _msgTimer.Tick += (_, _) => { if (_sticky) return; _msg.Text = ""; ShowLines(); _msgTimer.Stop(); };
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
@@ -564,12 +627,22 @@ sealed class RecordingBar : Window
         _privacy.Foreground = privacy ? WarnFg : BarFg;
     }
 
+    /// <summary>Hinweis zum aktiven Fenster: eigene Zeile, sichtbar, solange dieses Fenster vorn ist – unabhängig von Meldungen.</summary>
+    public void SetNotice(string? text) { _hint.Text = text ?? ""; ShowLines(); }
+
+    void ShowLines()
+    {
+        _hint.Visibility = _hint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _msg.Visibility = _msg.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _msgRow.Visibility = _hint.Text.Length + _msg.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>Meldung in der Leiste; <paramref name="sticky"/>: bleibt stehen, bis die nächste Meldung sie ersetzt.</summary>
     public void Message(string text, bool important = false, bool sticky = false)
     {
         _msg.Text = text;
         _msg.Foreground = important ? WarnFg : BarMuted;
-        _msgRow.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+        ShowLines();
         _sticky = sticky;
         _msgTimer.Stop(); _msgTimer.Start();
     }
@@ -581,8 +654,8 @@ sealed class RecordingBar : Window
 sealed class FrameWindow : Window
 {
     public static Brush RecBrush => Theme.Night.Rec;
-    readonly Border _b;
-    readonly Border _tag;
+    readonly System.Windows.Shapes.Rectangle _line = new() { Stroke = RecBrush, StrokeThickness = 3 };
+    readonly Border _tag, _lock;
     readonly TextBlock _tagText = new() { Foreground = Brushes.White, FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxWidth = 520 };
     readonly DispatcherTimer _tagTimer = new();
     readonly System.Drawing.Rectangle _r;
@@ -590,9 +663,9 @@ sealed class FrameWindow : Window
     {
         _r = physical;
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; Topmost = true; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
-        _b = new Border { BorderBrush = RecBrush, BorderThickness = new Thickness(3) };
+        _lock = new Border { Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x17, 0x16, 0x14)), CornerRadius = new CornerRadius(6), Padding = new Thickness(8), Margin = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed, Child = U.Icon(Theme.ILock, 16, Brushes.White) };
         _tag = new Border { Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x17, 0x16, 0x14)), BorderBrush = RecBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 7, 12, 8), Child = _tagText, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 14, 0, 0), Visibility = Visibility.Collapsed };
-        Content = new Grid { Children = { _b, _tag } };
+        Content = new Grid { Children = { _line, _lock, _tag } };
         _tagTimer.Tick += (_, _) => { _tag.Visibility = Visibility.Collapsed; _tagTimer.Stop(); };
         SourceInitialized += (_, _) =>
         {
@@ -604,11 +677,11 @@ sealed class FrameWindow : Window
         };
     }
 
-    public void SetStyle(Brush b, bool dashed)
+    public void SetStyle(Brush b, bool dashed, bool locked = false)
     {
-        _b.BorderBrush = b;
-        _b.BorderThickness = new Thickness(dashed ? 2 : 3);
-        _b.Opacity = dashed ? 0.7 : 1;
+        _line.Stroke = _tag.BorderBrush = b;
+        _line.StrokeDashArray = dashed ? new DoubleCollection { 5, 3 } : null;
+        _lock.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Kurzer Hinweis oben im Rahmen (z. B. Erinnerung bei ausgeblendeter Leiste) – wie der Rahmen nie im Bild.</summary>

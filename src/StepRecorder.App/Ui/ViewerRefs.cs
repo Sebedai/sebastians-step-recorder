@@ -16,6 +16,7 @@ sealed partial class ViewerWindow
         RichEdit.RefSource = RefTargets;
         RichEdit.VarSource = () => _view.Variables().Where(kv => !SessionView.BuiltInVars.Any(b => (_view.Language == "en" ? b.de : b.en) == kv.Key)).Select(kv => (kv.Key, kv.Value)).OrderBy(x => SessionView.BuiltInVars.Any(b => b.de == x.Key || b.en == x.Key) ? 1 : 0).ThenBy(x => x.Key).ToList();
         RichEdit.EditVars = () => { ShowCover(); _status.Text = Loc.L("Variablen stehen unter „Einleitung und Texte“.", "Variables are under “Introduction and texts”."); };
+        RichEdit.Snippets = InsertSnippet;
         RichFlow.RefLabel = RefLabel;
     }
 
@@ -53,7 +54,7 @@ sealed partial class ViewerWindow
     /// <summary>Übersetzungsübersicht (13, Paket 33).</summary>
     void ShowTranslations()
     {
-        InlineCommit(now: true);
+        InlineCommit();
         new TranslationWindow(_view, a => Change(a, refill: false)) { Owner = this }.ShowDialog();
         Fill(Sel?.Id);
     }

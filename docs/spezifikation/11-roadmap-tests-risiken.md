@@ -1,6 +1,6 @@
 # 11 – Roadmap, Tests und Risiken
 
-`Status: Entwurf 0.1 · Stand: 2026-11-11`
+`Status: Entwurf 0.1 · Stand: 2026-12-22`
 
 Dieses Dokument legt fest, **in welcher Reihenfolge** StepRecorder gebaut wird, **wie** jede Stufe abgenommen wird, welche technischen Annahmen **vor** dem Bau durch Experimente geklärt werden, wie getestet wird und welche Risiken und offenen Entscheidungen bestehen.
 
@@ -62,7 +62,7 @@ Dieses Dokument legt fest, **in welcher Reihenfolge** StepRecorder gebaut wird, 
 
 - **.NET 10.** Umgesetzt: Zielplattform .NET 10 (LTS), Tests und Release laufen darauf (Abschnitt [9](#9-offene-entscheidungen), O-08).
 - **Regeln T1 bis T3 im echten Terminal bestätigen.** Die Erkennung von Kennwortabfragen (DS-022, DS-023) ist gebaut ([10 §6](10-datenschutz-und-sicherheit.md#6-passwortabfragen-im-terminal)) und mit Regeltabellen und synthetischen Aufnahmen getestet; ob Windows Terminal und die klassische Konsole den Text über UI Automation liefern und wie schnell, ist nicht gemessen (O-09). Getipptes ohne erkannte Abfrage bleibt prüfpflichtig.
-- **Code-Signierung.** Nicht umgesetzt; die Lizenzfrage ist offen (O-10).
+- **Code-Signierung.** Nicht umgesetzt; der Weg ist offen (O-10).
 - **Früher zurückgestellt, jetzt umgesetzt (O-11):** Abschnitt neu aufnehmen und ersetzen mit Aufnahmeabschnitten, Ersetzungen und Nahtstellen ([05 §16](05-schritterkennung.md); die Bedienung im Editor ist nicht von Hand durchgespielt, `record --append` als echter Abschnitt fehlt noch), Lesezeichen und Textbausteine, Seitenformat A4/Letter hoch/quer und eigene Word-Vorlage, Schritttexte und Anleitungen zusätzlich auf Französisch, Spanisch, Italienisch und Niederländisch (Oberfläche, MCP und KI-Paket bleiben Deutsch/Englisch), Video-Export (MP4 über Media Foundation), ARM64-Build (nicht auf ARM-Hardware geprüft), Namen für Bildschirmleser an allen Bedienelementen, Terminal-Regeln T1 bis T3.
 - **Vorab-Experimente VE-01 bis VE-14** und die Berichte unter `docs/experimente/` liegen nicht vor; die Messkriterien aus Abschnitt 3 sind damit nicht belegt.
 
@@ -82,6 +82,18 @@ Dieses Dokument legt fest, **in welcher Reihenfolge** StepRecorder gebaut wird, 
 | 16, 17 UI-Tests | FlaUI, pywinauto, Playwright, Test-KI-Paket, Testbarkeits-Bericht, `get_automation` mit `target` | erledigt; Ausführen erzeugter Tests gegen eine Zielanwendung offen (VE-21) |
 | 18 Doku im Repository | Markdown nach 09 §6, Kopieren als Markdown, GIF-Größenziel | erledigt; GitHub-Vorschau von Hand offen |
 | 19 Visueller Vergleich | Vergleichsfenster mit Bildern, Bildunterschiede, `compare --images`, `compare_sessions` mit `images` | erledigt |
+
+**Schlanke Oberfläche.** Paket 39 (Vorgabe V-55 vom 2026-12-22) prüft das ganze Programm und vereinfacht die Bedienung; Version 0.16.0.
+
+| Teil | Inhalt | Stand |
+|---|---|---|
+| Startseite und Erststart | Drei Startknöpfe, Zweck in einem Satz, alles Seltene unter „Mehr Optionen“, „Nur ein Bildschirmfoto“, Kontextmenü auf den Kacheln unter „Zuletzt“ | erledigt |
+| Aufnahmeleiste | Eine schlanke Form mit fünf Knöpfen und „⋯“, Meldezeile nur bei Bedarf, Rahmenfarbe zeigt den Zustand | erledigt; Bedienung mit Bildschirmleser von Hand offen |
+| Editor | Kopfleiste mit „Prüfen“, „Kopieren“ und „Exportieren“, vier Menüs, einklappbare Abschnitte, höchstens ein passender Vorschlag, Nummern wie in der fertigen Anleitung, Unterbrechungen als Trennzeile, Bilder einfügen und hereinziehen, „Zu Schritt springen“ | erledigt |
+| Bibliothek | Ein Suchfeld für Titel und Inhalte, Gruppen nach Datum, Exportieren ohne den Editor zu öffnen | erledigt |
+| Einstellungen | Sechs Reiter, Änderungen gelten sofort, Sprachwechsel mit Neustart-Knopf | erledigt |
+| Export | Ein Klick für PDF, Word, HTML und PowerPoint, „Export aktualisieren“, schlanker Dialog | erledigt |
+| Korrekturen | Pausen und Privatmodus sind keine nummerierten Schritte mehr, Abstürze beim Beenden aus Einstellungen und Bibliothek, KI-Paket und MCP nennen zusätzlich die Nummer der Anleitung, Menüs verlieren bei wenig Platz keine Einträge mehr, „Werte verallgemeinern“ lässt auch auf einem ausgelasteten Rechner keinen Wert im Klartext stehen ([10](10-datenschutz-und-sicherheit.md), V8) | erledigt |
 
 **Handbuch-Editor und Bild-Editor.** Der Fahrplan in [13](13-handbuch-fahrplan.md) plant die Pakete 20–38 (Vorgaben V-46 bis V-54).
 
@@ -262,7 +274,7 @@ Jede Zeile wird in M6 mindestens einmal mit T-02, T-03 (verkürzt) und T-05 durc
 
 | Nr. | Risiko | Wahrscheinlichkeit | Auswirkung | Gegenmaßnahme | Prüfung |
 |---|---|---|---|---|---|
-| R-01 | Virenscanner, SmartScreen, Smart App Control stufen die EXE wegen Tastatur-Hooks als Keylogger ein | hoch | hoch | Code-Signierung (SignPath Foundation – *offen, siehe O-10*), offene Quellen, reproduzierbare Builds, Meldung als Fehlalarm, Erklärung in README | VE-12, M8 |
+| R-01 | Virenscanner, SmartScreen, Smart App Control stufen die EXE wegen Tastatur-Hooks als Keylogger ein | hoch | hoch | Code-Signierung (*Weg offen, siehe O-10*), offene Quellen, reproduzierbare Builds, Meldung als Fehlalarm, Erklärung in README | VE-12, M8 |
 | R-02 | Unsichtbarkeit wirkt nicht auf jedem Aufnahmeweg oder jeder Windows-Version | mittel | hoch | Selbsttest bei jedem Start, Ausweichmodus | VE-05, T-05 |
 | R-03 | Hook wird bei Last vom System entfernt | mittel | hoch | Capture-Host-Prozess, Raw Input als Gegenkanal, Lückenmarker | VE-01, T-02 |
 | R-04 | UI Automation langsam, unvollständig oder hängt in einzelnen Anwendungen | hoch | mittel | Eigener Thread, Zeitlimits, doppelte Ermittlung, Rückfallkette, Einstufung „undurchsichtig“ | VE-04 |
@@ -284,16 +296,16 @@ Jede Zeile wird in M6 mindestens einmal mit T-02, T-03 (verkürzt) und T-05 durc
 
 | Nr. | Frage | Empfehlung | Spätestens |
 |---|---|---|---|
-| O-01 | Projektlizenz | *Entschieden (2026-11-13):* MIT-Lizenz für Programm und Quellcode (vorher CC BY-ND 4.0) ([LICENSE](../../LICENSE)). Folge: OSI-anerkannte Lizenz, siehe O-10 | erledigt |
+| O-01 | Projektlizenz | *Entschieden (2026-12-21):* MIT + NO CLAUDE License (MITNC-1.0) für Programm, Quellcode und Dokumentation ([LICENSE](../../LICENSE)); vorher MIT (ab 2026-11-13) und CC BY-ND 4.0. Folge: keine OSI-anerkannte Lizenz mehr, siehe O-10 | erledigt |
 | O-02 | Endgültiger Produktname | Namensrecherche (Marken, Domains, GitHub) | vor M8 |
 | O-03 | Hauptauslieferung Einzel-EXE oder ZIP | Beides; Einzel-EXE als Standard, wenn VE-11 Start < 2 s bestätigt | M0 |
 | O-04 | Konsolen-Startprogramm für `mcp` nötig? | Nur falls VE-07 scheitert | M0 |
 | O-05 | Texterkennung (OCR) als Rückfall | Windows-OCR braucht Paketidentität; später mit mitgelieferter Engine prüfen | nach 1.0 |
 | O-06 | Schwellenwerte (Beruhigungszeit, Verweilzeit, Rückhaltefenster) | Startwerte aus [03](03-aufzeichnungskern.md)/[05](05-schritterkennung.md), feinjustiert nach M6-Tests | M6 |
-| O-07 | Quellcode-Hosting und Mitwirkung | GitHub (Releases, Issues, SignPath-Anbindung). *Stand: GitHub, Workflow `build.yml` baut, testet und veröffentlicht bei Tag `v*`; Anbindung der Signierung offen* | M0 |
+| O-07 | Quellcode-Hosting und Mitwirkung | GitHub (Releases, Issues). *Stand: GitHub, Workflow `build.yml` baut, testet und veröffentlicht bei Tag `v*`; Anbindung der Signierung offen* | M0 |
 | O-08 | .NET 10 statt .NET 8 | Das .NET-10-SDK installieren (`winget install Microsoft.DotNet.SDK.10`), `global.json` und die Zielplattform beider Projekte anheben, `PublishReadyToRun` neu bewerten, alle Tests wiederholen. Bis dahin läuft alles auf .NET 8 (SDK 8.0.4xx) | erledigt – Zielplattform .NET 10; `PublishReadyToRun` bleibt aus (über 100 MB statt 76 MB). .NET 11 erst nach Behebung von [dotnet/wpf#11842](https://github.com/dotnet/wpf/issues/11842) (Single-File-WPF stürzt in 11.0.0 ab) |
 | O-09 | Regel T1: Kennwortabfragen im Terminal erkennen (DS-022, DS-023) | Vorversuch, ob Windows Terminal und die klassische Konsole die Cursorzeile über UI Automation liefern (`Read-Host`, `runas`, `sudo` in WSL, `ssh`; p95 unter 100 ms). Bei Erfolg Umsetzung mit maskierter Zeile bis zur Eingabetaste, sonst bleibt es bei Durchsichtspflicht und „Streng“. *Stand:* umgesetzt (T1–T3, `UiaService.TerminalTail`, Abbruch der Erkennung je Fenster nach Fehlern); der Vorversuch selbst steht aus | Vorversuch offen |
-| O-10 | Code-Signierung und Lizenz | Die SignPath Foundation verlangt nach bisherigem Kenntnisstand eine OSI-anerkannte Lizenz – mit MIT erfüllt. Zu klären: Antrag bei SignPath. Bis dahin sind Releases unsigniert (Prüfsumme in `SHA256SUMS.txt`) | offen, vor M8 |
+| O-10 | Code-Signierung und Lizenz | Die SignPath Foundation signiert kostenlos, verlangt aber eine OSI-anerkannte Lizenz (geprüft am 2026-12-22) – mit MITNC-1.0 nicht erfüllt. Zu entscheiden: eigenes, kostenpflichtiges Zertifikat oder Version 1.0 ohne Signatur. Bis dahin sind Releases unsigniert (Prüfsumme in `SHA256SUMS.txt`) | offen, vor M8 |
 | O-11 | Zurückgestellte Funktionen | Abschnitt neu aufnehmen und ersetzen; Lesezeichen, Textbausteine; Seitenformat (Letter, quer) und eigene Word-Vorlage; weitere Sprachen der automatischen Texte; Video-Export; ARM64; Bedienhilfen (Namen für Sprachausgabe); Terminal-Regeln T2 und T3. *Entschieden und umgesetzt* (13.11.2026), Stand in [2.1](#21-stand-der-umsetzung); visueller Vergleich und Befehlspalette über den Fahrplan ([12](12-entwickler-fahrplan.md), Pakete 19 und 15) | erledigt |
 | O-12 | Programmpfade und Befehlszeilen (12, A-1/A-2): Der Code speichert den vollständigen Programmpfad und die bereinigte Befehlszeile aufgenommener Programme; [10 §3](10-datenschutz-und-sicherheit.md#3-dateninventar) verspricht `%USERPROFILE%` und schließt Befehlszeilen fremder Prozesse aus | *Entschieden und umgesetzt:* Pfade mit Platzhalter `%USERPROFILE%`, Befehlszeile nur mit „Erweitertem Programmkontext“ | erledigt |
 | O-13 | Fremder Prozessspeicher (12, A-3): Listen- und Baumeinträge werden mit `VirtualAllocEx`/`ReadProcessMemory` gelesen; P9 schließt das aus | *Entschieden und umgesetzt:* Texte über UI Automation, Fensternachrichten nur für Zahlen | erledigt |
@@ -308,14 +320,14 @@ Jede Zeile wird in M6 mindestens einmal mit T-02, T-03 (verkürzt) und T-05 durc
 
 **Release-Checkliste (ab M8):**
 
-- [x] Lizenzdatei (`LICENSE`, MIT), `THIRD-PARTY-NOTICES.md` mit allen Abhängigkeiten und Lizenztexten
+- [x] Lizenzdatei (`LICENSE`, MITNC-1.0), `THIRD-PARTY-NOTICES.md` mit allen Abhängigkeiten und Lizenztexten; beide stecken in der EXE
 - [x] Englische README (`README.en.md`) mit Zweck, Datenschutz-Grundsätzen, Erklärung der Hooks („warum Virenscanner warnen könnten“)
 - [ ] Benutzerdoku (Deutsch, Englisch): Aufnehmen, Viewer, Export, KI-Paket, MCP-Einrichtung
 - [ ] `CONTRIBUTING.md`, Verhaltenskodex, `SECURITY.md` (Meldeweg für Sicherheitslücken)
 - [ ] Datenschutzerklärung: keine Datenerhebung, kein Netzwerk; Hinweise zu DSGVO/Betriebsrat
 - [ ] Formatdokumentation (Sitzungsformat, KI-Paket) mit Schema-Version
 - [x] SHA-256-Prüfsumme der EXE (`SHA256SUMS.txt`, Release-Auftrag des Workflows)
-- [ ] Signierte EXE über SignPath Foundation oder einen anderen Dienst (offen, O-10); ZIP-Variante (nicht gebaut)
+- [ ] Signierte EXE (Weg offen, O-10); ZIP-Variante (nicht gebaut)
 - [x] CI-Build aus getaggtem Stand (`build.yml`); die Bitgleichheit zweier Builds ist nicht geprüft
 - [ ] T-01 bis T-17 und alle DT-Prüfungen aus [10 §17](10-datenschutz-und-sicherheit.md) auf dem Release-Build bestanden
 - [ ] Rechtliche Hinweise ([10](10-datenschutz-und-sicherheit.md)) fachlich gegengelesen

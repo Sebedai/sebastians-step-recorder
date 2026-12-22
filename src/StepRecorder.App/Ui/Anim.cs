@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -43,5 +44,27 @@ static class Anim
         var a = A(from, 1, ms);
         a.FillBehavior = FillBehavior.Stop;
         e.BeginAnimation(UIElement.OpacityProperty, a);
+    }
+
+    /// <summary>Anteil, um den WPF-UI den Inhalt eines Aufklappers noch verschiebt (1 = zu, 0 = offen); die Klasse ist dort nicht öffentlich.</summary>
+    static readonly DependencyProperty? Slide = typeof(Wpf.Ui.Controls.CardExpander).Assembly.GetType("Wpf.Ui.Animations.AnimationProperties")?.GetField("AnimationTagValueProperty")?.GetValue(null) as DependencyProperty;
+
+    /// <summary>
+    /// Aufklapper gleiten nur, wenn jemand sie aufklappt. Was beim Erscheinen schon offen ist, steht sofort da – sonst rutschte der Inhalt
+    /// bei jedem Schrittwechsel neu herein. Ohne Animationen öffnet sich auch von Hand alles ohne Bewegung.
+    /// </summary>
+    public static Expander Calm(Expander ex)
+    {
+        ex.Loaded += (_, _) => { if (ex.IsExpanded || !On) Hold(ex, true); };
+        // ab dem ersten Zuklappen von Hand gleitet er wieder
+        if (On) ex.Collapsed += (_, e) => { if (ReferenceEquals(e.OriginalSource, ex)) Hold(ex, false); };
+        return ex;
+    }
+
+    /// <summary>Inhalt an seinem Platz festhalten: Die Bewegung aus der Vorlage läuft auf einer Ebene darunter und lässt sich nur überdecken, nicht anhalten.</summary>
+    static void Hold(Expander ex, bool still)
+    {
+        if (Slide != null && ex.Template?.FindName("ContentPresenterBorder", ex) is UIElement content)
+            content.BeginAnimation(Slide, still ? new DoubleAnimation(0, TimeSpan.Zero) : null);
     }
 }

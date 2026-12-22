@@ -2,7 +2,7 @@
 
 *Kurzanleitung*
 
-Version: **1.2** · Stand: **11.11.2026** · Autor: **IT** · Umfang: **5 Schritte · 1 Kapitel**
+Version: **1.2** · Stand: **11.11.2026** · Autor: **IT** · Umfang: **4 Schritte · 1 Kapitel**
 
 ## Inhalt
 
@@ -44,17 +44,11 @@ Zuerst das Menü öffnen.
 
    ![Kommentar](out-bilder/schritt-003.png)
 
-4. **Lücke: Pause**
-
-   Hinweis: Die Aufnahme war angehalten.
-
-   ![Lücke: Pause](out-bilder/schritt-004.png)
-
-5. **Soll-Zustand**
+4. **Soll-Zustand**
 
    Hinweis: So sollte es aussehen. – So soll es sein
 
-   ![Soll-Zustand](out-bilder/schritt-005.png)
+   ![Soll-Zustand](out-bilder/schritt-004.png)
 
 ## Abschluss
 
@@ -68,4 +62,3 @@ Intern
 #file out-bilder/schritt-002.png
 #file out-bilder/schritt-003.png
 #file out-bilder/schritt-004.png
-#file out-bilder/schritt-005.png

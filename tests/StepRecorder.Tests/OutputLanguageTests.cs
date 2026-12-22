@@ -165,8 +165,8 @@ public class OutputLanguageTests : IDisposable
         var en = File.ReadAllText(GuideExport.Export(v, new GuideOptions { Format = "md", Language = "en", OutPath = Path.Combine(_out, "en", "g.md") }).Path!);
         Assert.Contains("Wählen Sie den Menüpunkt **„Datei“**.", de);
         Assert.Contains("und drücken Sie die Eingabetaste.", de);
-        Assert.Contains("Umfang: **6 Schritte**", de);
-        Assert.Contains("Length: **6 steps**", en);
+        Assert.Contains("Umfang: **5 Schritte**", de);
+        Assert.Contains("Length: **5 steps**", en);
         Assert.Contains("Press `Ctrl+1`.", en);
         Assert.DoesNotContain("Wählen Sie", en);
     }

@@ -34,7 +34,7 @@ public static class AhkPaths
         (R(@"[A-Za-z]:\\Windows" + End), "A_WinDir"),
     };
 
-    static Regex R(string p) => new(p, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromMilliseconds(200));
+    static Regex R(string p) => new(p, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     static readonly Regex UserIn = R(User + @"(?=\\|$)");
 

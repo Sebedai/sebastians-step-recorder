@@ -9,7 +9,9 @@ namespace StepRecorder.App.Ui;
 
 /// <summary>
 /// Nur für die Entwicklung (Umgebungsvariable STEPRECORDER_UISHOT=&lt;Ordner&gt;): rendert jedes Fenster nach dem Laden
-/// als PNG – die Fenster selbst sind in Bildschirmfotos absichtlich unsichtbar. Öffnet nach dem Viewer die Dialoge nacheinander.
+/// als PNG – die Fenster selbst sind in Bildschirmfotos absichtlich unsichtbar. Öffnet nach dem Viewer die Dialoge nacheinander
+/// und beendet sich dann. Läuft neben einem normal gestarteten Programm, ohne es zu berühren.
+/// STEPRECORDER_UISHOT_PARTS wählt aus (editor, menus, dialogs), STEPRECORDER_DATADIR trennt die Einstellungen gleichzeitiger Läufe.
 /// </summary>
 static class DevSnapshots
 {
@@ -17,6 +19,19 @@ static class DevSnapshots
     static int _n;
 
     public static bool Active => _dir != null;
+
+    /// <summary>Schnappschüsse verlangt? Schon vor <see cref="Install"/> gültig.</summary>
+    public static bool Requested => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("STEPRECORDER_UISHOT"));
+
+    static bool Part(string name) => Environment.GetEnvironmentVariable("STEPRECORDER_UISHOT_PARTS") is not { Length: > 0 } p || p.Split(',').Contains(name);
+
+    /// <summary>Alles abgebildet: Programm beenden (die letzten Fenster brauchen noch einen Moment).</summary>
+    static void Finish()
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        t.Tick += (_, _) => { t.Stop(); Application.Current.Shutdown(); };
+        t.Start();
+    }
 
     public static void Install()
     {
@@ -28,6 +43,7 @@ static class DevSnapshots
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
         {
             var w = (Window)s;
+            if (w is RecordingBar or FrameWindow) return;   // diese beiden führt Demo selbst durch alle Zustände
             if (size is { Length: 2 } && double.TryParse(size[0], out var sw) && double.TryParse(size[1], out var sh))
             {
                 if (w is ViewerWindow) { w.MaxWidth = w.MaxHeight = double.PositiveInfinity; w.Width = sw; w.Height = sh; }
@@ -39,7 +55,7 @@ static class DevSnapshots
                 t.Stop();
                 Save(w);
                 if (w is ViewerWindow v) Demo(v);
-                else if (w is StartWindow sw) sw.DevPages(() => Save(sw));
+                else if (w is StartWindow sw) { if (!_demo) { sw.DevPages(() => Save(sw)); Finish(); } }
                 else { if (IsModal(w)) w.DialogResult = false; else w.Close(); }
             };
             t.Start();
@@ -94,9 +110,22 @@ static class DevSnapshots
 
     static string Sanitize(string s) => new(s.Where(char.IsLetterOrDigit).Take(20).ToArray());
 
+    static bool _demo;
+
     static void Demo(ViewerWindow v)
     {
+        if (_demo) return;
+        _demo = true;
         v.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            try { Run(v); }
+            catch (Exception ex) { UiApp.Log("snapshot: " + ex); Finish(); }
+        });
+    }
+
+    static void Run(ViewerWindow v)
+    {
+        if (Part("editor"))
         {
             for (int i = 0; i < Math.Min(v.StepCount, 4); i++)
             {
@@ -105,33 +134,57 @@ static class DevSnapshots
                 Save(v);
             }
             v.DevDemo(() => Save(v));
-            v.DevMenus();
-            v.DevShowShortcuts();
-            v.DevShowPalette();
-            v.DevShowQuality();
-            static string Target(StepRecorder.Export.ExportRequest r, string? f) => @"C:\Recordings\Example\export\" + r.Format + @"\Guide." + StepRecorder.Export.Exporter.Extension(r.Format);
-            new ExportDialog(new StepRecorder.Export.ExportRequest { Format = "html", Language = "de" }, Target) { Owner = v }.ShowDialog();
-            new ExportDialog(new StepRecorder.Export.ExportRequest { Format = "ki", Language = "de" }, Target) { Owner = v }.ShowDialog();
-            var demo = new StepRecorder.Export.ExportResult { Path = @"C:\Recordings\Example\export\pdf\Guide.pdf" };
-            demo.Notices.Add(Loc.L("12 Schritte, 11 Bilder", "12 steps, 11 images"));
-            ExportResultDialog.Show(v, demo, "pdf");
-            PackDialog.Show(v, v.SessionPath);
-            RecordingRequestDialog.Ask(new StepRecorder.Mcp.RecordingRequest
-            {
-                Id = "rq-000000000001", ExpiresUtc = DateTime.UtcNow.AddSeconds(118),
-                Goal = Loc.L("Bitte zeigen Sie, wie man im Editor eine Datei unter neuem Namen speichert.", "Please show how to save a file under a new name in the editor."),
-                Expected = Loc.L("Die Datei liegt danach im Ordner Dokumente.", "The file is then in the Documents folder."),
-                Title = Loc.L("Speichern unter", "Save as")
-            });
-            UiApp.Instance.ShowLibrary();
-            new InputDialog(Loc.L("Kommentar", "Comment"), "", null, kinds: true) { Owner = v }.ShowDialog();
-            new InputDialog(Loc.L("Text des Schritts", "Step text"), Loc.L("Klicken Sie auf „Speichern“.", "Click \"Save\"."), Loc.L("Datei speichern", "Save file")) { Owner = v }.ShowDialog();
-            new CommentWindow().ShowDialog();
-            Msg.Show(Loc.L("Aufnahme verwerfen?\n\nDer Sitzungsordner wird gelöscht. Das lässt sich nicht rückgängig machen.", "Discard recording?\n\nThe recording folder is deleted. This cannot be undone."), Loc.L("Aufnahme verwerfen", "Discard recording"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            var bar = new RecordingBar(new RecordingController(new RecordingOptions()));
-            bar.Show();
-            bar.SetTime(TimeSpan.FromSeconds(83), 12, RecorderState.Recording, false);
-            bar.Message(Loc.L("Unsichtbarkeit geprüft · Schutznetz – Passwortfelder werden maskiert.", "Invisibility checked · Safety net – password fields are masked."));
+        }
+        if (Part("menus")) v.DevMenus();
+        if (!Part("dialogs")) { Finish(); return; }
+        v.DevShowShortcuts();
+        v.DevShowPalette();
+        v.DevShowQuality();
+        v.DevShowTestability();
+        v.DevShowOverview();
+        static string Target(StepRecorder.Export.ExportRequest r, string? f) => @"C:\Recordings\Example\export\" + r.Format + @"\Guide." + StepRecorder.Export.Exporter.Extension(r.Format);
+        new ExportDialog(new StepRecorder.Export.ExportRequest { Format = "html", Language = "de" }, Target) { Owner = v }.ShowDialog();
+        new ExportDialog(new StepRecorder.Export.ExportRequest { Format = "ki", Language = "de" }, Target) { Owner = v }.ShowDialog();
+        var demo = new StepRecorder.Export.ExportResult { Path = @"C:\Recordings\Example\export\pdf\Guide.pdf" };
+        demo.Notices.Add(Loc.L("12 Schritte, 11 Bilder", "12 steps, 11 images"));
+        ExportResultDialog.Show(v, demo, "pdf");
+        ExportResultDialog.ShowMany(v, @"C:\Recordings", 4, new[] { @"C:\Recordings\de\Guide.pdf", @"C:\Recordings\en\Guide.pdf" }, new[] { "docx/en: " + Loc.L("Zugriff verweigert", "Access denied") }, new[] { ("Guide", Loc.L("Ansehen", "Review"), (Action)(() => { })) });
+        PackDialog.Show(v, v.SessionPath);
+        LicenseDialog.Show(v);
+        RecordingRequestDialog.Ask(new StepRecorder.Mcp.RecordingRequest
+        {
+            Id = "rq-000000000001", ExpiresUtc = DateTime.UtcNow.AddSeconds(118),
+            Goal = Loc.L("Bitte zeigen Sie, wie man im Editor eine Datei unter neuem Namen speichert.", "Please show how to save a file under a new name in the editor."),
+            Expected = Loc.L("Die Datei liegt danach im Ordner Dokumente.", "The file is then in the Documents folder."),
+            Title = Loc.L("Speichern unter", "Save as")
         });
+        UiApp.Instance.ShowLibrary();
+        new InputDialog(Loc.L("Kommentar", "Comment"), "", null, kinds: true) { Owner = v }.ShowDialog();
+        new InputDialog(Loc.L("Text des Schritts", "Step text"), Loc.L("Klicken Sie auf „Speichern“.", "Click \"Save\"."), Loc.L("Datei speichern", "Save file")) { Owner = v }.ShowDialog();
+        new CommentWindow().ShowDialog();
+        RecordingController.ConfirmDiscard(true);
+        var bar = new RecordingBar(new RecordingController(new RecordingOptions()));
+        bar.Show();
+        void Bar(bool privacy, string message, string? notice)
+        {
+            bar.SetTime(TimeSpan.FromSeconds(83), 12, RecorderState.Recording, privacy); bar.Message(message); bar.SetNotice(notice);
+            bar.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { }); Save(bar);
+        }
+        Bar(false, Loc.L("Aufnahme läuft · ", "Recording · ") + RecordingController.StartText("balanced"), null);
+        Bar(false, "", RecordingController.NoticeText("terminal"));
+        Bar(true, "", null);
+        var menu = bar.DevOpenMenu();
+        for (int i = 0; i < 8; i++) { System.Threading.Thread.Sleep(40); bar.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { }); }
+        SaveOpenPopups("Bar"); menu.IsOpen = false;
+        Bar(false, "", null);
+        // Rahmen: Aufnahme, privat, Pause, Warnung bei ausgeblendeter Leiste
+        var frame = new FrameWindow(new System.Drawing.Rectangle(200, 200, 640, 300));
+        frame.Show();
+        void Frame() { frame.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { }); Save(frame); }
+        Frame();
+        frame.SetStyle(FrameWindow.RecBrush, dashed: true, locked: true); Frame();
+        frame.SetStyle(Theme.Night.Muted, dashed: true); Frame();
+        frame.SetStyle(Theme.Night.Warn, dashed: true); frame.ShowTag(RecordingController.NoticeText("terminal")!, 3); Frame();
+        Finish();
     }
 }

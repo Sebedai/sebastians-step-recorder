@@ -50,7 +50,7 @@ sealed partial class ViewerWindow
     }
 
     /// <summary>Eigener Text eines zusammengefassten Schritts (je Sprache in <c>merges[].text</c>).</summary>
-    void SaveMergeText(string mergeId, string title, string body, bool rich = false) => Change(e =>
+    void SaveMergeText(string mergeId, string title, string body, bool rich = false) => QuietChange(e =>
     {
         if (MergeEdit(e, mergeId) is not { } m) return;
         var text = m["text"] as JsonObject ?? new JsonObject();

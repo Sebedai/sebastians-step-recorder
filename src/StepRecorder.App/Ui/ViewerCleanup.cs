@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using StepRecorder.Data;
+using StepRecorder.Export;
 using StepRecorder.ReadLayer;
 using StepRecorder.Settings;
 
@@ -14,17 +15,11 @@ sealed partial class ViewerWindow
     /// <summary>Beim ersten Öffnen einer Aufnahme einmal automatisch aufräumen (Einstellung „Automatisch aufräumen“).</summary>
     void AutoCleanupOnOpen()
     {
-        if (_view.Session.ReadOnly || _view.Edits["cleanup"] != null || !AppSettings.Load().AutoCleanup) return;
-        var sug = StepCleanup.Suggest(_view);
-        if (sug.Count == 0)
-        {
-            _view.Edits["cleanup"] = new JsonObject { ["auto"] = true, ["count"] = 0, ["utc"] = Json.UtcNow() };
-            _view.SaveEdits();
-            return;
-        }
-        Change(e => { StepCleanup.Apply(e, sug); e["cleanup"] = new JsonObject { ["auto"] = true, ["count"] = sug.Count, ["utc"] = Json.UtcNow() }; });
-        _status.Text = Loc.N(sug.Count, "1 überflüssiger Schritt wurde ausgeblendet – rückgängig mit Strg+Z, Details unter ⋯ › Aufräumen", "{0} überflüssige Schritte wurden ausgeblendet – rückgängig mit Strg+Z, Details unter ⋯ › Aufräumen",
-                                         "1 unnecessary step was hidden – undo with Ctrl+Z, details under ⋯ › Clean up", "{0} unnecessary steps were hidden – undo with Ctrl+Z, details under ⋯ › Clean up");
+        if (FirstOpen.Cleanup(_view, AppSettings.Load()) is not { } sug) return;
+        if (sug.Count == 0) { FirstOpen.ApplyCleanup(_view.Edits, sug); _view.SaveEdits(); return; }   // nur vermerken, nichts zum Rückgängigmachen
+        Change(e => FirstOpen.ApplyCleanup(e, sug));
+        _status.Text = Loc.N(sug.Count, "1 überflüssiger Schritt wurde ausgeblendet – rückgängig mit Strg+Z, Einzelheiten unter Prüfen › Aufräumen", "{0} überflüssige Schritte wurden ausgeblendet – rückgängig mit Strg+Z, Einzelheiten unter Prüfen › Aufräumen",
+                                         "1 unnecessary step was hidden – undo with Ctrl+Z, details under Check › Clean up", "{0} unnecessary steps were hidden – undo with Ctrl+Z, details under Check › Clean up");
     }
 
     void ShowCleanup() => new CleanupWindow(this, _view) { Owner = this }.ShowDialog();
@@ -78,20 +73,21 @@ sealed class CleanupWindow : DialogWindow
         var body = U.Col(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 380 }, rules, auto);
         var go = U.Primary(Loc.L("Übernehmen", "Apply"), Apply);
         U.Dialog(this, Loc.L("Aufräumen", "Clean up"), body, go, U.Btn(Loc.L("Schließen", "Close"), Close));
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
     }
 
     static void SaveAuto(bool on) { var st = AppSettings.Load(); st.AutoCleanup = on; st.Save(); }
 
-    static CheckBox Row(Panel host, ViewStep s, string reason, bool check)
+    CheckBox Row(Panel host, ViewStep s, string reason, bool check)
     {
+        // Ausgeblendetes hat keine Nummer mehr – da hilft der Zeitpunkt beim Wiedererkennen
+        string name = s.Hidden ? ViewerWindow.ShortTime(Fmt.Time(s.TFrom, "de")) : _v.View.StepName(s);
         var cb = new CheckBox { IsChecked = check, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 10, 0) };
-        AutomationName(cb, Loc.F("Schritt {0}: {1}", "Step {0}: {1}", s.Number, s.Title));
+        AutomationName(cb, name + ": " + (s.AuthorTitle ?? s.Title));
         var row = new DockPanel { Margin = new Thickness(0, 4, 0, 8) };
         DockPanel.SetDock(cb, Dock.Left); row.Children.Add(cb);
         var label = new TextBlock { FontSize = Theme.FsHint, TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
-        label.Inlines.Add(new System.Windows.Documents.Run(Loc.F("Schritt {0}  ", "Step {0}  ", s.Number)) { FontFamily = Theme.Mono, Foreground = Theme.Muted });
-        label.Inlines.Add(new System.Windows.Documents.Run(s.Title) { FontWeight = FontWeights.SemiBold });
+        label.Inlines.Add(new System.Windows.Documents.Run(name + "  ") { Foreground = Theme.Muted });
+        label.Inlines.Add(new System.Windows.Documents.Run(s.AuthorTitle ?? s.Title) { FontWeight = FontWeights.SemiBold });
         label.Inlines.Add(new System.Windows.Documents.LineBreak());
         label.Inlines.Add(new System.Windows.Documents.Run(reason) { Foreground = Theme.Muted });
         label.MouseLeftButtonUp += (_, _) => cb.IsChecked = cb.IsChecked != true;

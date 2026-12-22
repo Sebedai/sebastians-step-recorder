@@ -39,7 +39,7 @@ static class SnippetUi
             m.Items.Add(new MenuItem { Header = Loc.L("Noch keine Textbausteine", "No text snippets yet"), IsEnabled = false });
         m.Items.Add(new Separator());
         m.Items.Add(U.Mi(Loc.L("Textbausteine verwalten …", "Manage text snippets …"), null, () => Manage(owner), Theme.ISettings));
-        m.IsOpen = true;
+        U.Open(m);
     }
 
     /// <summary>Menü für Felder, die selbst einfügen (formatiertes Textfeld).</summary>
@@ -58,7 +58,7 @@ static class SnippetUi
             m.Items.Add(new MenuItem { Header = Loc.L("Noch keine Textbausteine", "No text snippets yet"), IsEnabled = false });
         m.Items.Add(new Separator());
         m.Items.Add(U.Mi(Loc.L("Textbausteine verwalten …", "Manage text snippets …"), null, () => Manage(owner), Theme.ISettings));
-        m.IsOpen = true;
+        U.Open(m);
     }
 
     static void Insert(TextBox? box, TextBox? first, string before, int selStart, int selLen, string snippet, Action? after)
@@ -93,7 +93,7 @@ static class SnippetUi
     /// <summary>Bausteine anlegen, ändern, löschen. „Speichern“ schreibt sofort in die Einstellungen.</summary>
     public static bool Manage(Window? owner)
     {
-        var w = new Window { Title = Loc.L("Textbausteine", "Text snippets"), Width = 760, Height = 540, MinWidth = 560, MinHeight = 400, ShowInTaskbar = false, WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen };
+        var w = new DialogWindow { Title = Loc.L("Textbausteine", "Text snippets"), Width = 760, Height = 540, MinWidth = 560, MinHeight = 400, ShowInTaskbar = false, WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen };
         if (owner != null && owner.IsVisible) w.Owner = owner;
         Theme.Prepare(w, Theme.Surface);
         var items = AppSettings.Load().TextSnippets.Select(s => new TextSnippet { Name = s.Name, Text = s.Text }).ToList();
@@ -168,7 +168,6 @@ static class SnippetUi
             saved = true;
             w.DialogResult = true;
         }), U.Btn(Loc.L("Abbrechen", "Cancel"), () => w.DialogResult = false));
-        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { w.DialogResult = false; e.Handled = true; } };
         Refill(0);
         w.ShowDialog();
         return saved;

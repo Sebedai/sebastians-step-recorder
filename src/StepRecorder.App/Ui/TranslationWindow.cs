@@ -43,6 +43,8 @@ sealed class TranslationWindow : DialogWindow
         _grid.ItemsSource = _rows;
         _grid.CellEditEnding += (_, e) => { if (e.EditAction == DataGridEditAction.Commit && e.Row.Item is RowVm r) Dispatcher.BeginInvoke(() => Save(r)); };
         _missing.Checked += (_, _) => Reload(); _missing.Unchecked += (_, _) => Reload();
+        // Beim Schließen die Zelle übernehmen, in der noch geschrieben wird
+        Closing += (_, _) => { _grid.CommitEdit(DataGridEditingUnit.Cell, true); _grid.CommitEdit(DataGridEditingUnit.Row, true); foreach (var r in _rows.ToList()) Save(r); };
         _grid.IsReadOnly = view.Session.ReadOnly;
         Reload();
         var body = new StackPanel { Children = { U.Hint(Loc.L("Leere Zellen erscheinen in dieser Sprache als automatischer Text bzw. Text der anderen Sprache. Geschwärzte Stellen zeigen den Platzhalter und werden beim CSV-Import nicht überschrieben.", "Empty cells appear in that language as automatic text or the other language's text. Redacted places show the placeholder and are not overwritten by a CSV import."), new Thickness(0, 0, 0, 8)), _missing, _grid } };

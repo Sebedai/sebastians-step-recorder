@@ -410,7 +410,7 @@ public static class AhkExport
             Directory.CreateDirectory(dir);
             string file = $"schritt-{s.Number:00}.png";
             using var crop = img.Bitmap.Clone(r, img.Bitmap.PixelFormat);
-            crop.Save(Path.Combine(dir, file), System.Drawing.Imaging.ImageFormat.Png);
+            crop.SavePng(Path.Combine(dir, file));
             return file;
         }
         catch { return null; }

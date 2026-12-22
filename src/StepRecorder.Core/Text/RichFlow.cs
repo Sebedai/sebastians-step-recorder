@@ -22,6 +22,9 @@ public static class RichFlow
     /// <summary>Beschriftung von Querverweisen im Editor (Ziel → „Schritt 2.3“); ohne bleibt „→ Schritt“.</summary>
     public static Func<string, string?>? RefLabel { get; set; }
 
+    /// <summary>„Esc“ und „npm install“ sind keine Wörter: Tasten und Eingaben nicht rot unterstreichen.</summary>
+    static readonly System.Windows.Markup.XmlLanguage NoSpelling = System.Windows.Markup.XmlLanguage.GetLanguage("zxx");
+
     public static FlowDocument ToFlow(RichDoc doc, RichFlowStyle st)
     {
         var fd = new FlowDocument { PagePadding = new Thickness(0) };
@@ -93,8 +96,8 @@ public static class RichFlow
     {
         Inline r = x.Kind switch
         {
-            RichKind.Code => new Run(x.Text) { FontFamily = st.Mono, Background = st.CodeBack },
-            RichKind.Key => new Run(x.Text) { Background = st.KeyBack },
+            RichKind.Code => new Run(x.Text) { FontFamily = st.Mono, Background = st.CodeBack, Language = NoSpelling },
+            RichKind.Key => new Run(x.Text) { Background = st.KeyBack, Language = NoSpelling },
             RichKind.Ui => new Run(x.Text) { Foreground = st.UiFore, FontWeight = FontWeights.SemiBold },
             RichKind.Link => new Hyperlink(new Run(x.Text)) { Tag = x.Target, Foreground = st.LinkFore, ToolTip = x.Target },
             RichKind.Ref => new Run(RefLabel?.Invoke(x.Target ?? "") ?? "→ " + x.Target) { Tag = "ref:" + x.Target, Foreground = st.LinkFore, TextDecorations = TextDecorations.Underline },

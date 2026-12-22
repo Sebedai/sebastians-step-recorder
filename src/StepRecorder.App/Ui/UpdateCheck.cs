@@ -15,13 +15,13 @@ static class UpdateCheck
 {
 #if ANONYMOUS
     // Anonyme Ausgabe: keine Projektseite, keine Update-Suche
-    public const bool Available = false;
+    public static bool Available => false;
     public sealed record Result(bool Ok, string? Latest, bool Newer, string? Error);
     public static Task<Result> CheckAsync() => Task.FromResult(new Result(false, null, false, null));
     public static void OpenReleases() { }
     public static Task CheckInteractiveAsync() => Task.CompletedTask;
 #else
-    public const bool Available = true;
+    public static bool Available => true;
     public const string ReleasesPage = "https://github.com/Sebedai/sebastians-step-recorder/releases/latest";
     const string Api = "https://api.github.com/repos/Sebedai/sebastians-step-recorder/releases/latest";
 
@@ -59,7 +59,7 @@ static class UpdateCheck
         var r = await CheckAsync();
         if (!r.Ok) { Msg.Show(Loc.L("Suche nach Updates fehlgeschlagen\n\n", "Update check failed\n\n") + r.Error, "Updates", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information); return; }
         if (!r.Newer) { Msg.Show(Loc.F("Sie verwenden die aktuelle Version ({0}).", "You are using the current version ({0}).", AppInfo.Version), "Updates", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information); return; }
-        if (Msg.Show(Loc.F("Version {0} ist verfügbar (installiert: {1}).\n\nRelease-Seite öffnen?", "Version {0} is available (installed: {1}).\n\nOpen the release page?", r.Latest, AppInfo.Version), "Updates", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information) == System.Windows.MessageBoxResult.Yes)
+        if (Msg.Show(Loc.F("Version {0} ist verfügbar (installiert: {1}).\n\nRelease-Seite öffnen?", "Version {0} is available (installed: {1}).\n\nOpen the release page?", r.Latest, AppInfo.Version), "Updates", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information, yes: Loc.L("Seite öffnen", "Open page"), no: Loc.L("Später", "Later")) == System.Windows.MessageBoxResult.Yes)
             OpenReleases();
     }
 #endif

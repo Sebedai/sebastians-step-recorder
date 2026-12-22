@@ -125,8 +125,9 @@ public sealed partial class SessionView : IDisposable
     public string AddAsset(Bitmap bmp, string prefix = "bild")
     {
         Directory.CreateDirectory(AssetsDir);
-        string name = $"{prefix}-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png";
-        bmp.Save(Path.Combine(AssetsDir, name), System.Drawing.Imaging.ImageFormat.Png);
+        string stamp = $"{prefix}-{DateTime.Now:yyyyMMdd-HHmmss-fff}", name = stamp + ".png";
+        for (int i = 2; File.Exists(Path.Combine(AssetsDir, name)); i++) name = $"{stamp}-{i}.png";   // mehrere Bilder in derselben Millisekunde
+        bmp.SavePng(Path.Combine(AssetsDir, name));
         return "u:" + name;
     }
     public string Language { get; set; }
@@ -248,7 +249,7 @@ public sealed partial class SessionView : IDisposable
             {
                 case "range":
                     foreach (var a in r.Arr("seqRanges") ?? new JsonArray())
-                        _rangeRedactions.Add((a![0]!.GetValue<long>(), a[1]!.GetValue<long>(), r["images"]?.GetValue<bool>() ?? true));
+                        _rangeRedactions.Add((a![0]!.GetValue<long>(), a[1]!.GetValue<long>(), r!["images"]?.GetValue<bool>() ?? true));
                     break;
                 case "text":
                     foreach (var tg in r.Arr("targets") ?? new JsonArray())
@@ -283,8 +284,9 @@ public sealed partial class SessionView : IDisposable
             try
             {
                 // Wörtlicher Wert als ganzes Wort. Lookarounds kann die NonBacktracking-Engine nicht – ein maskierter
-                // Literalwert kann aber nicht ausufern, darum die normale Engine mit Zeitgrenze.
-                if (m.Str("literal") is { Length: >= 3 } lit) _subst.Add((new Regex(@"(?<![\p{L}\p{N}])" + Regex.Escape(lit) + @"(?![\p{L}\p{N}])", opts, timeout), ph));
+                // Literalwert kann aber nicht ausufern, darum die normale Engine ohne Zeitgrenze: Mit einer Grenze ließe
+                // ein stark ausgelasteter Rechner den Wert sonst stehen.
+                if (m.Str("literal") is { Length: >= 3 } lit) _subst.Add((new Regex(@"(?<![\p{L}\p{N}])" + Regex.Escape(lit) + @"(?![\p{L}\p{N}])", opts), ph));
                 else if (m.Str("pattern") is { Length: > 0 } pat)
                 {
                     Regex rx;
@@ -295,7 +297,7 @@ public sealed partial class SessionView : IDisposable
             }
             catch (ArgumentException) { }   // ungültiges Muster: bleibt wirkungslos (der Editor prüft beim Anlegen)
         }
-        _mergeOf = null;
+        _mergeOf = null; _numbers = null;
         if (_redactedKeySeqs.Count > 0) ApplyKeyRedactions();
         foreach (var c in (Edits.Arr("comments") ?? new JsonArray()).OfType<JsonObject>())
             if (c.Str("origin") == "recording" && (c.Bool("hidden") || c.Str("kind") == "internal") && c.LongN("sourceSeq") is long src) _hiddenComments.Add(src);
@@ -360,8 +362,18 @@ public sealed partial class SessionView : IDisposable
     {
         if (string.IsNullOrEmpty(text)) return text ?? "";
         foreach (var r in _redactedStrings.OrderByDescending(s => s.Length)) text = text.Replace(r, RedactedText, StringComparison.Ordinal);
-        foreach (var (rx, ph) in _subst) { try { text = rx.Replace(text, _ => ph); } catch { } }
+        foreach (var (rx, ph) in _subst) text = Substitute(rx, text, ph);
         return MaskUnreviewed(text);
+    }
+
+    /// <summary>
+    /// Eine Verallgemeinerung anwenden. Überschreitet ein eigenes Muster seine Zeitgrenze, wird der ganze Text ersetzt:
+    /// lieber zu viel verdeckt als ein Wert im Klartext (10, P4 und V8).
+    /// </summary>
+    static string Substitute(Regex rx, string text, string replacement)
+    {
+        try { return rx.Replace(text, _ => replacement); }
+        catch (RegexMatchTimeoutException) { return replacement; }
     }
 
     /// <summary>Wendet Clean rekursiv auf alle Zeichenketten eines JSON-Knotens an.</summary>
@@ -577,19 +589,20 @@ public sealed partial class SessionView : IDisposable
             pos = order.Select((o, i) => (key: o is JsonValue v && v.TryGetValue<long>(out var l) ? l : long.MinValue, i)).Where(x => x.key != long.MinValue).GroupBy(x => x.key).ToDictionary(g => g.Key, g => g.First().i);
         bool hide = guide, applyOrder = guide || ordered;
         if (hide) q = q.Where(s => !s.Hidden && !s.Discarded);
-        if (applyOrder && pos != null) q = q.OrderBy(s => OrderKey(s, pos)).ThenBy(s => s.Number);
+        var key = applyOrder && pos != null ? OrderKeys(pos) : null;
+        if (key != null) q = q.OrderBy(key).ThenBy(s => s.Number);
         if (includeManual && Manual.Count > 0)
         {
             var list = q.ToList();
             var man = Manual.Where(m => !hide || !m.Hidden).ToList();
             // in der Reihenfolge-Liste geführte eigene Schritte dort einsortieren, die übrigen nach ihrem Bezugsschritt
-            if (applyOrder && pos != null)
+            if (key != null)
             {
-                var inOrder = man.Where(m => pos.ContainsKey(m.Anchor)).ToList();
+                var inOrder = man.Where(m => pos!.ContainsKey(m.Anchor)).ToList();
                 if (inOrder.Count > 0)
                 {
                     list.AddRange(inOrder);
-                    list = list.OrderBy(s => OrderKey(s, pos)).ThenBy(s => s.Manual ? 1 : 0).ToList();
+                    list = list.OrderBy(key).ThenBy(s => s.Manual ? 1 : 0).ToList();
                     man = man.Except(inOrder).ToList();
                 }
             }
@@ -650,7 +663,8 @@ public sealed partial class SessionView : IDisposable
 
     /// <summary>
     /// Schritte, wie Anleitungen sie zeigen: <see cref="Effective"/> mit Reihenfolge, Ausblenden und eigenen Schritten,
-    /// zusammengefasste Gruppen als ein Schritt. KI-Paket, MCP, Vergleich und AutoHotkey zeigen weiter die Einzelschritte.
+    /// zusammengefasste Gruppen als ein Schritt, ohne Pausen und andere Unterbrechungen (<see cref="IsBreak"/>).
+    /// KI-Paket, MCP, Vergleich und AutoHotkey zeigen weiter die Einzelschritte samt allen Lücken.
     /// </summary>
     public List<ViewStep> GuideSteps(string importance = "primary", bool includeManual = true)
     {
@@ -659,6 +673,7 @@ public sealed partial class SessionView : IDisposable
         var result = new List<ViewStep>();
         foreach (var s in list)
         {
+            if (IsBreak(s)) continue;
             if (!s.Manual && merges.TryGetValue(s.Anchor, out var m))
             {
                 if (m.Anchors[0] != s.Anchor) continue;   // Mitglied: im führenden Schritt enthalten

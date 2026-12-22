@@ -119,7 +119,7 @@ public static class SessionSanitizer
             {
                 using var bmp = v.Frame("u:" + Path.GetFileName(file));
                 if (bmp == null) continue;
-                bmp.Save(Path.Combine(dst, "assets", Path.GetFileName(file)), System.Drawing.Imaging.ImageFormat.Png);
+                bmp.SavePng(Path.Combine(dst, "assets", Path.GetFileName(file)));
             }
         }
         var cursors = Path.Combine(s.Path, "cursors");

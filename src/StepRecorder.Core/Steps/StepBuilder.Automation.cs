@@ -289,7 +289,7 @@ public sealed partial class StepBuilder
                 }
                 res.Add(new JsonObject
                 {
-                    ["steps"] = new JsonArray(Enumerable.Range(0, bestL * bestK).Select(x => (JsonNode)actions[i + x].Str("id")).ToArray()),
+                    ["steps"] = new JsonArray(Enumerable.Range(0, bestL * bestK).Select(x => (JsonNode?)actions[i + x].Str("id")).ToArray()),
                     ["length"] = bestL, ["repeats"] = bestK, ["varying"] = varying
                 });
                 i += bestL * bestK;

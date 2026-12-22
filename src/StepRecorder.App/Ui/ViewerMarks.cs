@@ -26,38 +26,45 @@ sealed partial class ViewerWindow
     RadioButton? _customColorBtn;
     Ellipse? _customColorDot;
     bool _pipette;
-    Dictionary<long, string>? _stepNumbers;
 
     // ---------------- Farben ----------------
 
-    void BuildColorGrid(StackPanel pal)
+    /// <summary>Sechs Farben direkt, dazu die zuletzt gewählte eigene; alle weiteren samt freier Farbe und Pipette im Menü daneben.</summary>
+    void BuildColorRow(Panel row)
     {
-        var colorGrid = new UniformGrid { Columns = 3 };
-        RadioButton Swatch(string hex, string tip, out Ellipse dot)
+        RadioButton Swatch(string hex, string name, out Ellipse dot)
         {
             dot = new Ellipse { Width = 16, Height = 16, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)), Stroke = Theme.LineStrong, StrokeThickness = 1 };
-            var rb = new RadioButton { Content = dot, GroupName = "color", IsChecked = hex == _color, ToolTip = tip, Style = Theme.Style("ToolToggle"), Margin = new Thickness(1), MinHeight = 26, MinWidth = 0, Padding = new Thickness(3), Tag = hex };
+            var rb = new RadioButton { Content = dot, GroupName = "color", IsChecked = hex == _color, ToolTip = name, Style = Theme.Style("ToolToggle"), Margin = new Thickness(1), MinHeight = 28, MinWidth = 28, Padding = new Thickness(3), Tag = hex };
+            rb.Named(name);
             rb.Checked += (_, _) => PickColor((string)rb.Tag);
+            _colorBtns.Add(rb); row.Children.Add(rb);
             return rb;
         }
-        foreach (var (hex, name) in Palette)
-        {
-            var rb = Swatch(hex, Loc.F("Farbe: {0}", "Color: {0}", name), out _);
-            _colorBtns.Add(rb); colorGrid.Children.Add(rb);
-        }
-        // eigene Farbe (zuletzt gewählt), freie Farbwahl, Pipette
+        foreach (var (hex, name) in Palette.Take(6)) Swatch(hex, Loc.F("Farbe: {0}", "Color: {0}", name), out _);
         _customColorBtn = Swatch("#808080", Loc.L("Eigene Farbe", "Custom color"), out var cd);
         _customColorDot = cd; _customColorBtn.Visibility = Visibility.Collapsed;
-        _colorBtns.Add(_customColorBtn);
-        var more = new Button { Content = U.Icon(Theme.IPalette, 14), ToolTip = Loc.L("Weitere Farbe …", "More colors …"), Style = Theme.Style("Ghost"), Margin = new Thickness(1), MinHeight = 26, MinWidth = 0, Padding = new Thickness(3), Focusable = false };
-        more.Click += (_, _) => ChooseCustomColor();
-        var pip = new Button { Content = U.Icon(Theme.IPipette, 14), ToolTip = Loc.L("Pipette – Farbe aus dem Bild aufnehmen", "Eyedropper – pick a color from the image"), Style = Theme.Style("Ghost"), Margin = new Thickness(1), MinHeight = 26, MinWidth = 0, Padding = new Thickness(3), Focusable = false };
-        pip.Click += (_, _) => SetPipette(!_pipette);
-        _pipetteBtn = pip;
-        var extra = new UniformGrid { Columns = 3 };
-        extra.Children.Add(_customColorBtn); extra.Children.Add(more); extra.Children.Add(pip);
-        pal.Children.Add(colorGrid);
-        pal.Children.Add(extra);
+        var more = _pipetteBtn = U.Ghost(Theme.IDown, null, () => { }, Loc.L("Weitere Farben und Pipette", "More colors and eyedropper"));
+        more.Named(Loc.L("Weitere Farben", "More colors"));
+        more.Margin = new Thickness(1); more.Padding = new Thickness(6, 3, 6, 3); more.MinHeight = 28;
+        more.Click += (_, _) => { if (_pipette) SetPipette(false); else OpenMenu(more, ColorItems(), PlacementMode.Top); };
+        row.Children.Add(more);
+    }
+
+    List<object> ColorItems()
+    {
+        var items = new List<object>();
+        foreach (var (hex, name) in Palette.Skip(6))
+        {
+            string h = hex;
+            var mi = Check(name, string.Equals(h, _color, StringComparison.OrdinalIgnoreCase), () => SetColor(h));
+            if (!mi.IsChecked) mi.Icon = new Ellipse { Width = 14, Height = 14, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(h)), Stroke = Theme.LineStrong, StrokeThickness = 1 };
+            items.Add(mi);
+        }
+        items.Add(Sep());
+        items.Add(U.Mi(Loc.L("Weitere Farbe …", "More colors …"), null, ChooseCustomColor, Theme.IPalette));
+        items.Add(U.Mi(Loc.L("Pipette – Farbe aus dem Bild aufnehmen", "Eyedropper – pick a color from the image"), null, () => SetPipette(true), Theme.IPipette));
+        return items;
     }
 
     Button? _pipetteBtn;
@@ -71,13 +78,13 @@ sealed partial class ViewerWindow
         if (on) _status.Text = Loc.L("Pipette: in das Bild klicken, um die Farbe zu übernehmen.", "Eyedropper: click into the image to pick the color.");
     }
 
-    /// <summary>Farbe gewählt: merken je Werkzeug, auf die ausgewählte Zeichnung anwenden.</summary>
+    /// <summary>Farbe gewählt: gilt für das Werkzeug und für die ausgewählte Zeichnung.</summary>
     void PickColor(string hex)
     {
         _color = hex;
         if (_syncingColor) return;
+        if (_tool != "select") _toolColor[_tool] = hex;
         if (_selAnn != null) RecolorSelected(hex);
-        else if (_tool != "select") _toolColor[_tool] = hex;
     }
 
     /// <summary>Zeigt eine Farbe in der Palette als gewählt; nicht vorhandene Farben landen im Feld „eigene Farbe“.</summary>
@@ -233,7 +240,7 @@ sealed partial class ViewerWindow
 
     void RestartBadge(JsonObject sel)
     {
-        var d = new InputDialog(Loc.L("Ab dieser Nummer neu zählen bei", "Restart counting at this number with"), "1") { Owner = this };
+        var d = new InputDialog(Loc.L("Ab dieser Nummer neu zählen bei", "Restart counting at this number with"), "1", line: true) { Owner = this };
         if (d.ShowDialog() != true || !int.TryParse(d.Value.Trim(), out var start) || start < 1 || start > 9999) return;
         string id = sel.Str("id")!, frame = sel.Str("frame") ?? "";
         Change(e => { if (AnnotationEdit(e, id) is { } a) { a["auto"] = true; a["start"] = start; Annotations.Renumber(e, frame); } }, refill: false);
@@ -244,7 +251,7 @@ sealed partial class ViewerWindow
         string id = sel.Str("id")!, frame = sel.Str("frame") ?? "";
         if (sel.Bool("auto"))
         {
-            var d = new InputDialog(Loc.L("Feste Beschriftung der Nummer", "Fixed label of the number"), sel.Str("text") ?? "") { Owner = this };
+            var d = new InputDialog(Loc.L("Feste Beschriftung der Nummer", "Fixed label of the number"), sel.Str("text") ?? "", line: true) { Owner = this };
             if (d.ShowDialog() != true || d.Value.Trim().Length == 0) return;
             string text = d.Value.Trim();
             Change(e => { if (AnnotationEdit(e, id) is { } a) { a.Remove("auto"); a.Remove("start"); a["text"] = text.Length > 6 ? text[..6] : text; Annotations.Renumber(e, frame); } }, refill: false);
@@ -255,21 +262,12 @@ sealed partial class ViewerWindow
     // ---------------- Schrittnummer und Markenstil ----------------
 
     /// <summary>Gedruckte Schrittnummer für das Bild, wenn „Schrittnummer“ eingeschaltet ist.</summary>
-    string? StepLabel(ViewStep s)
-    {
-        if (!_view.MarksFor(s).Number) return null;
-        var map = _stepNumbers ??= GuideExport.StepNumbers(_view);
-        return map.TryGetValue(s.Anchor, out var n) && n.Length > 0 ? n : null;
-    }
+    string? StepLabel(ViewStep s) => _view.MarksFor(s).Number && _view.PrintedNumber(s) is { Length: > 0 } n ? n : null;
 
     /// <summary>Kennung der Nummernfolge – ändert sie sich (Umsortieren, Kapitel), müssen alle Vorschaubilder neu.</summary>
     string NumbersSignature()
-    {
-        _stepNumbers = null;
-        if (!_view.MarksFor(null).Number && !(_view.Edits.Arr("steps") ?? new JsonArray()).OfType<JsonObject>().Any(x => x.Obj("auto")?["stepNumber"] != null)) return "";
-        var map = _stepNumbers = GuideExport.StepNumbers(_view);
-        return string.Join(",", map.Select(kv => kv.Key + ":" + kv.Value));
-    }
+        => !_view.MarksFor(null).Number && !(_view.Edits.Arr("steps") ?? new JsonArray()).OfType<JsonObject>().Any(x => x.Obj("auto")?["stepNumber"] != null) ? ""
+            : string.Join(",", _view.All.Concat(_view.Manual).Select(s => _view.PrintedNumber(s)));
 
     MenuItem MarkStyleMenu()
     {

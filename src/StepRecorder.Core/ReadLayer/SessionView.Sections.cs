@@ -202,17 +202,27 @@ public sealed partial class SessionView
         return 0;
     }
 
-    /// <summary>Position in <c>order</c>; Schritte eines Ersatzes erben die Position des ersten ersetzten Schritts (05 §16.2).</summary>
-    int OrderKey(ViewStep s, Dictionary<long, int> pos)
+    /// <summary>
+    /// Position jedes Schritts nach <c>order</c>. Schritte eines Ersatzes erben die Position des ersten ersetzten Schritts (05 §16.2).
+    /// Schritte, die in der Folge fehlen – etwa weil eine Neuaufnahme erst nach dem Umsortieren zurückgenommen wurde –, bleiben hinter ihrem
+    /// Vorgänger; was nach allen geführten Schritten aufgenommen wurde, steht am Ende.
+    /// </summary>
+    Func<ViewStep, int> OrderKeys(Dictionary<long, int> pos)
     {
-        long anchor = s.Anchor;
-        for (int guard = 0; guard < 32; guard++)
+        int? Listed(long anchor)
         {
-            if (pos.TryGetValue(anchor, out var p)) return p;
-            if (!_blockOf.TryGetValue(anchor, out var rid) || !_replaced.TryGetValue(rid, out var rep) || rep.Count == 0) break;
-            anchor = rep[0].Anchor;
+            for (int guard = 0; guard < 32; guard++)
+            {
+                if (pos.TryGetValue(anchor, out var p)) return p;
+                if (!_blockOf.TryGetValue(anchor, out var rid) || !_replaced.TryGetValue(rid, out var rep) || rep.Count == 0) break;
+                anchor = rep[0].Anchor;
+            }
+            return null;
         }
-        return int.MaxValue;
+        var keys = new Dictionary<long, int>();
+        int last = All.FindLastIndex(s => Listed(s.Anchor) != null), before = -1;
+        for (int i = 0; i < All.Count; i++) keys[All[i].Anchor] = before = Listed(All[i].Anchor) ?? (i < last ? before : int.MaxValue);
+        return s => keys.TryGetValue(s.Anchor, out var k) ? k : Listed(s.Anchor) ?? int.MaxValue;
     }
 
     /// <summary>Eigener Schritt hinter einem ersetzten Schritt: steht hinter dem letzten Schritt des Ersatzes.</summary>

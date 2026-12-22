@@ -8,7 +8,7 @@ namespace StepRecorder.Tests;
 [Collection("Loc")]
 public class ChapterSuggestTests : IDisposable
 {
-    readonly string _folder = SyntheticSession.Create();
+    readonly string _folder = SyntheticSession.Create(withHotkey: true);
     public void Dispose() { try { Directory.Delete(_folder, true); } catch { } }
 
     [Fact]

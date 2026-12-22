@@ -213,6 +213,13 @@ static class SingleInstance
         return created;
     }
 
+    /// <summary>Platz machen für eine neue Instanz (Neustart nach geänderter Sprache oder Darstellung).</summary>
+    public static void Release()
+    {
+        try { _src?.Dispose(); _src = null; _mutex?.ReleaseMutex(); _mutex?.Dispose(); } catch (Exception ex) { UiApp.Log("Neustart: " + ex.Message); }
+        _mutex = null;
+    }
+
     public static void Listen()
     {
         _src = new HwndSource(new HwndSourceParameters(WindowTitle) { ParentWindow = new IntPtr(-3) });

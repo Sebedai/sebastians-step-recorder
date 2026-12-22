@@ -66,28 +66,16 @@ sealed partial class ViewerWindow
         var b = Blocks.FirstOrDefault(x => x.id == kind);
         if (b.id == null) b = Blocks[0];
         var cur = Sel;
-        long after = cur == null ? 0 : cur.Manual ? cur.After : cur.Anchor;
+        var shown = StepSplit.Shown(_view);
         long anchor = 0;
         string title = Loc.For(_view.Language, b.de, b.en), body = Loc.For(_view.Language, b.bodyDe, b.bodyEn);
         Change(e =>
         {
-            var arr = e["inserted"] as JsonArray ?? new JsonArray();
-            anchor = -(1000 + arr.OfType<JsonObject>().Select(x => -x.Long("anchor") - 1000).DefaultIfEmpty(0).Max() + 1);
-            arr.Add(new JsonObject { ["anchor"] = anchor, ["after"] = after, ["type"] = "text", ["title"] = title, ["body"] = "", ["createdUtc"] = Json.UtcNow() });
-            e["inserted"] = arr;
+            anchor = StepSplit.InsertAfter(e, shown, cur, new NewStep(title, Type: "text"))[0];
             // Text als eigener, formatierter Autorentext (Listen, fett)
-            if (body.Length > 0)
-            {
-                var se = StepEdit(e, anchor);
-                se["text"] = new JsonObject { [_view.Language] = new JsonObject { ["title"] = title, ["body"] = body, ["fmt"] = 1 } };
-            }
-            if (e["order"] is JsonArray order && order.Count > 0 && cur != null)
-            {
-                int i = order.Select((o, ix) => (o, ix)).FirstOrDefault(x => x.o is JsonValue v && v.TryGetValue<long>(out var l) && l == cur.Anchor).ix;
-                order.Insert(Math.Min(order.Count, i + 1), anchor);
-            }
+            if (body.Length > 0) StepEdit(e, anchor)["text"] = new JsonObject { [_view.Language] = new JsonObject { ["title"] = title, ["body"] = body, ["fmt"] = 1 } };
         });
-        SelectAnchor(anchor);
+        JumpTo(anchor, null);
         _status.Text = Loc.L("Textabschnitt eingefügt – ohne Nummer und ohne Bild; Text rechts bearbeiten.", "Text section inserted – without number and image; edit the text on the right.");
     }
 

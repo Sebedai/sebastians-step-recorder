@@ -31,20 +31,11 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     readonly TextBlock _status = new() { FontSize = Theme.FsHint, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     readonly Wpf.Ui.Controls.TextBox _search = new() { PlaceholderText = Loc.L("Schritte suchen", "Search steps"), ToolTip = Loc.L("Suche (Strg+F)", "Search (Ctrl+F)"), Icon = new Wpf.Ui.Controls.FontIcon { Glyph = Theme.ISearch, FontFamily = Theme.Icons, FontSize = 14 } };
     Wpf.Ui.Controls.TitleBar? _titleBar;
-    ToggleButton _allToggle = null!;
-    /// <summary>Filter „Langsam“: nur Schritte, nach denen die Anwendung mindestens <see cref="StepRecorder.ReadLayer.Timing.SlowMs"/> brauchte (Paket 9).</summary>
-    System.Windows.Controls.Primitives.ToggleButton _slowToggle = null!;
-    ComboBox _dispBox = null!;
     RadioButton _beforeBtn = null!, _afterBtn = null!;
-    readonly TextBlock _titleBlock = new() { FontSize = Theme.FsSub, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = Loc.L("Klicken zum Umbenennen", "Click to rename"), TextTrimming = TextTrimming.CharacterEllipsis };
-    readonly TextBlock _metaBlock = new() { FontSize = Theme.FsCaption, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+    readonly TextBlock _metaBlock = new() { FontSize = Theme.FsHint, TextTrimming = TextTrimming.CharacterEllipsis };
     readonly TextBlock _listCount = new() { FontSize = Theme.FsCaption, VerticalAlignment = VerticalAlignment.Center };
-    readonly TextBlock _imgCaption = new() { FontSize = Theme.FsCaption, Foreground = Theme.Night.Fg };
-    readonly Border _imgCaptionPill;
-    readonly TextBlock _noImage = new() { Text = Loc.L("Für diesen Schritt gibt es kein Bild.", "There is no image for this step."), FontSize = Theme.FsBody, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     readonly TextBlock _reviewCount = new() { FontSize = Theme.FsCaption, FontWeight = FontWeights.SemiBold };
     Border _reviewBadge = null!;
-    readonly TextBlock _playIcon = new();
     readonly List<string> _undo = new(), _redo = new();
     bool _showAfter;               // zeigt gerade das Nachher-Bild
     string? _variantOverride;      // vom Benutzer gewählt (sonst Standard des Schritts)
@@ -68,13 +59,12 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         SizeChanged += (_, _) => Adapt();
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         WindowPlacer.Attach(this, "viewer");
-        _status.Foreground = Theme.Muted; _metaBlock.Foreground = Theme.Muted; _listCount.Foreground = Theme.Muted; _noImage.Foreground = Theme.Muted; _reviewCount.Foreground = Theme.Warn;
-        _imgCaption.Foreground = Theme.Fg2;
-        _imgCaptionPill = new Border { Padding = new Thickness(0), Child = _imgCaption, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 16, 0, 0), IsHitTestVisible = false };
-        Load();
+        _status.Foreground = Theme.Muted; _metaBlock.Foreground = Theme.Muted; _listCount.Foreground = Theme.Muted; _reviewCount.Foreground = Theme.Warn;
+        // Lässt sich die Aufnahme nicht lesen, darf kein leeres, unsichtbares Fenster übrig bleiben
+        try { Load(); } catch { Close(); throw; }
         Closing += AskKeepOnClosing;
         BuildLayout();
-        Activated += (_, _) => InstallTextSources();
+        Activated += (_, _) => { InstallTextSources(); CheckExport(); };
         InstallTextSources();
         RestoreLayoutState();
         Fill();
@@ -82,8 +72,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         RestoreStep();
         PreviewKeyDown += OnKey;
         _play.Tick += (_, _) => { if (_list.SelectedIndex < _list.Items.Count - 1) _list.SelectedIndex++; else StopPlay(); };
-        AllowDrop = true;
-        Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f && f.Length > 0 && Session.LooksLikeSession(f[0])) UiApp.Instance.OpenViewer(f[0]); };
+        InstallFileDrop();
     }
 
     /// <summary>Fenstertitel und Titelleiste: „Aufnahmetitel – Programmname“.</summary>
@@ -91,33 +80,19 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     {
         Title = _view.Title + " – " + AppInfo.DisplayName;
         if (_titleBar != null) _titleBar.Title = Title;
+        _coverTitle.Text = _view.Title; _coverTitle.ToolTip = _view.Title;
     }
 
     void Load()
     {
         _view?.Dispose();
         _findings = null;
-        _view = SessionView.Open(_path, headless: false, lang: AppSettings.Load().Language);
-        if (_view.Edits.Obj("guide")?["address"] == null && AppSettings.Load().Address == "informal")
-        { var g = _view.Edits.Obj("guide") ?? new JsonObject(); g["address"] = "informal"; _view.Edits["guide"] = g; _view.Rebuild(); }
-        ApplyDefaultTemplate();
+        var settings = AppSettings.Load();
+        _view = SessionView.Open(_path, headless: false, lang: settings.Language);
+        // Standardvorlage und Anrede; gespeichert, damit jede Ausgabe dasselbe zeigt wie der Editor
+        if (FirstOpen.Defaults(_view.Edits, settings, _view.Session.ReadOnly) && (_view.Session.ReadOnly || !_view.SaveEdits())) _view.Rebuild();
         UpdateTitle();
         if (!_view.Session.ReadOnly) Exporter.CleanStaleJobs(_view.Session.Path);
-    }
-
-    Button MenuButton(string glyph, string text, string tip, string? style, Func<(string label, Action action)[]> items)
-    {
-        var content = U.MenuContent(glyph, text);
-        var b = U.Make(style ?? "Ghost").Named(string.IsNullOrEmpty(text) ? tip : text, tip); b.Content = content; b.ToolTip = tip; b.Margin = new Thickness(2, 0, 2, 0);
-        b.Click += (_, _) => ShowMenu(b, items());
-        return b;
-    }
-
-    static void ShowMenu(FrameworkElement target, params (string label, Action action)[] items)
-    {
-        var m = Menu(items);
-        m.PlacementTarget = target; m.Placement = PlacementMode.Bottom;
-        m.IsOpen = true;
     }
 
     // =====================================================================================
@@ -130,7 +105,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         "type" => s.Json.Obj("input")?.Bool("masked") == true ? Theme.ILock : Theme.IKeyboard, "hotkey" => Theme.IHotkey, "key" => Theme.IKeyboard,
         "hover" => Theme.IHover, "windowSwitch" => Theme.ICompare, "system" => Theme.ISystem, "wait" => Theme.IStopwatch, "comment" => Theme.IComment, "snapshot" => Theme.ICamera,
         "marker" => s.Json.Obj("input")?.Str("markerKind") switch { "error" => Theme.IError, "expected" => Theme.ICheck, "important" => Theme.IImportant, _ => Theme.IFlag },
-        "gap" => Theme.IWarn, "move" => Theme.IMove, "manual" => s.PreFrame != null ? Theme.ICamera : Theme.IText, _ => Theme.IDot
+        "gap" => !SessionView.IsIntendedBreak(s) ? Theme.IWarn : s.Json.Obj("input")?.Str("cause") switch { "paused" => Theme.IPause, "outOfScope" => Theme.IMonitor, _ => Theme.ILock }, "move" => Theme.IMove, "manual" => s.PreFrame != null ? Theme.ICamera : Theme.IText, _ => Theme.IDot
     };
 
     static string KindLabel(string kind) => kind switch
@@ -145,22 +120,29 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     /// <summary>Anführungszeichen je Oberflächensprache („…“ bzw. “…”).</summary>
     static string Q(string? t) => Loc.L($"„{t}“", $"“{t}”");
 
+    /// <summary>Statuszeile: links, was mit den Änderungen ist, rechts der Umfang – Einzelheiten stehen im Tooltip.</summary>
     void UpdateStatus()
     {
-        int redactions = _view.Edits.Arr("redactions")?.Count ?? 0;
-        var s = Sel;
-        var parts = new List<string> { s != null ? Loc.F("Schritt {0} von {1}", "Step {0} of {1}", s.Number, _view.All.Count) : Loc.N(_view.All.Count, "1 Schritt", "{0} Schritte", "1 step", "{0} steps"), Loc.L("Automatisch gespeichert", "Saved automatically") };
-        if (redactions > 0) parts.Add(Loc.N(redactions, "1 Schwärzung", "{0} Schwärzungen", "1 redaction", "{0} redactions"));
-        parts.Add(_view.UnreviewedCount > 0 ? Loc.N(_view.UnreviewedCount, "1 Eingabe ungeprüft", "{0} Eingaben ungeprüft", "1 input unreviewed", "{0} inputs unreviewed") : Loc.L("Eingaben geprüft", "Inputs reviewed"));
-        parts.Add(_view.Language == "de" ? Loc.L("Deutsch", "German") : Loc.L("English", "English"));
-        if (_view.Session.ReadOnly) parts.Add(Loc.L("schreibgeschützt", "read-only"));
+        var parts = new List<string> { _view.Session.ReadOnly ? Loc.L("Schreibgeschützt", "Read-only") : Loc.L("Automatisch gespeichert", "Saved automatically") };
+        if (_view.Edits.Arr("redactions")?.Count is int redactions and > 0) parts.Add(Loc.N(redactions, "1 Schwärzung", "{0} Schwärzungen", "1 redaction", "{0} redactions"));
         if (_view.Session.State == "recovered") parts.Add(Loc.L("nach Absturz wiederhergestellt", "recovered after crash"));
         _status.Text = string.Join("   ·   ", parts);
         _reviewCount.Text = _view.UnreviewedCount.ToString();
         _reviewBadge.Visibility = _view.UnreviewedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-        int primary = _view.All.Count(x => x.Importance == "primary");
-        var started = _view.Session.StartUtc.ToLocalTime();
-        _metaBlock.Text = Loc.L($"{started:dd.MM.yyyy, HH:mm} Uhr", Loc.DateAndTime(started)) + "   ·   " + Loc.N(primary, "1 Hauptschritt", "{0} Hauptschritte", "1 main step", "{0} main steps") + "   ·   " + Fmt.Time(_view.Session.DurationUs, Loc.Lang);
+        UpdateExtent();
+    }
+
+    /// <summary>„11 Schritte · 0:42“: so viele, wie der Leser der Anleitung zählt. Was dort fehlt, nennt der Tooltip.</summary>
+    void UpdateExtent()
+    {
+        int steps = _view.GuideStepCount;
+        var others = LeftOut();
+        string duration = Fmt.Time(_view.Session.DurationUs, Loc.Lang);
+        _metaBlock.Text = StepsText(steps) + "  ·  " + ShortTime(duration).Split(',')[0];
+        _metaBlock.ToolTip = Loc.F("Aufgenommen {0}, Dauer {1}", "Recorded {0}, duration {1}", Loc.DateAndTime(_view.Session.StartUtc.ToLocalTime()), duration)
+            + "\n" + Loc.N(steps, "1 Schritt in der Anleitung", "{0} Schritte in der Anleitung", "1 step in the guide", "{0} steps in the guide")
+            + (others.Count > 0 ? Loc.F(", nicht darin: {0}", ", not included: {0}", string.Join(", ", others)) : "")
+            + "\n" + Loc.F("Texte: {0}", "Texts: {0}", _view.Language == "de" ? Loc.L("Deutsch", "German") : Loc.L("Englisch", "English"));
     }
 
     // =====================================================================================
@@ -179,14 +161,14 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         if (!_cover && ApplyCenterMode())
         {
             // Seitenansicht: kein Bild rendern, nur zum Schritt in den Seiten springen
-            _stepPos.Text = $"{_list.SelectedIndex + 1} / {_list.Items.Count}";
-            if (s == null) { _details.Children.Clear(); return; }
+            _stepPos.Text = PositionText(s);
+            if (s == null) { ResetDetails(""); return; }
             ShowStepInPages(s);
             ShowDetails(s);
             UpdateStatus();
             return;
         }
-        if (s == null) { _details.Children.Clear(); _cropOff.Visibility = Visibility.Collapsed; _imgCaptionPill.Visibility = Visibility.Collapsed; _noImage.Visibility = Visibility.Visible; _imgHost.Visibility = Visibility.Collapsed; return; }
+        if (s == null) { ResetDetails(""); _stepPos.Text = ""; _baTrack.Visibility = _cropOff.Visibility = _noImage.Visibility = Visibility.Collapsed; StageParts(image: false, tools: false); return; }
         string variant = _display == "crop" && !s.Manual && !s.ImageReplaced ? "crop" : (_variantOverride ?? DefaultVariant(s));
         var img = StepImages.Render(_view, s, variant, "original", annotate: true, viewMode: _display == "window" ? "window" : "screen", applyCrop: _tool != "crop", overview: _display == "crop", authorAnnotations: true, stepLabel: StepLabel(s));
         if (img == null && variant == "after") { img = StepImages.Render(_view, s, "before", "original", authorAnnotations: true); variant = "before"; }
@@ -202,13 +184,12 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
             _currentMeta = img;
         }
         bool has = img != null;
-        _imgHost.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-        ((FrameworkElement)((Grid)_imgHost.Parent).Children[0]).Visibility = has ? Visibility.Visible : Visibility.Collapsed;
         _noImage.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
-        _imgCaptionPill.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        _addImage.Visibility = !has && !_view.Session.ReadOnly && s.Kind != "gap" && !s.Redacted ? Visibility.Visible : Visibility.Collapsed;
+        _addImageHint.Visibility = _addImage.Visibility == Visibility.Visible && WantsImage != null ? Visibility.Visible : Visibility.Collapsed;
+        _baTrack.Visibility = has && s.PreFrame != null && s.PostFrame != null && _display != "crop" ? Visibility.Visible : Visibility.Collapsed;
+        StageParts(image: has, tools: true);
         var crop = _view.CropFor(s);
-        string variantLabel = variant switch { "after" => Loc.L("Nachher-Bild", "After image"), "crop" => Loc.L("Ausschnitt", "Detail"), _ => Loc.L("Vorher-Bild", "Before image") };
-        _imgCaption.Text = Loc.F("Schritt {0}", "Step {0}", s.Number) + "   ·   " + variantLabel + (crop != null && _tool != "crop" ? "   ·   " + Loc.L("zugeschnitten", "cropped") : "") + (img != null ? $"   ·   {img.Bitmap.Width} × {img.Bitmap.Height}" : "");
         _cropOff.Visibility = crop != null ? Visibility.Visible : Visibility.Collapsed;
         // Beim Zuschneiden: bisherigen Zuschnitt gestrichelt zeigen
         if (_tool == "crop" && crop is { } c && _currentMeta != null)
@@ -219,10 +200,14 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         }
         _zoom.Refresh();
         DrawSelection();
-        _stepPos.Text = $"{_list.SelectedIndex + 1} / {_list.Items.Count}";
+        _stepPos.Text = PositionText(s);
         ShowDetails(s);
         UpdateStatus();
     }
+
+    /// <summary>„3 / 11“ zwischen den Pfeilen: dieselbe Nummer wie in der Liste. Mit Kapitelnummern („2.1“) ohne Gesamtzahl; was nicht in der Anleitung steht, hat keine.</summary>
+    string PositionText(ViewStep? s)
+        => s != null && _view.GuideNumber(s) is { Length: > 0 } n ? int.TryParse(n, out _) ? $"{n} / {_view.GuideStepCount}" : n : "–";
 
     static string DefaultVariant(ViewStep s) => s.Kind is "type" or "hotkey" or "key" or "system" or "wait" && s.PostFrame != null ? "after" : "before";
 
@@ -241,7 +226,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
             DockPanel.SetDock(copy, Dock.Right); head.Children.Add(copy);
         }
         var ov = U.SectionLabel("AutoHotkey", new Thickness(0)); ov.VerticalAlignment = VerticalAlignment.Center; head.Children.Add(ov);
-        _details.Children.Add(head);
+        _infoHost.Children.Add(head);
         TextBox Mono(string t) => ReadOnlyText(t, Theme.Fg, Theme.FsCaption, Theme.Mono);
         var win = w32.Obj("window");
         if (w32.Obj("ahk")?.Str("winTitle") is { } wt)
@@ -321,11 +306,11 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         {
             var sb = new StringBuilder();
             foreach (var t in texts) sb.Append(t.Str("c")).Append("  ").Append(t.Str("t")?.Replace("\n", " ")).AppendLine();
-            _details.Children.Add(new Expander
+            _infoHost.Children.Add(Anim.Calm(new Expander
             {
                 Header = Loc.F("Fenstertexte ({0})", "Window texts ({0})", texts.Count), Margin = new Thickness(0, 10, 0, 0),
                 Content = U.Inset(ReadOnlyText(sb.ToString().TrimEnd(), Theme.Fg2, Theme.FsCaption, Theme.Mono), new Thickness(14, 12, 14, 12))
-            });
+            }));
         }
     }
 
@@ -336,11 +321,13 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     internal int StepCount => _list.Items.Count;
     internal void SelectStep(int i) { if (i >= 0 && i < _list.Items.Count) _list.SelectedIndex = i; }
 
-    void StopPlay() { _play.Stop(); _playIcon.Text = Theme.IPlay; }
+    void StopPlay() => _play.Stop();
 
     readonly List<(TextBlock label, int level)> _labels = new();
     ColumnDefinition _leftCol = null!, _rightCol = null!;
     bool? _narrow;
+    /// <summary>Schmales Fenster – vor dem ersten Anzeigen nach der geplanten Breite.</summary>
+    bool Slim => _narrow ?? Width < 1240;
 
     /// <summary>Passt die Oberfläche an schmale Fenster an: Beschriftungen ausblenden, Seitenleisten höchstens schmaler als gemerkt.</summary>
     void Adapt()
@@ -350,10 +337,12 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         foreach (var (t, lvl) in _labels) t.Visibility = (lvl == 1 && w < 1180) || (lvl == 2 && w < 1040) || (lvl == 3 && w < 1400) ? Visibility.Collapsed : Visibility.Visible;
         bool narrow = w < 1240;
         if (_leftCol == null || narrow == _narrow) return;
+        bool redraw = narrow != Slim && _list.Items.Count > 0;
         _narrow = narrow;
         // gemerkte Breiten; im schmalen Fenster höchstens die schmalen Standardbreiten
         _leftCol.Width = new GridLength(narrow ? Math.Min(_prefLeft, LeftNarrow) : _prefLeft);
         _rightCol.Width = new GridLength(narrow ? Math.Min(_prefRight, RightNarrow) : _prefRight);
+        if (redraw) Fill();
     }
 
     static string MouseSummary(string kind, JsonObject mi)
@@ -406,7 +395,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
             else if (!all.Any) foreach (var k in MouseMarks.Keys.Where(k => k is not ("approachPath" or "stepNumber"))) auto[k] = true;
             if (auto.Count == 0) se.Remove("auto");
         }, refill: false);
-        _status.Text = show ? Loc.F("Mausmarken bei Schritt {0} eingeblendet", "Mouse marks shown for step {0}", s.Number) : Loc.F("Mausmarken bei Schritt {0} ausgeblendet", "Mouse marks hidden for step {0}", s.Number);
+        _status.Text = show ? Loc.L("Mausmarken bei diesem Schritt eingeblendet", "Mouse marks shown for this step") : Loc.L("Mausmarken bei diesem Schritt ausgeblendet", "Mouse marks hidden for this step");
     }
 
     static string EffectSummary(JsonObject eff)
@@ -423,20 +412,34 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     // Overlay-Bearbeitung mit Rückgängig
     // =====================================================================================
 
+    /// <summary>Nur zum Lesen geöffnet? Dann sagen, wie sich die Aufnahme trotzdem bearbeiten lässt.</summary>
+    bool Locked()
+    {
+        if (!_view.Session.ReadOnly) return false;
+        Msg.Show(Loc.L("Diese Datei (.steprec) ist nur zum Lesen geöffnet. Oben im Fenster lässt sie sich „Zum Bearbeiten übernehmen“.", "This file (.steprec) is open read-only. Use “Add to library to edit” at the top of the window."));
+        return true;
+    }
+
     void Change(Action<JsonObject> edit, bool refill = true)
     {
-        if (_view.Session.ReadOnly) { Msg.Show(Loc.L("Diese Sitzung ist schreibgeschützt (.steprec). Bitte entpacken, um sie zu bearbeiten.", "This recording is read-only (.steprec). Please extract it to edit it.")); return; }
+        if (Locked()) return;
         _undo.Add(Json.Line(_view.Edits)); _redo.Clear();
         // Alles, was viele Bilder zugleich ändert: Schwärzungen, Verallgemeinerungen, Markenstil, Nummernfolge (Paket 22)
         string ImageEdits() => (_view.Edits["redactions"]?.ToJsonString() ?? "") + (_view.Edits["substitutions"]?.ToJsonString() ?? "") + (_view.Edits["guide"]?["auto"]?.ToJsonString() ?? "") + NumbersSignature();
         string before = ImageEdits();
         edit(_view.Edits);
         if (!_view.SaveEdits()) { _view.ReloadEdits(); Msg.Show(Loc.L("Die Sitzung wurde zwischenzeitlich geändert; bitte erneut versuchen.", "The recording was changed in the meantime; please try again.")); }
+        SyncRows();
         bool allImages = before != ImageEdits();
         if (allImages) _thumbs.Clear(); else if (Sel is { } cur) _thumbs.Remove(cur.Id);
         QualityInvalidate();
         if (refill) Fill();
-        else { ShowStep(); if (allImages) InvalidateAllThumbs(); else InvalidateThumb(Sel); }
+        else
+        {
+            ShowStep();
+            if (GuideNumbers() != _shownNumbers) RefreshRows();   // z. B. macht ein Hinweis aus einer Pause einen Schritt der Anleitung
+            if (allImages) InvalidateAllThumbs(); else InvalidateThumb(Sel);
+        }
         UpdateUndo();
         AfterEditsSaved();
     }
@@ -451,8 +454,9 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         foreach (var k in _view.Edits.Select(x => x.Key).ToList()) _view.Edits.Remove(k);
         foreach (var kv in restored.ToList()) { restored.Remove(kv.Key); _view.Edits[kv.Key] = kv.Value; }
         _view.SaveEdits();
-        _thumbs.Clear(); _selAnn = null; _stepNumbers = null;
+        _thumbs.Clear(); _selAnn = null;
         QualityInvalidate();
+        UpdateTitle();
         Fill();
         AfterEditsSaved();
     }
@@ -466,33 +470,15 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         return se;
     }
 
-    static string NextId(JsonObject edits, string arrName, string prefix)
-        => prefix + ((edits.Arr(arrName) ?? new JsonArray()).Select(x => int.TryParse(x.Str("id")?[prefix.Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1);
+    static string NextId(JsonObject edits, string arrName, string prefix) => SessionEdits.NextId(edits, arrName, prefix);
 
     void Rename()
     {
-        var d = new InputDialog(Loc.L("Titel der Anleitung", "Guide title"), _view.Title) { Owner = this };
+        var d = new InputDialog(Loc.L("Titel der Anleitung", "Guide title"), _view.Title, line: true) { Owner = this };
         if (d.ShowDialog() != true) return;
         Change(e => { var g = e.Obj("guide") ?? new JsonObject(); g["title"] = d.Value; e["guide"] = g; });
         UpdateTitle();
     }
-
-    void EditText()
-    {
-        var s = Sel; if (s == null) return;
-        var d = new InputDialog(Loc.L("Text des Schritts", "Step text"),s.AuthorBody ?? s.Guide, s.AuthorTitle ?? s.Title) { Owner = this };
-        if (d.ShowDialog() != true) return;
-        Change(e =>
-        {
-            var se = StepEdit(e, s.Anchor);
-            var text = se["text"] as JsonObject ?? new JsonObject();
-            text[_view.Language] = new JsonObject { ["title"] = d.TitleValue, ["body"] = d.Value, ["by"] = "user", ["atUtc"] = Json.UtcNow() };
-            se["text"] = text;
-            MarkUnreviewedComment(e);
-        });
-    }
-
-    void MarkUnreviewedComment(JsonObject e) { }
 
     void AddComment() => AddNote();
 
@@ -503,7 +489,8 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     void ToggleHidden()
     {
         var s = Sel; if (s == null) return;
-        if (_list.SelectedItems.Count > 1) { bool hide = !SelSteps[0].Hidden; BulkEdit(SelSteps, se => se["hidden"] = hide); return; }
+        if (_list.SelectedItems.Count > 1) { var some = SelSteps.Where(x => !SessionView.IsBreak(x)).ToList(); bool hide = some.Count > 0 && !some[0].Hidden; BulkEdit(some, se => se["hidden"] = hide); return; }
+        if (SessionView.IsBreak(s)) { _status.Text = Loc.L("Unterbrechungen der Aufnahme stehen ohnehin nicht in der Anleitung.", "Interruptions of the recording are not part of the guide anyway."); return; }
         Change(e => StepEdit(e, s.Anchor)["hidden"] = !s.Hidden);
     }
 
@@ -513,15 +500,6 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
         string[] order = { "trace", "secondary", "primary" };
         int i = Math.Clamp(Array.IndexOf(order, s.Importance) + dir, 0, 2);
         Change(e => StepEdit(e, s.Anchor)["importance"] = order[i]);
-    }
-
-    /// <summary>Um einen sichtbaren Listenplatz verschieben (unsichtbare Spur-Schritte dazwischen zählen nicht).</summary>
-    void Move(int dir)
-    {
-        var s = Sel; if (s == null || _list.SelectedItems.Count > 1) return;
-        int j = _list.SelectedIndex + dir;
-        if (j < 0 || j >= _list.Items.Count || ((ListBoxItem)_list.Items[j]).Tag is not ViewStep dst) return;
-        MoveTo(s, dst);
     }
 
     void RedactStep()
@@ -540,7 +518,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     /// <summary>Text überall schwärzen: sucht alle Fundstellen; gespeichert werden nur Ziele (seq + Feld), nie der Text.</summary>
     void RedactText()
     {
-        var d = new InputDialog(Loc.L("Welcher Text soll überall geschwärzt werden?", "Which text should be redacted everywhere?"), "") { Owner = this };
+        var d = new InputDialog(Loc.L("Welcher Text soll überall geschwärzt werden?", "Which text should be redacted everywhere?"), "", line: true) { Owner = this };
         if (d.ShowDialog() != true || d.Value.Length < 2) return;
         string needle = d.Value;
         var targets = new JsonArray();
@@ -589,7 +567,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     void Generalize()
     {
         var user = Environment.UserName;
-        var d = new InputDialog(Loc.L("Persönlichen Wert verallgemeinern – Wert (z. B. Benutzername):", "Generalize a personal value – value (e.g. user name):"), user, Loc.L("Benutzername", "User name")) { Owner = this };
+        var d = new InputDialog(Loc.L("Persönlichen Wert verallgemeinern – Wert (z. B. Benutzername):", "Generalize a personal value – value (e.g. user name):"), user, Loc.L("Benutzername", "User name"), line: true) { Owner = this };
         d.TitleLabel = Loc.L("Platzhalter", "Placeholder");
         if (d.ShowDialog() != true || d.Value.Trim().Length < 3) return;
         string ph = new string(d.TitleValue.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-').ToArray()).Trim();
@@ -606,7 +584,7 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     {
         if (Msg.Show(Loc.L("Alle Text- und Zeitraum-Schwärzungen jetzt endgültig in die Rohdaten schreiben?\n\nDas lässt sich nicht rückgängig machen. Die Bilder geschwärzter Zeiträume werden dabei aus der Aufnahme gelöscht.\n\nHinweis: Bildschwärzungen, Verpixelungen und Verallgemeinerungen bleiben eine Bearbeitung. Für die Weitergabe der ganzen Aufnahme die bereinigte Kopie verwenden (Alle Aufnahmen → Packen).",
                 "Write all text and time-range redactions permanently into the raw data now?\n\nThis cannot be undone. Images of redacted time ranges are deleted from the recording.\n\nNote: image redactions, pixelation and generalizations remain edits. To share the whole recording, use the sanitized copy (All recordings → Pack)."),
-                Loc.L("Endgültig schwärzen", "Redact permanently"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                Loc.L("Endgültig schwärzen", "Redact permanently"), MessageBoxButton.YesNo, MessageBoxImage.Warning, yes: Loc.L("Endgültig schwärzen", "Redact permanently"), no: Loc.L("Abbrechen", "Cancel")) != MessageBoxResult.Yes) return;
         int n = Redactor.ApplyTextRedactionsDestructive(_view.Session.Path, _view.Edits);
         _view.SaveEdits();
         // der Verlauf (auch der gespeicherte Rückgängig-Stapel) ist mit gelöscht – ältere Stände sollen nicht zurückkommen
@@ -644,7 +622,12 @@ sealed partial class ViewerWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     void ToggleBeforeAfter() => (_showAfter ? _beforeBtn : _afterBtn).IsChecked = true;
-    void TogglePlay() { if (_play.IsEnabled) StopPlay(); else { if (_list.SelectedIndex >= _list.Items.Count - 1) _list.SelectedIndex = 0; _play.Start(); _playIcon.Text = Theme.IPause; } }
+    void TogglePlay() { if (_play.IsEnabled) StopPlay(); else { if (_list.SelectedIndex >= _list.Items.Count - 1) _list.SelectedIndex = 0; _play.Start(); } }
 
-    protected override void OnClosed(EventArgs e) { base.OnClosed(e); _play.Stop(); _currentMeta?.Dispose(); _view.Dispose(); DiscardAfterClose(); }
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        if (_view is null) return;   // schon das Öffnen ist gescheitert
+        _play.Stop(); _currentMeta?.Dispose(); _view.Dispose(); DiscardAfterClose();
+    }
 }

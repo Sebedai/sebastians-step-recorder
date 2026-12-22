@@ -44,42 +44,36 @@ footer{color:var(--muted);font-size:.8em;margin-top:28px}
 <section class="slide" id="start">
 <h1>Handbuch Test</h1>
 <p class="sub">Kurzanleitung</p>
-<p class="text">5 Schritte · Klicken Sie im Bild auf die markierte Stelle, um weiterzugehen.</p>
+<p class="text">4 Schritte · Klicken Sie im Bild auf die markierte Stelle, um weiterzugehen.</p>
 <div class="box">Diese Anleitung zeigt den Ablauf.</div>
 <div class="box"><b>Voraussetzungen</b><ul><li>Zugang</li><li>Rechte</li></ul></div>
 <nav><a class="next" href="#s1" accesskey="n">Tour starten →</a></nav>
 </section>
 <section class="slide" id="s1">
-<header><span class="n">1.1</span><h2>Men&#252;punkt „Datei“ w&#228;hlen</h2><span class="count">1 von 5</span></header>
+<header><span class="n">1.1</span><h2>Men&#252;punkt „Datei“ w&#228;hlen</h2><span class="count">1 von 4</span></header>
 <p class="text">W&#228;hlen Sie den Men&#252;punkt „Datei“.</p>
 <div class="note k-important"><b>Wichtig:</b> Vorher speichern!</div>
 <div class="stage"><img alt="Men&#252;punkt „Datei“ w&#228;hlen" width="200" height="100" src="data:image"><a class="hot" id="h1" href="#s2" aria-label="Hier klicken – weiter" title="Hier klicken"></a></div>
 <nav><a href="#start" accesskey="p">← Zur&#252;ck</a><a class="next" href="#s2" accesskey="n">Weiter →</a><span class="hint">oder im Bild auf die Stelle klicken</span></nav>
 </section>
 <section class="slide" id="s2">
-<header><span class="n">1.2</span><h2>Speichern unter w&#228;hlen</h2><span class="count">2 von 5</span></header>
+<header><span class="n">1.2</span><h2>Speichern unter w&#228;hlen</h2><span class="count">2 von 4</span></header>
 <p class="text">W&#228;hlen Sie *Speichern unter* – siehe [Hilfe](https://example.org).<br>Zweite Zeile mit `Code`.</p>
 <div class="note k-warning"><b>Achtung:</b> Nicht **schlie&#223;en**.</div>
 <div class="stage"><img alt="Speichern unter w&#228;hlen" width="200" height="100" src="data:image"></div>
 <nav><a href="#s1" accesskey="p">← Zur&#252;ck</a><a class="next" href="#s3" accesskey="n">Weiter →</a></nav>
 </section>
 <section class="slide" id="s3">
-<header><span class="n">1.3</span><h2>Kommentar</h2><span class="count">3 von 5</span></header>
+<header><span class="n">1.3</span><h2>Kommentar</h2><span class="count">3 von 4</span></header>
 <p class="text">Kanarie-Kommentar-7Q2 – nur intern</p>
 <div class="stage"><img alt="Kommentar" width="200" height="100" src="data:image"></div>
 <nav><a href="#s2" accesskey="p">← Zur&#252;ck</a><a class="next" href="#s4" accesskey="n">Weiter →</a></nav>
 </section>
 <section class="slide" id="s4">
-<header><span class="n">1.4</span><h2>L&#252;cke: Pause</h2><span class="count">4 von 5</span></header>
-<p class="text">Hinweis: Die Aufnahme war angehalten.</p>
-<div class="stage"><img alt="L&#252;cke: Pause" width="200" height="100" src="data:image"></div>
-<nav><a href="#s3" accesskey="p">← Zur&#252;ck</a><a class="next" href="#s5" accesskey="n">Weiter →</a></nav>
-</section>
-<section class="slide" id="s5">
-<header><span class="n">1.5</span><h2>Soll-Zustand</h2><span class="count">5 von 5</span></header>
+<header><span class="n">1.4</span><h2>Soll-Zustand</h2><span class="count">4 von 4</span></header>
 <p class="text">Hinweis: So sollte es aussehen. – So soll es sein</p>
 <div class="stage"><img alt="Soll-Zustand" width="200" height="100" src="data:image"></div>
-<nav><a href="#s4" accesskey="p">← Zur&#252;ck</a><a class="next" href="#end" accesskey="n">Weiter →</a></nav>
+<nav><a href="#s3" accesskey="p">← Zur&#252;ck</a><a class="next" href="#end" accesskey="n">Weiter →</a></nav>
 </section>
 <section class="slide" id="end">
 <h1>Geschafft</h1>

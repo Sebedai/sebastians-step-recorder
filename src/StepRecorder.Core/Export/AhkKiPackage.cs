@@ -182,7 +182,7 @@ public static class AhkKiPackage
                 try
                 {
                     using var ctxImg = StepImages.Render(view, s, "crop", "compatible", annotate: true, respectMarks: false);
-                    if (ctxImg != null) { Directory.CreateDirectory(imgDir); string f = $"schritt-{s.Number:00}-kontext.png"; ctxImg.Bitmap.Save(Path.Combine(imgDir, f), System.Drawing.Imaging.ImageFormat.Png); images["context"] = "bilder/" + f; }
+                    if (ctxImg != null) { Directory.CreateDirectory(imgDir); string f = $"schritt-{s.Number:00}-kontext.png"; ctxImg.Bitmap.SavePng(Path.Combine(imgDir, f)); images["context"] = "bilder/" + f; }
                 }
                 catch { }
             if (images.Count > 0) o2["images"] = images;

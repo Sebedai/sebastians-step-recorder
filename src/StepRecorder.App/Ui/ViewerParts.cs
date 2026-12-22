@@ -18,7 +18,7 @@ sealed partial class ViewerWindow
         bool ro = _view.Session.ReadOnly;
         string lang = _view.Language;
         var guide = _view.Edits.Obj("guide");
-        var box = Section(Loc.L("Bausteine", "Building blocks"));
+        var box = FoldSection("doc.parts", Loc.L("Weitere Bausteine", "More building blocks"), Loc.L("Impressum, Änderungsverzeichnis, Glossar", "Imprint, revision history, glossary"));
 
         ComboBox Place(string current, Action<string> set, bool withFront = true)
         {

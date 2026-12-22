@@ -115,8 +115,4 @@ public static partial class GuideExport
         d.IntroRich = R(d.IntroRich, false);
         d.OutroRich = R(d.OutroRich, false);
     }
-
-    /// <summary>Gedruckte Nummer eines Schritts oder null (nicht in der Anleitung, ohne Nummerierung).</summary>
-    public static string? StepNumber(SessionView view, ViewStep step)
-        => StepNumbers(view).TryGetValue(step.Anchor, out var n) && n.Length > 0 ? n : null;
 }

@@ -66,7 +66,7 @@ footer{color:var(--muted);font-size:.8em;margin-top:28px}
         // Startseite
         b.Append("<section class=\"slide\" id=\"start\">\n<h1>").Append(e(d.Title)).Append("</h1>\n");
         if (d.Subtitle.Length > 0) b.Append("<p class=\"sub\">").Append(e(d.Subtitle)).Append("</p>\n");
-        b.Append("<p class=\"text\">").Append(e(items.Count == 1 ? d.L("1 Schritt", "1 step") : $"{items.Count} {d.L("Schritte", "steps")}")).Append(" · ")
+        b.Append("<p class=\"text\">").Append(e(d.StepsText)).Append(" · ")
          .Append(e(d.L("Klicken Sie im Bild auf die markierte Stelle, um weiterzugehen.", "Click the marked spot in the image to continue."))).Append("</p>\n");
         if (d.IntroRich != null) b.Append("<div class=\"box\">").Append(HtmlRich(d.IntroRich)).Append("</div>\n");
         else if (d.Intro.Length > 0) b.Append("<div class=\"box\">").Append(P(d.Intro)).Append("</div>\n");

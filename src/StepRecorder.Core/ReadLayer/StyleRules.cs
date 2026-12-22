@@ -12,7 +12,8 @@ public static class StyleRules
     public sealed record Hit(string Rule, string Key, string De, string En);
 
     const int MaxWords = 25;
-    static readonly TimeSpan T = TimeSpan.FromMilliseconds(50);
+    // Notbremse, kein Zeitziel: gemessen wird Wanduhrzeit, auf einem ausgelasteten Rechner fehlten bei 50 ms Hinweise
+    static readonly TimeSpan T = TimeSpan.FromSeconds(1);
     static readonly Regex Sentence = new(@"(?<=[.!?])\s+|\n+", RegexOptions.Compiled, T);
     static readonly Regex Word = new(@"[\p{L}\p{N}][\p{L}\p{N}'’-]*", RegexOptions.Compiled, T);
     static readonly Regex ThenDe = new(@"\b(und dann|danach|anschließend|im Anschluss)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase, T);

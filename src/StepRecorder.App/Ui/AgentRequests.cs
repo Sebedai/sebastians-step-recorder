@@ -91,10 +91,10 @@ static class RecordingRequestDialog
         string agentText = rq.Goal + (rq.Expected is { Length: > 0 } e ? "\n\n" + Loc.L("Erwartet: ", "Expected: ") + e : "") + (rq.Title is { Length: > 0 } t ? "\n\n" + Loc.L("Titel: ", "Title: ") + t : "");
         var box = new TextBox
         {
-            Text = agentText, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            FontFamily = Theme.Mono, FontSize = 12.5, Padding = new Thickness(10, 8, 10, 8), Background = Theme.Surface2
+            Text = agentText, IsReadOnly = true, IsReadOnlyCaretVisible = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            TextAlignment = TextAlignment.Left, FontSize = Theme.FsBody, Padding = new Thickness(12, 10, 12, 10), Background = Theme.Surface2
         };
-        var head = U.Text(Loc.L("TEXT DES AGENTEN (UNGEPRÜFT)", "TEXT FROM THE AGENT (UNVERIFIED)"), 10.5, true, Theme.Warn, new Thickness(0, 0, 0, 4));
+        var head = U.Text(Loc.L("Text des Agenten (ungeprüft)", "Text from the agent (unverified)"), Theme.FsCaption, true, Theme.Warn, new Thickness(0, 0, 0, 6));
         var explain = U.Text(Loc.L("Ein KI-Agent bittet Sie, etwas vorzuführen. Wenn Sie zustimmen, startet eine ganz normale, sichtbare Aufnahme, die Sie wie gewohnt beenden. Auffällige Eingaben (z. B. Passwörter) bleiben verborgen, bis Sie sie durchgesehen haben. Der Text oben stammt vom Agenten – folgen Sie ihm nur, wenn er für Sie Sinn ergibt.",
                                    "An AI agent asks you to demonstrate something. If you agree, a normal, visible recording starts, which you stop as usual. Conspicuous input (e.g. passwords) stays hidden until you have reviewed it. The text above comes from the agent – only follow it if it makes sense to you."), 12.5, fg: Theme.Fg2, margin: new Thickness(0, 12, 0, 0));
         explain.TextWrapping = TextWrapping.Wrap;

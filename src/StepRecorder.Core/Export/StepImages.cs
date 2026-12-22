@@ -637,7 +637,11 @@ public static class StepImages
         g.DrawPath(border, path);
     }
 
-    public static byte[] Png(Bitmap b) { using var ms = new MemoryStream(); b.Save(ms, ImageFormat.Png); return ms.ToArray(); }
+    /// <summary>
+    /// Bilddatei, die auf jedem Rechner gleich ausfällt: Die Datei vermerkt sonst die Skalierung des gerade benutzten Bildschirms, und ein
+    /// erneuter Export (Markdown in Git) hätte an einem anderen Monitor andere Bytes.
+    /// </summary>
+    public static byte[] Png(Bitmap b) { b.SetResolution(96, 96); using var ms = new MemoryStream(); b.SavePng(ms); return ms.ToArray(); }
 
     public static byte[] Jpeg(Bitmap b, long quality = 85)
     {
@@ -645,6 +649,7 @@ public static class StepImages
         using var p = new EncoderParameters(1);
         p.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
         using var ms = new MemoryStream();
+        b.SetResolution(96, 96);
         b.Save(ms, codec, p);
         return ms.ToArray();
     }

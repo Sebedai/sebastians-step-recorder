@@ -147,7 +147,7 @@ public sealed partial class StepBuilder
     readonly List<JsonObject> _pendingMods = new();         // nicht zugeordnete Modifier-Drücke
     StepDraft? _lastHotkey; string? _lastCombo; long _lastHotkeyT;
     StepDraft? _lastKeyStep; string? _lastKeyName; long _lastKeyT;
-    StepDraft? _altTab; bool _altHeld;
+    StepDraft? _altTab;
     StepDraft? _press; JsonObject? _pressDown; readonly List<JsonObject> _pressMoves = new();
     StepDraft? _lastClick; JsonObject? _lastClickFirstDown; long _lastClickDownT; int _clickCount;
     StepDraft? _wheel; JsonObject? _lastWheel;

@@ -9,7 +9,7 @@ namespace StepRecorder.Tests;
 [Collection("Loc")]
 public class OutlineTests : IDisposable
 {
-    readonly string _folder = SyntheticSession.Create();
+    readonly string _folder = SyntheticSession.Create(withHotkey: true);
     readonly string _out = Path.Combine(Path.GetTempPath(), "steprec-outline-" + Guid.NewGuid().ToString("N")[..8]);
     public void Dispose() { try { Directory.Delete(_folder, true); } catch { } try { Directory.Delete(_out, true); } catch { } }
 

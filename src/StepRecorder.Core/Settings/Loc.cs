@@ -109,6 +109,15 @@ public static class Loc
         };
     }
 
+    /// <summary>Dauer für Listen: „45 Sek.“, „5 Min.“, „1 Std. 12 Min.“ (ab einer Minute gerundet).</summary>
+    public static string Span(long us)
+    {
+        long s = us / 1_000_000, m = (s + 30) / 60;
+        if (s < 60) return F("{0} Sek.", "{0} s", Math.Max(1, s));
+        if (m < 60) return F("{0} Min.", "{0} min", m);
+        return m % 60 == 0 ? F("{0} Std.", "{0} h", m / 60) : F("{0} Std. {1} Min.", "{0} h {1} min", m / 60, m % 60);
+    }
+
     public static string Number(double v, string format = "0.#") => v.ToString(format, Culture);
 
     /// <summary>Bytes lesbar: „812 KB“, „3,4 MB“, „1,2 GB“.</summary>

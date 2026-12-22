@@ -1,9 +1,11 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using ControlAppearance = Wpf.Ui.Controls.ControlAppearance;
 using InfoBarSeverity = Wpf.Ui.Controls.InfoBarSeverity;
+using StepRecorder.Data;
 using StepRecorder.Settings;
 
 namespace StepRecorder.App.Ui;
@@ -100,12 +102,20 @@ static class U
         {
             case "Primary": b.Appearance = ControlAppearance.Primary; break;
             case "Ghost": Subtle(b); break;
-            case "Danger": b.Appearance = ControlAppearance.Danger; b.Foreground = Brushes.White; break;
+            case "Danger": Danger(b); break;
             case "Link": Subtle(b); b.Foreground = Theme.AccentText; b.Padding = new Thickness(8, 4, 8, 4); b.MinHeight = 0; break;
             case null: break;
             default: b.Style = Theme.Style(style); break;
         }
         return b;
+    }
+
+    /// <summary>Rot für Endgültiges – dunkler als das Rot der Vorlage, damit weiße Schrift darauf gut lesbar bleibt (5,3 : 1).</summary>
+    public static void Danger(Wpf.Ui.Controls.Button b)
+    {
+        b.Appearance = ControlAppearance.Danger;
+        b.Foreground = Brushes.White; b.Background = Theme.Night.StopBg;
+        b.MouseOverBackground = Theme.Night.StopHover; b.PressedBackground = Theme.Night.StopPressed;
     }
 
     /// <summary>Eigenschaften setzen und das Element zurückgeben (statt Objekt-Initialisierer bei Fabrik-Methoden).</summary>
@@ -174,10 +184,42 @@ static class U
         return mi;
     }
 
+    /// <summary>Menüeintrag mit Name und kurzer Erklärung daneben, z. B. „PDF   zum Drucken und Weitergeben“.</summary>
+    public static MenuItem MiInfo(string label, string info, Action click, string? glyph = null)
+    {
+        var mi = Mi(label, info, click, glyph);
+        // die Erklärung ist kein Tastenkürzel: linksbündig und für Bildschirmleser als Hilfe
+        if (mi.Header is Grid g && g.Children[1] is TextBlock t) t.HorizontalAlignment = HorizontalAlignment.Left;
+        System.Windows.Automation.AutomationProperties.SetAcceleratorKey(mi, "");
+        System.Windows.Automation.AutomationProperties.SetHelpText(mi, info);
+        return mi;
+    }
+
     const string MenuGridTag = "mi";
 
     /// <summary>Kontextmenü mit ausgerichteten Spalten (Ausrichtung übernimmt <see cref="AlignMenu"/> beim Öffnen).</summary>
     public static ContextMenu MenuScope(ContextMenu m) => m;
+
+    /// <summary>
+    /// Menü an seinem Bedienelement öffnen. Bei „darunter“ und „darüber“ kürzt WPF ein Menü auf den Platz bis zum Bildschirmrand;
+    /// hier wird es stattdessen verschoben, bis alle Einträge zu sehen sind – notfalls über den Knopf, wie bei den Menüs von Windows.
+    /// </summary>
+    public static void Open(ContextMenu m)
+    {
+        if (m.Placement is PlacementMode.Bottom or PlacementMode.Top && m.PlacementTarget is { } at)
+        {
+            bool below = m.Placement == PlacementMode.Bottom;
+            double shadow = 30 * (PresentationSource.FromVisual(at)?.CompositionTarget?.TransformToDevice.M11 ?? 1);   // Rand für den Schatten (Theme.xaml), in Gerätepixeln
+            m.Placement = PlacementMode.Custom;
+            m.CustomPopupPlacementCallback = (menu, target, _) =>   // menu: Größe ohne diesen Rand, verschoben wird samt Rand
+            {
+                var under = new CustomPopupPlacement(new Point(-shadow, target.Height - shadow), PopupPrimaryAxis.Horizontal);
+                var over = new CustomPopupPlacement(new Point(-shadow, -menu.Height - shadow), PopupPrimaryAxis.Horizontal);
+                return below ? new[] { under, over } : new[] { over, under };
+            };
+        }
+        m.IsOpen = true;
+    }
 
     /// <summary>
     /// Richtet die Einträge eines geöffneten Menüs aus: alle Namen gleich breit, Tastenkürzel rechtsbündig in einer Spalte.
@@ -211,6 +253,8 @@ static class U
 
     public static Button Primary(string text, Action click, string? glyph = null) => Btn(glyph, text, click, null, "Primary", 100);
     public static Button Ghost(string? glyph, string? text, Action click, string? tip = null) => Btn(glyph, text, click, tip, "Ghost");
+    /// <summary>Knopf, den in einem Dialog auch die Eingabetaste auslöst – nur für Unbedenkliches.</summary>
+    public static Button OnEnter(this Button b) { b.IsDefault = true; return b; }
 
     /// <summary>Eingabefeld mit Platzhalter (WPF-UI).</summary>
     public static Wpf.Ui.Controls.TextBox Input(string? placeholder = null, string text = "")
@@ -248,6 +292,7 @@ static class U
     {
         var box = PlainText(text, Theme.Fg2, Theme.FsCaption, Theme.Mono);
         box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto; box.MaxHeight = maxHeight;
+        box.IsReadOnlyCaretVisible = true;   // ohne Textmarke ließe sich der Text nicht mit der Tastatur rollen
         TextBlock.SetLineHeight(box, 18);
         return Inset(box, new Thickness(14, 12, 14, 12));
     }
@@ -340,7 +385,8 @@ static class U
     /// <summary>Dialog-Grundgerüst: Inhalt oben, Schaltflächen rechts unten in einer Fußzeile.</summary>
     public static void Dialog(Window w, string? heading, UIElement body, params Button[] buttons)
     {
-        var content = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
+        // Unter der leeren Titelleiste genügt ein schmaler Rand; schlichte Fenster ohne eigene Leiste brauchen den vollen
+        var content = new StackPanel { Margin = new Thickness(24, w is DialogWindow ? 4 : 20, 24, 20) };
         if (heading != null) content.Children.Add(Heading(heading));
         content.Children.Add(body);
         w.Content = buttons.Length > 0 ? Stack(content, Footer(buttons)) : content;
@@ -380,7 +426,7 @@ static class U
     public static System.Windows.Media.Imaging.BitmapSource ToSource(System.Drawing.Bitmap bmp)
     {
         using var ms = new MemoryStream();
-        bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Bmp);
+        bmp.SaveBmp(ms);
         ms.Position = 0;
         var bi = new System.Windows.Media.Imaging.BitmapImage();
         bi.BeginInit(); bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; bi.StreamSource = ms; bi.EndInit();
@@ -390,9 +436,28 @@ static class U
 }
 
 /// <summary>Moderner Ersatz für MessageBox (gleiche Aufrufform).</summary>
+/// <summary>Beschriftung aus reinem Text, die umbricht statt abgeschnitten zu werden (Kontrollkästchen, siehe Theme.xaml).</summary>
+sealed class WrapText : DataTemplateSelector
+{
+    public static readonly WrapText Selector = new();
+    static readonly DataTemplate Template = Build();
+
+    static DataTemplate Build()
+    {
+        var t = new FrameworkElementFactory(typeof(TextBlock));
+        t.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding());
+        t.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+        var d = new DataTemplate { VisualTree = t };
+        d.Seal();
+        return d;
+    }
+
+    public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item is string ? Template : null;
+}
+
 static class Msg
 {
-    public static MessageBoxResult Show(string text, string title = StepRecorder.Data.AppInfo.DisplayName, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None)
+    public static MessageBoxResult Show(string text, string title = StepRecorder.Data.AppInfo.DisplayName, MessageBoxButton buttons = MessageBoxButton.OK, MessageBoxImage icon = MessageBoxImage.None, string? yes = null, string? no = null)
     {
         // Texte kommen schon in der Oberflächensprache (Loc.L beim Aufrufer)
         var w = new DialogWindow { Title = title, Width = text.Length > 420 ? 640 : 500, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
@@ -437,7 +502,9 @@ static class Msg
             if (primary) b.IsDefault = true;
             return b;
         }
-        string yes = Settings.Loc.L("Ja", "Yes"), no = Settings.Loc.L("Nein", "No"), cancel = Settings.Loc.L("Abbrechen", "Cancel"),
+        // Verben statt „Ja“ und „Nein“, wo der Aufrufer sie nennt: so sagt der Knopf selbst, was passiert
+        yes ??= Settings.Loc.L("Ja", "Yes"); no ??= Settings.Loc.L("Nein", "No");
+        string cancel = Settings.Loc.L("Abbrechen", "Cancel"),
             retry = Settings.Loc.L("Wiederholen", "Retry"), ignore = Settings.Loc.L("Ignorieren", "Ignore"), cont = Settings.Loc.L("Weiter", "Continue");
         // RetryCancel, AbortRetryIgnore und CancelTryContinue gibt es seit .NET 10 (wie im Windows-Meldungsfenster)
         var btns = buttons switch
@@ -451,8 +518,12 @@ static class Msg
             _ => new[] { Make("OK", MessageBoxResult.OK, true) }
         };
         U.Dialog(w, null, body, btns);
-        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { w.DialogResult = false; e.Handled = true; } };
-        w.Loaded += (_, _) => btns[0].Focus();
+        // Warnung vor etwas Endgültigem: Eingabe löst die vorsichtige Wahl aus, nicht das Löschen
+        bool final = buttons == MessageBoxButton.YesNo && icon == MessageBoxImage.Warning;
+        var preset = final ? btns[1] : btns[0];
+        if (final && btns[0] is Wpf.Ui.Controls.Button red) U.Danger(red);
+        foreach (var b in btns) b.IsDefault = b == preset;
+        w.Loaded += (_, _) => preset.Focus();
         w.ShowDialog();
         return result;
     }

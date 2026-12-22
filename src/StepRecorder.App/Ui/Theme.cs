@@ -58,6 +58,12 @@ static class Theme
     public const string IInk = "", ISpot = "", IMagnifier = "";
     public const string IZoomIn ="", IZoomOut = "", IFit = "", IActual = "", IFullScreen = "", IPixelate = "";
 
+    public const string IFilter = "\uE71C";
+    /// <summary>Durchgestrichenes Auge (ausblenden), Pfeil nach rechts (öffnet ein Menü) und nach oben (zuklappen).</summary>
+    public const string IHide = "\uED1A", IRight = "\uE76C", IUp = "\uE70E";
+    /// <summary>Aufnahme als Datei weitergeben (Paket) und hereinholen.</summary>
+    public const string IPack = "\uE7B8", IImport = "\uE8B5", ISync = "\uE895";
+
     // Symbole (Segoe Fluent Icons / MDL2)
     public const string IRecord = "", IStop = "", IPause = "", IPlay = "", ISettings = "", IOpen = "", IFolder = "",
         IHelp = "", IInfo = "", IWarn = "", ILock = "", IUnlock = "", IEye = "", ICopy = "", ISave = "",
@@ -103,6 +109,14 @@ static class Theme
         AccentText = R("AccentTextFillColorPrimaryBrush", Dark ? "#99EBFF" : "#003E92");
         OnAccent = R("TextOnAccentFillColorPrimaryBrush", Dark ? "#000000" : "#FFFFFF");
         AccentColor = (Accent as SolidColorBrush)?.Color ?? Colors.SteelBlue;
+        // Schalter und Kontrollkästchen bekommen denselben Akzent wie Hauptknöpfe (WPF-UI nimmt dort im dunklen Thema ein kräftigeres Blau)
+        if (!HighContrast)
+            foreach (var key in new[] { "ToggleSwitchFillOn", "CheckBoxCheckBackgroundFillChecked", "RadioButtonOuterEllipseCheckedStroke" })
+            {
+                app.Resources[key] = Accent;
+                app.Resources[key + "PointerOver"] = Frozen(Color.FromArgb(0xE6, AccentColor.R, AccentColor.G, AccentColor.B));
+                app.Resources[key + "Pressed"] = Frozen(Color.FromArgb(0xCC, AccentColor.R, AccentColor.G, AccentColor.B));
+            }
         AccentSoft = Frozen(Color.FromArgb((byte)(Dark ? 0x30 : 0x1C), AccentColor.R, AccentColor.G, AccentColor.B));
         Danger = R("SystemFillColorCriticalBrush", Dark ? "#FF99A4" : "#C42B1C");
         DangerSoft = R("SystemFillColorCriticalBackgroundBrush", Dark ? "#442726" : "#FDE7E9");
@@ -157,7 +171,7 @@ static class Theme
         /// <summary>Text und gedämpfter Text (#CFCFCF: 11,7 : 1 auf <see cref="Bg"/>).</summary>
         public static readonly Brush Fg = F(FgColor), Muted = F(C(0xCF, 0xCF, 0xCF));
         /// <summary>Aufnahme (Punkt, Rahmen), Stopp-Fläche (weiße Schrift 5,9 : 1), Privatmodus.</summary>
-        public static readonly Brush Rec = F(RecColor), StopBg = F(C(0xC4, 0x2B, 0x1C)), Warn = F(WarnColor), PrivBg = F(C(0x43, 0x35, 0x19));
+        public static readonly Brush Rec = F(RecColor), StopBg = F(C(0xC4, 0x2B, 0x1C)), StopHover = F(C(0xB3, 0x27, 0x1A)), StopPressed = F(C(0xA2, 0x23, 0x17)), Warn = F(WarnColor), PrivBg = F(C(0x43, 0x35, 0x19));
         public static Brush Accent { get; private set; } = F(C(0x00, 0x78, 0xD4));
         internal static void Init(Color accent) { AccentColor = accent; Accent = F(accent); }
         static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);

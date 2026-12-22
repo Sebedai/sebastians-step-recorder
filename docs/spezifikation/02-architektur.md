@@ -1,6 +1,6 @@
 # 02 – Architektur
 
-Status: Entwurf 0.1 · Stand: 2026-11-11
+Status: Entwurf 0.1 · Stand: 2026-12-22
 
 **Zweck.** Dieses Dokument legt fest, aus welchen Prozessen, Komponenten und Threads der StepRecorder besteht, wie Daten zwischen ihnen fließen, wie die eine EXE ihre Betriebsarten unterscheidet, welche Technologien und Bibliotheken verwendet werden und wie die portable EXE gebaut und konfiguriert wird. Was der Aufzeichnungskern im Einzelnen erfasst, steht in [03 – Aufzeichnungskern](03-aufzeichnungskern.md); das Dateiformat der Sitzung in [04 – Datenformat](04-datenformat.md).
 
@@ -477,7 +477,7 @@ Dialog, Ein-Klick-Export (Strg+Umschalt+E) und Kommandozeile bilden denselben **
 | `SebastiansStepRecorder.exe settings reset [--templates] [--confirm] [--allow-weaker <Kennung>]…` | Einstellungen auf die Vorgaben zurücksetzen (Abschnitt [8.8](#befehle-nachgelagert)) | nein | Liste der Änderungen |
 | `SebastiansStepRecorder.exe export <Sitzung> --format <f> [--out <Pfad>] …` | Ausgabe erzeugen: Anleitung mit `html`, `md`, `docx`, `pdf`, `gif`, `pptx`, `tour` (Klick-Tour), `bugreport` (Fehlerbericht) ([09](09-anleitungs-export.md)); KI-Paket mit `--format ki`, AutoHotkey mit `ahk` und `ahk-ki` ([06](06-ki-export-und-mcp.md)); UI-Test-Entwürfe mit `flaui`, `pywinauto`, `playwright` und `test-ki` ([09 §14d](09-anleitungs-export.md#14d-ui-test-entwürfe)); Markdown mit `--md-dialect plain\|github\|obsidian`, `--front-matter`, `--md-legacy`; GIF mit `--gif-max-mb <n>`; Art der Anleitung mit `--template standard\|short\|checklist` | nein | Pfade der erzeugten Dateien |
 | `SebastiansStepRecorder.exe check <Sitzung> [--lang <de\|en>] [--importance <…>] [--all] [--json] [--strict]` | Qualitätsprüfung (Regeln Q01–Q21, [05, Abschnitt 18](05-schritterkennung.md#qualitaetskriterien)); mit `--strict` Exit-Code 9 bei Warnungen | nein | Befunde und Zähler |
-| `SebastiansStepRecorder.exe steps <Sitzung> [--json] [--all] [--lang <de\|en>]` | Schrittliste ausgeben (Nummer, Zeit, Art, Protokolltext, Belegstufe, Reaktionszeiten); `--all` mit Spurdaten | nein | eine Zeile je Schritt, mit `--json` ein JSON-Objekt |
+| `SebastiansStepRecorder.exe steps <Sitzung> [--json] [--all] [--lang <de\|en>]` | Schrittliste ausgeben (Nummer, Zeit, Art, Protokolltext, Belegstufe, Reaktionszeiten; mit `--json` auch `guideNumber`, die Nummer in der Anleitung); `--all` mit Spurdaten | nein | eine Zeile je Schritt, mit `--json` ein JSON-Objekt |
 | `SebastiansStepRecorder.exe list [--json] [--limit <n>] [--root <Ordner>] [--all]` | Aufnahmen im Aufnahmeordner, neueste zuerst; `--all` mit `.steprec`-Archiven | nein | eine Zeile je Aufnahme, mit `--json` ein JSON-Objekt (Kennung, Titel, Beginn, Dauer, Zustand, Schritte, Profil, Pfad) |
 | `SebastiansStepRecorder.exe validate <Sitzung> [--json] [--thorough]` | Format und Vollständigkeit prüfen | nein | Bericht |
 | `SebastiansStepRecorder.exe testability <Sitzung> [--json] [--strict] [--lang <de\|en>]` | Testbarkeits-Bericht: benutzte Bedienelemente ohne AutomationId oder eindeutigen Namen ([09 §14d](09-anleitungs-export.md#14d-ui-test-entwürfe)); mit `--strict` Exit-Code 9, sobald nur Koordinaten bleiben | nein | Markdown-Tabelle, mit `--json` ein JSON-Objekt |
@@ -676,7 +676,7 @@ Versionen und Lizenzen entsprechen dem Stand der Recherche vom 2026-11-11. Die g
 
 ### 9.4 Regeln für Abhängigkeiten
 
-1. Zulässig sind nur freizügige Lizenzen (MIT, Apache-2.0, BSD). Jede Abhängigkeit – auch jede transitive – steht mit Lizenztext in `THIRD-PARTY-NOTICES.txt`.
+1. Zulässig sind nur freizügige Lizenzen (MIT, Apache-2.0, BSD). Jede Abhängigkeit – auch jede transitive – steht mit Lizenztext in `THIRD-PARTY-NOTICES.md`.
 2. Versionen werden zentral festgelegt und gesperrt; der Build prüft den Paketgraphen gegen die Ausschlussliste und gegen bekannte Sicherheitsmeldungen.
 3. Der Capture-Host lädt keine Fremdbibliothek.
 4. Vom MCP-SDK wird nur eingebunden, was ein stdio-Server braucht. Pakete mit HTTP-Transport gehören nicht zum Build ([06, Abschnitt 20.3](06-ki-export-und-mcp.md)). Ob das Kernpaket des SDK genügt, wird in M0 geprüft; verwendet wird das kleinste ausreichende Paket. Der Laufzeitnachweis „kein Netzwerk" (T-12 in [11](11-roadmap-tests-risiken.md)) schließt den `mcp`-Modus ein.
@@ -785,9 +785,9 @@ In einer Single-File-Anwendung liefert `Assembly.Location` eine leere Zeichenfol
 
 | Artefakt | Inhalt |
 |---|---|
-| `StepRecorder-<Version>-win-x64.exe` | Einzel-EXE |
+| `StepRecorder-<Version>-win-x64.exe` | Einzel-EXE; enthält auch `LICENSE` und `THIRD-PARTY-NOTICES.md` (lesbar unter „Hilfe › Lizenztexte“), damit sie ohne Begleitdateien weitergegeben werden kann. Die anonyme Ausgabe nennt darin keinen Urheber |
 | `StepRecorder-<Version>-win-arm64.exe` | Einzel-EXE für ARM64 (ungetestet auf ARM-Hardware) |
-| `StepRecorder-<Version>-win-x64.zip` | Ordner mit `SebastiansStepRecorder.exe`, Laufzeitdateien, `LICENSE`, `THIRD-PARTY-NOTICES.txt` |
+| `StepRecorder-<Version>-win-x64.zip` | Ordner mit `SebastiansStepRecorder.exe`, Laufzeitdateien, `LICENSE`, `THIRD-PARTY-NOTICES.md` |
 | `SHA256SUMS.txt` | Prüfsummen aller Artefakte |
 | Stückliste (SBOM) | alle Bestandteile mit Version und Lizenz |
 
@@ -855,10 +855,10 @@ Der gewählte Modus wird im Info-Dialog angezeigt.
 
 | Datei / Ordner | Inhalt | Portabler Modus | Profilmodus |
 |---|---|---|---|
-| `StepRecorder.settings.json` | Sprache der Anleitungstexte und der Oberfläche (`uiLanguage`: `system`, `de`, `en`), Darstellung, Tastenkürzel, Schutzstufe, Ausschlusslisten, Aufnahmeordner, zuletzt verwendete Aufnahmen und zuletzt gewähltes Aufnahmeprofil, Modus „Eigene“ (Kanäle, Bildänderungen, Anwendungskontext, Aktion nach dem Stopp), Dokumentvorlagen. Version 2; Aufbau und Lesen in Abschnitt [12.3](#konfiguration) | EXE-Verzeichnis | `%APPDATA%\StepRecorder\` |
+| `StepRecorder.settings.json` | Sprache der Anleitungstexte und der Oberfläche (`uiLanguage`: `system`, `de`, `en`), Darstellung, Tastenkürzel, Schutzstufe, Ausschlusslisten, Aufnahmeordner, zuletzt verwendete Aufnahmen und zuletzt gewähltes Aufnahmeprofil, Vorschläge im Editor (`editorHints`), Modus „Eigene“ (Kanäle, Bildänderungen, Anwendungskontext, Aktion nach dem Stopp), Dokumentvorlagen. Version 2; Aufbau und Lesen in Abschnitt [12.3](#konfiguration) | EXE-Verzeichnis | `%APPDATA%\StepRecorder\` |
 | `profiles.json` | eigene und geänderte Aufnahmeprofile (Abschnitt [12.5](#aufnahmeprofile)) | EXE-Verzeichnis | `%APPDATA%\StepRecorder\` |
 | `templates\` | Export-Vorlagen, je Vorlage ein Ordner mit ihren Dateien (Logo, Word-Vorlage; [09](09-anleitungs-export.md)) | EXE-Verzeichnis | `%APPDATA%\StepRecorder\` |
-| `StepRecorder.state.json` | Oberflächenzustand (`AppState`): Fensterlagen samt Skalierung, Spaltenbreiten und Reiter des Editors, je Aufnahme der zuletzt gewählte Schritt samt Filter und Bildansicht (höchstens 50 Aufnahmen), Optionen und Zielordner je Exportformat, Sortierung der Bibliothek, letzter Aufnahmebereich, Zeitpunkte der Agent-Anfragen, zuletzt beendete Aufnahme (für `record --stop`) – jederzeit löschbar; nur die Oberfläche schreibt | EXE-Verzeichnis | `%LOCALAPPDATA%\StepRecorder\` |
+| `StepRecorder.state.json` | Oberflächenzustand (`AppState`): Fensterlagen samt Skalierung, Spaltenbreiten und aufgeklappte Abschnitte des Editors, je Aufnahme (höchstens 50) der zuletzt gewählte Schritt samt Filter und Bildansicht, der letzte Export mit Datei und Bearbeitungsstand sowie weggeklickte Vorschläge, Optionen und Zielordner je Exportformat, Sortierung der Bibliothek, letzter Aufnahmebereich, Zeitpunkte der Agent-Anfragen, zuletzt beendete Aufnahme (für `record --stop`) – jederzeit löschbar; nur die Oberfläche schreibt | EXE-Verzeichnis | `%LOCALAPPDATA%\StepRecorder\` |
 | `StepRecorder.log` (+ `.1`) | Programmprotokoll ohne Inhalte, höchstens 1 MB je Datei plus ein Vorgänger | EXE-Verzeichnis | `%LOCALAPPDATA%\StepRecorder\` |
 | `Sessions\` | Standard-Aufnahmeordner; beim Erststart bestätigt, jederzeit änderbar ([07](07-aufnahme-bedienung.md)) | EXE-Verzeichnis, sofern es nicht in einem synchronisierten Ordner liegt; sonst `%LOCALAPPDATA%\StepRecorder\Sessions` | `%LOCALAPPDATA%\StepRecorder\Sessions` |
 | Zwischendateien | externes Bearbeiten, Herausziehen von Bildern, Exportvorschau, Arbeitsordner des Support-Pakets | im jeweiligen Sitzungsordner unter `export\.tmp\`; **nie** in `%TEMP%`. Wird beim Schließen der Sitzung und beim nächsten Öffnen geleert | wie links |
@@ -1083,7 +1083,7 @@ ARC-066 bis ARC-076 beschreiben Bausteine, die mit der Umsetzung der Ausbaupaket
 | ARC-023 | Die Exit-Codes entsprechen der Tabelle in Abschnitt 8.6: 0 bis 6 wie dort, 7 für jede nicht erfüllte Voraussetzung, 8 für jeden Befehl, der eine Ausgabe schreibt, 9 nur für `export` und `check`. | Muss | Test je Code und Befehl; für Code 7 je genanntem Fall ein Test. |
 | ARC-024 | Die Rolle `--capture-host` lässt sich nicht von außen nutzen. | Muss | Start ohne gültige vererbte Handles endet mit Exit-Code 7 und setzt keinen Hook. |
 | ARC-025 | Zielplattform ist .NET 10 (LTS); Mindest-Betriebssystem ist Windows 10 22H2. *Stand: umgesetzt (Abschnitt 9.1).* | Muss | Start auf einem frischen Windows 10 22H2 und Windows 11 ohne installierte .NET-Laufzeit und ohne Adminrechte. |
-| ARC-026 | Alle Abhängigkeiten tragen eine freizügige Lizenz und stehen in `THIRD-PARTY-NOTICES.txt`. | Muss | Lizenzprüfung im Build; die Datei deckt den gesamten Paketgraphen ab. |
+| ARC-026 | Alle Abhängigkeiten tragen eine freizügige Lizenz und stehen in `THIRD-PARTY-NOTICES.md`. | Muss | Lizenzprüfung im Build; die Datei deckt den gesamten Paketgraphen ab. |
 | ARC-027 | Die ausgeschlossenen Bibliotheken aus Abschnitt 9.3 sind weder direkt noch transitiv eingebunden. | Muss | Build prüft den Paketgraphen gegen die Ausschlussliste. |
 | ARC-028 | Paketversionen sind zentral festgelegt und gesperrt. | Soll | Wiederholter Build auf frischem Rechner erzeugt denselben Paketgraphen. |
 | ARC-029 | Eigener Code verwendet keine Netzwerk-Schnittstellen. | Muss | Verbotsliste im Build; ergänzend der Laufzeitnachweis in [11](11-roadmap-tests-risiken.md). |

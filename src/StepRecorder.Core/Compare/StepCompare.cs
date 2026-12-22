@@ -161,7 +161,7 @@ public static class StepCompare
             string file = $"paar-{k:000}.png";
             Directory.CreateDirectory(Path.Combine(dir, folder));
             string full = Path.Combine(dir, folder, file);
-            pair.Save(full, System.Drawing.Imaging.ImageFormat.Png);
+            pair.SavePng(full);
             files.Add(full);
             string status = de ? p.Str("status") switch { "changed" => "geändert", "onlyA" => "nur in A", _ => "nur in B" } : p.Str("status") switch { "changed" => "changed", "onlyA" => "only in A", _ => "only in B" };
             sb.Append($"### {(de ? "Paar" : "Pair")} {k} · {status}\n\n");
@@ -217,7 +217,7 @@ public static class StepCompare
         var s = r.Obj("summary")!;
         sb.Append(de ? $"- Ergebnis: {s.Long("same")} gleich · {s.Long("changed")} geändert · {s.Long("onlyA")} nur in A · {s.Long("onlyB")} nur in B\n\n" : $"- Result: {s.Long("same")} same · {s.Long("changed")} changed · {s.Long("onlyA")} only in A · {s.Long("onlyB")} only in B\n\n");
         sb.Append(de ? "| Status | A | B | Unterschiede |\n|---|---|---|---|\n" : "| Status | A | B | Differences |\n|---|---|---|---|\n");
-        foreach (var p in r.Arr("pairs") ?? new JsonArray())
+        foreach (var p in (r.Arr("pairs") ?? new JsonArray()).OfType<JsonObject>())
         {
             string st = de ? p.Str("status") switch { "same" => "gleich", "changed" => "geändert", "onlyA" => "nur A", _ => "nur B" } : p.Str("status")!;
             string a = p["a"] != null ? $"{p.Long("a")}. {p.Obj("details").Str("a")}" : "–";

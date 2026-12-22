@@ -25,13 +25,21 @@ public sealed class SessionUiState
     public string? Display { get; set; }
     public double? Zoom { get; set; }
     public JsonObject? Export { get; set; }
+    /// <summary>Zuletzt erstellte Datei und Stand der Bearbeitungen dabei (<see cref="Data.EditHistory.Fingerprint"/>).</summary>
+    public string? ExportFile { get; set; }
+    public string? ExportState { get; set; }
+    /// <summary>Weggeklickte Vorschläge des Editors (<see cref="ReadLayer.NextSteps"/>).</summary>
+    public List<string>? Dismissed { get; set; }
 }
 
 public sealed class ViewerLayoutState
 {
     public double? Left { get; set; }
     public double? Right { get; set; }
+    /// <summary>Früher der Reiter „Technik“; bleibt für ältere Versionen erhalten.</summary>
     public int Tab { get; set; }
+    /// <summary>Auf- und zugeklappte Abschnitte im Detailbereich.</summary>
+    public Dictionary<string, bool>? Folds { get; set; }
 }
 
 public sealed class ExportState
@@ -44,7 +52,6 @@ public sealed class ExportState
 public sealed class LibraryState
 {
     public string Sort { get; set; } = "date";
-    public string Mode { get; set; } = "titles";
     public string? PackFolder { get; set; }
 }
 

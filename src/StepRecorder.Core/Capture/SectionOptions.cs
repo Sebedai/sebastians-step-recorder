@@ -65,10 +65,10 @@ public static class SectionOptions
         {
             case "app":
                 o.Scope = ScopeMode.App;
-                var app = scope!.Arr("apps")?.OfType<JsonObject>().FirstOrDefault();
+                var app = scope.Arr("apps")?.OfType<JsonObject>().FirstOrDefault();
                 o.AppProcess = app?.Str("process");
                 o.AppPid = null; o.AppWindow = 0;   // Prozess- und Fensterkennungen des alten Abschnitts gelten nicht mehr
-                o.IncludeRelated = scope["includeRelated"] is JsonValue ir && ir.TryGetValue<bool>(out var b) ? b : true;
+                o.IncludeRelated = scope?["includeRelated"] is JsonValue ir && ir.TryGetValue<bool>(out var b) ? b : true;
                 break;
             case "region":
                 o.Scope = ScopeMode.Region;

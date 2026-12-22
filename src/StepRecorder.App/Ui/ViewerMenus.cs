@@ -9,13 +9,13 @@ using StepRecorder.Settings;
 namespace StepRecorder.App.Ui;
 
 /// <summary>
-/// Menüs des Editors: Menüleiste (Datei · Bearbeiten · Schritt · Bild · Ansicht · Prüfen · Hilfe), Befehlsknöpfe
+/// Menüs des Editors: Menüleiste (Datei · Bearbeiten · Ansicht · Hilfe), Befehlsknöpfe
 /// und Rechtsklick-Menüs. Namen, Kürzel und Aktionen kommen aus der Befehlstabelle (<see cref="BuildCommands"/>),
 /// die Symbole aus <see cref="Glyphs"/> – jeder Befehl heißt überall gleich.
 /// </summary>
 sealed partial class ViewerWindow
 {
-    RadioButton[] _langBtns = null!, _filterBtns = null!;
+    RadioButton[] _langBtns = null!;
     Menu? _menuBar;
 
     static readonly Dictionary<string, string> Glyphs = new()
@@ -23,7 +23,7 @@ sealed partial class ViewerWindow
         ["pageView"] = Theme.IDoc, ["print"] = Theme.IPrint, ["newRecording"] = Theme.IRecord, ["open"] = Theme.IOpen, ["library"] = Theme.IHistory, ["rename"] = Theme.IEdit, ["preview"] = Theme.IEye, ["export"] = Theme.IExport,
         ["support"] = Theme.IWrench, ["continueRec"] = Theme.IRecord, ["append"] = Theme.IAdd, ["pack"] = Theme.ISave, ["showFolder"] = Theme.IFolder, ["aiConnect"] = Theme.IRobot,
         ["settings"] = Theme.ISettings, ["close"] = Theme.IClose, ["undo"] = Theme.IUndo, ["redo"] = Theme.IRedo, ["history"] = Theme.IHistory, ["copyImage"] = Theme.ICopy,
-        ["copyGuide"] = Theme.IDoc, ["find"] = Theme.ISearch, ["editText"] = Theme.IEdit, ["comment"] = Theme.IComment, ["chapter"] = Theme.IDoc, ["hide"] = Theme.IEye,
+        ["copyGuide"] = Theme.IDoc, ["find"] = Theme.ISearch, ["editText"] = Theme.IEdit, ["comment"] = Theme.IComment, ["chapter"] = Theme.IDoc, ["hide"] = Theme.IHide,
         ["moveUp"] = Theme.IArrowUp, ["moveDown"] = Theme.IArrowDown, ["insertStep"] = Theme.IText, ["insertFile"] = Theme.IOpen, ["insertClip"] = Theme.ICopy, ["insertShot"] = Theme.ICamera,
         ["deleteInserted"] = Theme.IDelete, ["toolSelect"] = Theme.IPointer, ["toolArrow"] = Theme.IArrow, ["toolRect"] = Theme.IRect, ["toolHighlight"] = Theme.IHighlight,
         ["toolText"] = Theme.IText, ["toolRedact"] = Theme.IRedact, ["toolPixelate"] = Theme.IPixelate, ["toolCrop"] = Theme.ICrop, ["replaceShot"] = Theme.ICamera,
@@ -34,6 +34,14 @@ sealed partial class ViewerWindow
         ["compare"] = Theme.ICompare, ["bookmark"] = Theme.IStar, ["snippet"] = Theme.ISnippet,
     };
 
+    /// <summary>Symbol eines Befehls (auch für die Befehlssuche).</summary>
+    internal static string? GlyphOf(string id) => Glyphs.GetValueOrDefault(id) ?? id switch
+    {
+        _ when id.StartsWith("export:", StringComparison.Ordinal) => Theme.IExport, "testability" => Theme.IChecklist,
+        "export" or "publish" or "repeatExport" => Theme.IExport, "present" => Theme.IMonitor, "copyText" or "copyImageText" or "copyOriginal" or "copyMarkdown" or "copyAllMarkdown" or "copyBugReport" or "copyMark" or "dupMark" => Theme.ICopy,
+        "rerecord" => Theme.IRecord, "redactText" or "toolBlur" => Theme.IShield, "cleanup" => Theme.IChecklist, "translations" => Theme.IGlobe, "suggestChapters" => Theme.IDoc, "clearDrawings" => Theme.IDelete, _ => null
+    };
+
     /// <summary>Anzeige-Kürzel: aus der Tabelle; Zoom wird vom Bildbereich selbst behandelt.</summary>
     string? GestureOf(string id)
     {
@@ -42,7 +50,14 @@ sealed partial class ViewerWindow
         return id switch { "zoomIn" => Loc.Keys("Ctrl+Plus"), "zoomOut" => Loc.Keys("Ctrl+Minus"), "zoomFit" => Loc.Keys("Ctrl+0"), "zoom100" => Loc.Keys("Ctrl+1"), _ => null };
     }
 
-    void Run(string id) { try { Cmd(id).Run(); } catch (Exception ex) { UiApp.ShowError(ex); } }
+    void Run(string id) => Run(Cmd(id));
+
+    /// <summary>Befehl ausführen. Ändernde melden sich bei schreibgeschützten Aufnahmen gleich – nicht erst, wenn ein Dialog ausgefüllt ist.</summary>
+    void Run(ViewerCmd c)
+    {
+        if (c.Edits && c.Id != "toolSelect" && Locked()) return;
+        try { c.Run(); } catch (Exception ex) { UiApp.ShowError(ex); }
+    }
 
     static string Trim(string label) => label.EndsWith(" …") ? label[..^2] : label;
 
@@ -65,14 +80,29 @@ sealed partial class ViewerWindow
         return mi;
     }
 
-    static MenuItem Check(string label, bool on, Action a)
+    static MenuItem Check(string label, bool on, Action a, string? gesture = null)
     {
-        var mi = U.Mi(label, null, a);
+        var mi = U.Mi(label, gesture, a);
         mi.IsCheckable = true; mi.IsChecked = on; mi.Icon = null;   // Häkchen steht in der Symbolspalte
         return mi;
     }
 
     static Separator Sep() => new();
+
+    /// <summary>Menü an einem Bedienelement öffnen (Knopf „⋯“, Rechtsklick).</summary>
+    static ContextMenu OpenMenu(FrameworkElement owner, IEnumerable<object> items, PlacementMode placement = PlacementMode.Bottom)
+    {
+        var m = U.MenuScope(new ContextMenu { PlacementTarget = owner, Placement = placement });
+        foreach (var it in items)
+        {
+            // keine doppelten oder abschließenden Trennlinien, wenn zwischen zwei Gruppen nichts zu zeigen war
+            if (it is Separator && (m.Items.Count == 0 || m.Items[^1] is Separator)) continue;
+            m.Items.Add(it);
+        }
+        if (m.Items.Count > 0 && m.Items[^1] is Separator) m.Items.RemoveAt(m.Items.Count - 1);
+        U.Open(m);
+        return m;
+    }
 
     // =====================================================================================
     // Menüleiste
@@ -88,7 +118,7 @@ sealed partial class ViewerWindow
             top.SubmenuOpened += (_, e) =>
             {
                 if (!ReferenceEquals(e.OriginalSource, top)) return;
-                InlineCommit(now: true);
+                InlineCommit();
                 top.Items.Clear();
                 foreach (var it in items()) top.Items.Add(it);
             };
@@ -96,10 +126,7 @@ sealed partial class ViewerWindow
         }
         Top(Loc.L("_Datei", "_File"), FileMenu);
         Top(Loc.L("_Bearbeiten", "_Edit"), EditMenu);
-        Top(Loc.L("_Schritt", "_Step"), StepMenuItems);
-        Top(Loc.L("B_ild", "_Image"), ImageMenu);
         Top(Loc.L("_Ansicht", "_View"), ViewMenu);
-        Top(Loc.L("_Prüfen", "_Review"), ReviewMenu);
         Top(Loc.L("_Hilfe", "_Help"), () => new() { Item("palette"), Item("shortcuts"), Item("aiConnect"), Sep(), Item("help") });
         return bar;
     }
@@ -117,25 +144,21 @@ sealed partial class ViewerWindow
         if (recent.Items.Count == 0) recent.IsEnabled = false;
         bool ro = _view.Session.ReadOnly;
         var formats = Sub(Loc.L("Exportieren als", "Export as"), null, Item("repeatExport"), Sep());
-        foreach (var (f, label) in new[]
+        string? group = null;
+        foreach (var f in ExportDialog.Formats())
         {
-            ("html", "HTML …"), ("md", "Markdown …"), ("docx", "Word (DOCX) …"), ("pdf", "PDF …"), ("pptx", "PowerPoint …"),
-            ("tour", Loc.L("Klick-Tour …", "Click tour …")), ("bugreport", Loc.L("Fehlerbericht …", "Bug report …")), ("gif", Loc.L("GIF-Animation …", "GIF animation …")), ("mp4", Loc.L("Video (MP4) …", "Video (MP4) …"))
-        })
-            if (Exporter.IsKnownFormat(f)) { string ff = f; formats.Items.Add(U.Mi(label, null, () => ShowExportDialog(ff))); }
+            if (group != null && f.Group != group) formats.Items.Add(Sep());
+            group = f.Group; formats.Items.Add(Item("export:" + f.Id));
+        }
+        formats.Items.Add(Item("testability"));
         formats.Items.Add(Sep());
-        formats.Items.Add(U.Mi(Loc.L("KI-Paket …", "AI package …"), null, () => ShowExportDialog("ki"), Theme.IRobot));
-        formats.Items.Add(U.Mi(Loc.L("AutoHotkey-Skript …", "AutoHotkey script …"), null, () => ShowExportDialog("ahk"), Theme.IScript));
-        formats.Items.Add(U.Mi(Loc.L("UI-Test-Entwurf (FlaUI, pywinauto, Playwright) …", "UI test draft (FlaUI, pywinauto, Playwright) …"), null, () => ShowExportDialog(LastTestFormat()), Theme.IChecklist));
-        formats.Items.Add(U.Mi(Loc.L("Testbarkeit prüfen …", "Check testability …"), null, ShowTestability, Theme.ICheck));
-        formats.Items.Add(Sep());
-        formats.Items.Add(Item("support"));
+        formats.Items.Add(Item("publish")); formats.Items.Add(Item("preview")); formats.Items.Add(Item("support"));
         // kurz halten (höchstens ~13 Einträge, sonst scrollt das Menü): Verwandtes in Untermenüs
         var more = Sub(Loc.L("Weiter aufnehmen", "Continue recording"), Theme.IRecord, Item("continueRec", enabled: !ro), Item("append", enabled: !ro));
         return new()
         {
             Item("newRecording"), Item("open"), Item("library"), recent, Sep(),
-            Item("preview"), Item("print"), Item("export"), formats, Item("publish"), Item("present"), Sep(),
+            Item("export"), formats, Item("print"), Item("present"), Sep(),
             Item("rename", enabled: !ro), more, Item("pack", enabled: !ro), Item("showFolder"), Sep(),
             Item("settings"), Item("close"),
         };
@@ -144,19 +167,26 @@ sealed partial class ViewerWindow
     List<object> EditMenu() => new()
     {
         Item("undo", enabled: _undo.Count > 0), Item("redo", enabled: _redo.Count > 0), Item("history"), Sep(),
-        Item("copyImage", enabled: _current != null), Item("copyImageText", enabled: Sel != null), Item("copyText", enabled: Sel != null), Item("copyMarkdown", enabled: Sel != null),
-        Item("copyOriginal", enabled: Sel != null), Item("copyGuide"), Item("copyAllMarkdown"), Item("copyBugReport"), Sep(),
-        Item("find"), Item("replace"),
+        Sub(Loc.L("Schritt", "Step"), Theme.IEdit, StepMenuItems().ToArray()), Sub(Loc.L("Bild", "Image"), Theme.ICamera, ImageMenu().ToArray()),
+        Sub(Loc.L("Kopieren", "Copy"), Theme.ICopy, CopyMenu().ToArray()), Sub(Loc.L("Prüfen", "Check"), Theme.IChecklist, ReviewMenu().ToArray()), Sep(),
+        Item("find"), Item("replace"), Item("gotoStep"),
     };
 
-    /// <summary>Menü „Schritt“ – zugleich Grundlage des Rechtsklick-Menüs.</summary>
+    /// <summary>Knopf „Kopieren“: zuerst die ganze Anleitung, dann der gewählte Schritt.</summary>
+    List<object> CopyMenu() => new()
+    {
+        Item("copyGuide"), Item("copyAllMarkdown"), Item("copyBugReport"), Sep(),
+        Item("copyImageText", enabled: Sel != null), Item("copyImage", enabled: _current != null), Item("copyText", enabled: Sel != null), Item("copyMarkdown", enabled: Sel != null), Item("copyOriginal", enabled: Sel != null),
+    };
+
+    /// <summary>Bearbeiten › Schritt: alles, was mit einem Schritt geht.</summary>
     List<object> StepMenuItems()
     {
         var s = Sel;
-        bool ro = _view.Session.ReadOnly, edit = s != null && !ro;
+        bool ro = _view.Session.ReadOnly, edit = s != null && !ro && !SessionView.IsBreak(s);
         return new()
         {
-            Item("editText", enabled: edit), Item("comment", enabled: edit), Item("snippet", enabled: edit), Sep(),
+            Item("editText", enabled: edit), Item("comment", enabled: s != null && !ro), Item("snippet", enabled: edit), Sep(),
             Item("bookmark", s?.Bookmarked == true ? Loc.L("Lesezeichen entfernen", "Remove bookmark") : Loc.L("Lesezeichen setzen", "Set bookmark"), edit),
             ImportanceMenu(s, edit),
             Item("chapter", s?.ChapterTitle != null ? Loc.L("Kapitel entfernen", "Remove chapter") : null, edit),
@@ -186,14 +216,14 @@ sealed partial class ViewerWindow
 
     MenuItem InsertSubMenu(string label, bool enabled)
     {
-        var sub = Sub(label, Theme.IAdd, Item("insertStep", Loc.L("Textschritt", "Text step")), Sep(), Item("insertFile"), Item("insertClip"), Item("insertShot"));
+        var sub = Sub(label, Theme.IAdd, InsertItems());
         sub.IsEnabled = enabled;
         return sub;
     }
 
     MenuItem ReplaceSubMenu(ViewStep? s, bool enabled)
     {
-        var sub = Sub(s is { Manual: true, PreFrame: null } ? Loc.L("Bild hinzufügen", "Add image") : Loc.L("Bild ersetzen", "Replace image"), Theme.ICamera, Item("replaceShot"), Item("replaceFile"), Item("replaceClip"));
+        var sub = Sub(s is { Manual: true, PreFrame: null } ? Loc.L("Bild hinzufügen", "Add image") : Loc.L("Bild ersetzen", "Replace image"), Theme.ICamera, ReplaceItems(null));
         sub.IsEnabled = enabled;
         return sub;
     }
@@ -229,24 +259,30 @@ sealed partial class ViewerWindow
 
     List<object> ViewMenu()
     {
-        var disp = Sub(Loc.L("Bildausschnitt", "Image area"), Theme.IMonitor);
-        string[] dispNames = { Loc.L("Ganzer Bildschirm", "Full screen"), Loc.L("Anwendungsfenster", "Application window"), Loc.L("Bereich um die Aktion", "Area around the action") };
-        for (int i = 0; i < 3; i++) { int k = i; disp.Items.Add(Check(dispNames[i], _dispBox.SelectedIndex == i, () => _dispBox.SelectedIndex = k)); }
         var lang = Sub(Loc.L("Textsprache", "Text language"), Theme.IGlobe,
-            Check(Loc.L("Deutsch", "German"), _view.Language == "de", () => _langBtns[0].IsChecked = true),
-            Check(Loc.L("Englisch", "English"), _view.Language == "en", () => _langBtns[1].IsChecked = true));
+            Check(Loc.L("Deutsch", "German"), _view.Language == "de", () => SetTextLanguage("de")),
+            Check(Loc.L("Englisch", "English"), _view.Language == "en", () => SetTextLanguage("en")));
         var zoom = Sub(Loc.L("Zoom", "Zoom"), Theme.IZoomIn, Item("zoomIn"), Item("zoomOut"), Item("zoomFit"), Item("zoom100"));
         return new()
         {
-            Check(Loc.L("Seitenansicht", "Page view"), _pageMode, TogglePageMode), Item("beforeAfter", enabled: Sel != null && !_pageMode), disp, MarksMenu(), Sep(),
-            Check(Loc.L("Schritte", "Steps"), _filterBtns[0].IsChecked == true, () => _filterBtns[0].IsChecked = true),
-            Check(Loc.L("Mit Spur", "With trace"), _filterBtns[1].IsChecked == true, () => _filterBtns[1].IsChecked = true),
-            Check(Loc.L("Nur Lesezeichen", "Bookmarks only"), _bookmarkToggle.IsChecked == true, () => _bookmarkToggle.IsChecked = _bookmarkToggle.IsChecked != true),
-            Check(Loc.L("Nur langsame Schritte", "Slow steps only"), _slowToggle.IsChecked == true, () => _slowToggle.IsChecked = _slowToggle.IsChecked != true), Sep(),
+            Check(Loc.L("Seitenansicht", "Page view"), _pageMode, TogglePageMode, GestureOf("pageView")), Item("beforeAfter", enabled: Sel != null && !_pageMode), DisplayMenu(), MarksMenu(), Sep(),
+            Sub(Loc.L("Liste filtern", "Filter list"), Theme.IFilter, FilterItems().ToArray()),
             lang, Sep(),
             Item("play", _play.IsEnabled ? Loc.L("Abspielen beenden", "Stop playback") : null), Item("lightbox", enabled: _current != null), zoom, Sep(),
             Item("compare"),
         };
+    }
+
+    /// <summary>Welcher Teil des Bildschirms im Editor zu sehen ist (die Ausgabe richtet sich nach „Titelseite und Einleitung“).</summary>
+    MenuItem DisplayMenu()
+    {
+        var sub = Sub(Loc.L("Bildausschnitt", "Image area"), Theme.IMonitor);
+        foreach (var (id, name) in new[] { ("screen", Loc.L("Ganzer Bildschirm", "Full screen")), ("window", Loc.L("Anwendungsfenster", "Application window")), ("crop", Loc.L("Bereich um die Aktion", "Area around the action")) })
+        {
+            string k = id;
+            sub.Items.Add(Check(name, _display == k, () => { _display = k; ShowStep(); }));
+        }
+        return sub;
     }
 
     /// <summary>Untermenü „Mausmarken“: für alle Schritte je Art, dazu nur dieser Schritt.</summary>
@@ -264,7 +300,7 @@ sealed partial class ViewerWindow
         {
             items.Add(Sep());
             var cur = _view.MarksFor(s);
-            items.Add(Item("stepMarks", cur.Any ? Loc.F("Bei Schritt {0} ausblenden", "Hide for step {0}", s.Number) : Loc.F("Bei Schritt {0} einblenden", "Show for step {0}", s.Number)));
+            items.Add(Item("stepMarks", cur.Any ? Loc.L("Bei diesem Schritt ausblenden", "Hide for this step") : Loc.L("Bei diesem Schritt einblenden", "Show for this step")));
             if (StepMarksEdit(s) != null) items.Add(U.Mi(Loc.L("Schritt wieder wie alle", "Step like all others again"), null, () => Change(e => StepEdit(e, s.Anchor).Remove("auto"), refill: false)));
         }
         return items;
@@ -277,9 +313,8 @@ sealed partial class ViewerWindow
         return new()
         {
             review, Sep(),
-            Item("quality"), Item("nextFinding"), Item("prevFinding"), Sep(),
-            Item("piiScan", enabled: !ro), Item("redactText", enabled: !ro), Item("redactStep", enabled: Sel != null && !ro), Item("generalize", enabled: !ro), Sep(),
-            Item("cleanup", enabled: !ro), Item("overview"), Item("translations"), Sep(),
+            Item("quality"), Item("cleanup", enabled: !ro), Item("overview"), Item("translations"), Sep(),
+            Item("piiScan", enabled: !ro), Item("redactText", enabled: !ro), Item("generalize", enabled: !ro), Sep(),
             Item("finalRedact", enabled: !ro),
         };
     }
@@ -288,42 +323,74 @@ sealed partial class ViewerWindow
     // Rechtsklick in der Schrittliste
     // =====================================================================================
 
-    void StepMenu()
+    /// <summary>Menü des gewählten Schritts – am Mauszeiger oder an einem Knopf „⋯“. Angeboten wird nur, was gerade geht.</summary>
+    void StepMenu(FrameworkElement? owner = null)
     {
         var s = Sel; if (s == null) return;
+        InlineCommit();
+        s = Fresh(s);
+        OpenMenu(owner ?? _list, _list.SelectedItems.Count > 1 ? ManyStepsMenu(SelSteps) : OneStepMenu(s), owner == null ? PlacementMode.MousePoint : PlacementMode.Bottom);
+    }
+
+    List<object> OneStepMenu(ViewStep s)
+    {
         bool ro = _view.Session.ReadOnly;
-        var m = U.MenuScope(new ContextMenu { Placement = PlacementMode.MousePoint });
-        void Add(params object[] items) { foreach (var it in items) m.Items.Add(it); }
-        if (_list.SelectedItems.Count > 1)
-        {
-            var multi = SelSteps;
-            Add(U.Mi(Loc.F("{0} Schritte ausblenden", "Hide {0} steps", multi.Count), null, () => BulkEdit(multi, se => se["hidden"] = true), Theme.IEye),
-                U.Mi(Loc.F("{0} Schritte einblenden", "Show {0} steps", multi.Count), null, () => BulkEdit(multi, se => se.Remove("hidden"))), Sep(),
-                ImportanceMenu(s, !ro), Item("chapter", Loc.L("Kapitel vor dem ersten beginnen", "Start chapter before the first"), !ro), Item("merge", enabled: !ro), Item("rerecord", enabled: !ro),
-                Sub(Loc.L("Bilder in der Anleitung", "Images in the guide"), Theme.ICamera, U.Mi(Loc.L("Bilder zeigen", "Show images"), null, () => BulkEdit(multi, se => se.Remove("showImage"))), U.Mi(Loc.L("Bilder weglassen", "Omit images"), null, () => BulkEdit(multi, se => se["showImage"] = false))), Sep(),
-                U.Mi(Loc.F("Hinweis zu {0} Schritten hinzufügen …", "Add note to {0} steps …", multi.Count), null, () => AddNoteToMany(multi), Theme.IComment));
-            if (multi.Any(x => x.Manual)) Add(Sep(), Item("deleteInserted"));
-            if (ro) foreach (var it in m.Items.OfType<MenuItem>()) it.IsEnabled = false;
-            m.IsOpen = true;
-            return;
-        }
-        bool cropped = _view.CropFor(s) != null;
-        var image = Sub(Loc.L("Bild", "Image"), Theme.ICamera, Item("lightbox"), Item("toolCrop", enabled: !ro));
-        if (cropped) { image.Items.Add(Item("cropRemove", enabled: !ro)); image.Items.Add(Item("cropAll", enabled: !ro)); }
+        // Unterbrechung der Aufnahme: steht nicht in der Anleitung – hier lässt sich nur ergänzen, was fehlt
+        if (SessionView.IsBreak(s)) return ro ? new() { Item("overview") } : new() { InsertSubMenu(Loc.L("Schritt danach einfügen", "Insert step after"), true), Item("comment"), Sep(), Item("overview") };
+        var copy = Sub(Loc.L("Kopieren", "Copy"), Theme.ICopy, Item("copyImageText"), Item("copyImage"), Item("copyText"), Item("copyMarkdown"));
+        if (ro) return new() { copy, Item("lightbox"), Item("saveImage") };
+        var image = Sub(Loc.L("Bild", "Image"), Theme.ICamera, Item("lightbox"));
+        if (s.PreFrame != null || s.PostFrame != null) image.Items.Add(Item("toolCrop"));
+        if (_view.CropFor(s) != null) { image.Items.Add(Item("cropRemove")); image.Items.Add(Item("cropAll")); }
         image.Items.Add(Sep());
-        image.Items.Add(ReplaceSubMenu(s, !ro));
-        if (s.ImageReplaced) image.Items.Add(Item("restoreImage", enabled: !ro));
-        var copy = Sub(Loc.L("Kopieren", "Copy"), Theme.ICopy, Item("copyImage"), Item("copyImageText"), Item("copyText"), Item("copyMarkdown"));
-        Add(Item("editText", enabled: !ro), Item("comment", enabled: !ro), Sep(),
-            Item("bookmark", s.Bookmarked ? Loc.L("Lesezeichen entfernen", "Remove bookmark") : Loc.L("Lesezeichen setzen", "Set bookmark"), !ro),
-            ImportanceMenu(s, !ro),
-            Item("chapter", s.ChapterTitle != null ? Loc.L("Kapitel entfernen", "Remove chapter") : null, !ro),
-            Item("hide", s.Hidden ? Loc.L("Einblenden", "Show") : Loc.L("Ausblenden", "Hide"), !ro),
-            Sub(Loc.L("Verschieben", "Move"), Theme.IMove, Item("moveUp", enabled: !ro), Item("moveDown", enabled: !ro)), ReRecordSubMenu(ro), Sep(),
-            copy, image, InsertSubMenu(Loc.L("Schritt danach einfügen", "Insert step after"), !ro), Sep(),
-            Item("redactStep", enabled: !ro));
-        if (s.Manual) Add(Item("deleteInserted", enabled: !ro));
-        m.IsOpen = true;
+        image.Items.Add(ReplaceSubMenu(s, true));
+        if (s.ImageReplaced) image.Items.Add(Item("restoreImage"));
+        var merge = s.Manual ? null : _view.MergeOf(s.Anchor);
+        var items = new List<object>
+        {
+            Item("editText"), Item("comment"), Sep(),
+            U.Mi(s.Hidden ? Loc.L("Einblenden", "Show") : Loc.L("Ausblenden", "Hide"), GestureOf("hide"), () => Run("hide"), s.Hidden ? Theme.IEye : Theme.IHide),
+            Item("bookmark", s.Bookmarked ? Loc.L("Lesezeichen entfernen", "Remove bookmark") : Loc.L("Lesezeichen setzen", "Set bookmark")),
+            Item("chapter", s.ChapterTitle != null ? Loc.L("Kapitel entfernen", "Remove chapter") : null),
+        };
+        if (!s.Manual) items.Add(ImportanceMenu(s, true));
+        if (merge != null) items.Add(Item("unmerge"));
+        items.Add(Sub(Loc.L("Verschieben", "Move"), Theme.IMove, Item("moveUp"), Item("moveDown")));
+        items.Add(Sep());
+        items.Add(copy); items.Add(image); items.Add(InsertSubMenu(Loc.L("Schritt danach einfügen", "Insert step after"), true));
+        items.Add(Sep());
+        if (!s.Manual && s.Kind != "gap")
+        {
+            items.Add(Sub(Loc.L("Schritt teilen", "Split step"), null, Item("splitStep"), Item("resultStep")));
+            items.Add(ReRecordSubMenu(ro));
+            items.Add(Item("redactStep"));
+        }
+        if (s.Manual) items.Add(Item("deleteInserted"));
+        return items;
+    }
+
+    List<object> ManyStepsMenu(List<ViewStep> multi)
+    {
+        var items = new List<object>
+        {
+            Item("merge"), Item("hide", multi[0].Hidden ? Loc.F("{0} Schritte einblenden", "Show {0} steps", multi.Count) : Loc.F("{0} Schritte ausblenden", "Hide {0} steps", multi.Count)),
+            U.Mi(Loc.F("Hinweis zu {0} Schritten hinzufügen …", "Add note to {0} steps …", multi.Count), null, () => AddNoteToMany(multi), Theme.IComment), Sep(),
+            Item("chapter", Loc.L("Kapitel vor dem ersten beginnen", "Start chapter before the first")), ImportanceMenu(multi[0], true), ImagesSubMenu(multi),
+            Sub(Loc.L("Verschieben", "Move"), Theme.IMove, Item("moveUp"), Item("moveDown")), Item("rerecord"), Sep(),
+        };
+        if (multi.Any(x => x.Manual)) items.Add(Item("deleteInserted"));
+        if (_view.Session.ReadOnly) foreach (var it in items.OfType<MenuItem>()) it.IsEnabled = false;
+        return items;
+    }
+
+    /// <summary>Bilder mehrerer Schritte: zeigen, weglassen, Größe.</summary>
+    MenuItem ImagesSubMenu(List<ViewStep> steps)
+    {
+        var sub = Sub(Loc.L("Bilder in der Anleitung", "Images in the guide"), Theme.ICamera,
+            U.Mi(Loc.L("Bilder zeigen", "Show images"), null, () => BulkEdit(steps, se => se.Remove("showImage"))), U.Mi(Loc.L("Bilder weglassen", "Omit images"), null, () => BulkEdit(steps, se => se["showImage"] = false)), Sep(),
+            U.Mi(Loc.L("Größe wie im Dokument", "Size as in document"), null, () => BulkEdit(steps, se => se.Remove("imageSize"))));
+        foreach (var (id, name) in DocSettings.Sizes) { string k = id; sub.Items.Add(U.Mi(Loc.F("Größe {0}", "Size {0}", name), null, () => BulkEdit(steps, se => se["imageSize"] = k))); }
+        return sub;
     }
 
     /// <summary>Befehlsknopf der Kopfzeile (Name, Symbol und Tooltip aus der Befehlstabelle).</summary>
@@ -336,16 +403,11 @@ sealed partial class ViewerWindow
     }
 
     /// <summary>Knopf mit Menü (Pfeil rechts).</summary>
-    Button MenuCmdButton(string glyph, string text, string tip, int labelLevel, Func<List<object>> items)
+    Button MenuCmdButton(string glyph, string text, string tip, int labelLevel, Func<List<object>> items, string style = "Ghost")
     {
         var content = U.MenuContent(glyph, text);
-        var b = U.Make("Ghost").Named(string.IsNullOrEmpty(text) ? tip : text, tip); b.Content = content; b.ToolTip = tip; b.Margin = new Thickness(2, 0, 2, 0);
-        b.Click += (_, _) =>
-        {
-            var m = U.MenuScope(new ContextMenu { PlacementTarget = b, Placement = PlacementMode.Bottom });
-            foreach (var it in items()) m.Items.Add(it);
-            m.IsOpen = true;
-        };
+        var b = U.Make(style).Named(string.IsNullOrEmpty(text) ? tip : text, tip); b.Content = content; b.ToolTip = tip; b.Margin = new Thickness(2, 0, 2, 0);
+        b.Click += (_, _) => { InlineCommit(); OpenMenu(b, items()); };
         if (labelLevel > 0 && content.Children.Count > 1 && content.Children[1] is TextBlock t) _labels.Add((t, labelLevel));
         return b;
     }
@@ -363,10 +425,21 @@ sealed partial class ViewerWindow
             DevSnapshots.SaveOpenPopups(((string)top.Header).Replace("_", ""));
             top.IsSubmenuOpen = false; Flush();
         }
-        StepMenu(); Flush();
-        DevSnapshots.SaveOpenPopups("Context");
-        foreach (var cm in OpenContextMenus()) cm.IsOpen = false;
-        Flush();
+        // dazu die Menüs der Knöpfe: Schritt, Bild, Kopieren, Prüfen, Exportieren, Filter, weitere Werkzeuge
+        void Shot(string name, FrameworkElement owner, IEnumerable<object> items)
+        {
+            OpenMenu(owner, items); Flush();
+            DevSnapshots.SaveOpenPopups(name);
+            foreach (var cm in OpenContextMenus()) cm.IsOpen = false;
+            Flush();
+        }
+        if (Sel is { } s) Shot("Context", _undoBtn, OneStepMenu(s));
+        Shot("Stage", _viewBorder, StageMenu());
+        Shot("Copy", _undoBtn, CopyMenu());
+        Shot("Review", _undoBtn, ReviewMenu());
+        Shot("Export", _undoBtn, ExportMenu());
+        Shot("Filter", _filterBtn, FilterItems());
+        Shot("Tools", _paletteEl, MoreToolItems());
     }
 
     static IEnumerable<ContextMenu> OpenContextMenus() => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
@@ -380,32 +453,15 @@ sealed partial class ViewerWindow
         return null;
     }
 
-    void OpenSessionDialog()
-    {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.L("Aufnahme (manifest.json;*.steprec)|manifest.json;*.steprec", "Recording (manifest.json;*.steprec)|manifest.json;*.steprec"), InitialDirectory = AppPaths.DefaultSessionsFolder() };
-        if (dlg.ShowDialog(this) != true) return;
-        var p = dlg.FileName.EndsWith("manifest.json", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dlg.FileName)! : dlg.FileName;
-        UiApp.Instance.OpenViewer(p);
-    }
-
     /// <summary>„Exportieren …“: Exportdialog mit dem zuletzt gewählten Format (wie Strg+E).</summary>
     void ShowExport() => Run("export");
 
-    /// <summary>Hinweis zum gewählten Schritt (K oder Einfg): Art und Text im Dialog.</summary>
+    /// <summary>Hinweis zum gewählten Schritt (K oder Einfg): leerer Kasten in den Details; bei mehreren Schritten ein Dialog für alle.</summary>
     void AddNote()
     {
         var s = Sel; if (s == null) return;
         if (_list.SelectedItems.Count > 1) { AddNoteToMany(SelSteps); return; }
-        var d = new InputDialog(Loc.L("Hinweis hinzufügen", "Add note"), "", null, kinds: true) { Owner = this };
-        if (d.ShowDialog() != true || d.Value.Trim().Length == 0) return;
-        Change(e =>
-        {
-            var arr = e["comments"] as System.Text.Json.Nodes.JsonArray ?? new System.Text.Json.Nodes.JsonArray();
-            var nc = new System.Text.Json.Nodes.JsonObject { ["id"] = NextId(e, "comments", "uc"), ["anchor"] = s.Anchor, ["kind"] = d.Kind, ["text"] = d.Value.Trim(), ["createdUtc"] = Json.UtcNow(), ["by"] = "user", ["origin"] = "viewer" };
-            SetNoteKind(nc, d.Kind);
-            arr.Add(nc);
-            e["comments"] = arr;
-        });
+        AddNoteBox(s.Anchor, "note");
     }
 
     void AddNoteToMany(List<ViewStep> steps)
@@ -413,11 +469,11 @@ sealed partial class ViewerWindow
         if (steps.Count == 0) return;
         var d = new InputDialog(Loc.F("Hinweis zu {0} Schritten hinzufügen", "Add note to {0} steps", steps.Count), "", null, kinds: true) { Owner = this };
         if (d.ShowDialog() != true || d.Value.Trim().Length == 0) return;
-        Change(e =>
+        Change(e => SessionEdits.Append(e, "comments", "uc", steps.Select(s =>
         {
-            var arr = e["comments"] as System.Text.Json.Nodes.JsonArray ?? new System.Text.Json.Nodes.JsonArray();
-            foreach (var s in steps) arr.Add(new System.Text.Json.Nodes.JsonObject { ["id"] = NextId(e, "comments", "uc"), ["anchor"] = s.Anchor, ["kind"] = d.Kind, ["text"] = d.Value.Trim(), ["createdUtc"] = Json.UtcNow(), ["by"] = "user", ["origin"] = "viewer" });
-            e["comments"] = arr;
-        });
+            var nc = new System.Text.Json.Nodes.JsonObject { ["id"] = "", ["anchor"] = s.Anchor, ["text"] = d.Value.Trim(), ["createdUtc"] = Json.UtcNow(), ["by"] = "user", ["origin"] = "viewer" };
+            SetNoteKind(nc, d.Kind);
+            return nc;
+        })));
     }
 }

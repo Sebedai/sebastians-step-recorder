@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 using StepRecorder.Settings;
 
@@ -22,6 +24,21 @@ public static class EditHistory
     static readonly string[] MetaKeys = { "format", "schemaVersion", "sessionId", "revision", "savedAtUtc", "savedBy" };
 
     static string Dir(string folder) => Path.Combine(folder, "history");
+
+    /// <summary>
+    /// Kennzeichen des Inhalts: gleich, solange sich an der Anleitung nichts ändert – auch nach „Rückgängig“. Revision, Zeitstempel,
+    /// Vermerke zum Aufräumen und leere Listen zählen nicht. Damit erkennt der Editor, ob eine erstellte Datei noch aktuell ist.
+    /// </summary>
+    public static string Fingerprint(JsonObject edits)
+    {
+        using var h = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var kv in edits.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            if (MetaKeys.Contains(kv.Key) || kv.Key == "cleanup" || kv.Value is null or JsonArray { Count: 0 } or JsonObject { Count: 0 }) continue;
+            h.AppendData(Encoding.UTF8.GetBytes(kv.Key + "=" + kv.Value.ToJsonString() + "\n"));
+        }
+        return Convert.ToHexString(h.GetHashAndReset())[..16];
+    }
 
     /// <summary>Sichert <paramref name="onDisk"/> (den Stand vor dem Speichern), wenn fällig. true = gesichert.</summary>
     public static bool MaybeSnapshot(string folder, JsonObject? onDisk, string reason, bool force, DateTime? nowUtc = null)

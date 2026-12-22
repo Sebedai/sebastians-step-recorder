@@ -72,6 +72,7 @@ public static class OutText
             ["1 step"] = ("1 Schritt", "1 étape", "1 paso", "1 passaggio", "1 stap"),
             ["step"] = ("Schritt", "étape", "paso", "passaggio", "stap"),
             ["Step "] = ("Schritt ", "Étape ", "Paso ", "Passaggio ", "Stap "),
+            ["1 chapter"] = ("1 Kapitel", "1 chapitre", "1 capítulo", "1 capitolo", "1 hoofdstuk"),
             ["chapters"] = ("Kapitel", "chapitres", "capítulos", "capitoli", "hoofdstukken"),
             ["Created with "] = ("Erstellt mit ", "Créé avec ", "Creado con ", "Creato con ", "Gemaakt met "),
             ["Created with"] = ("Erstellt mit", "Créé avec", "Creado con", "Creato con", "Gemaakt met"),
@@ -119,6 +120,7 @@ public static class OutText
             ["Attachments"] = ("Anhänge", "Pièces jointes", "Adjuntos", "Allegati", "Bijlagen"),
             // Texte außerhalb von Doc.L (Leseschicht, Einleitung, Dateinamen)
             ["Guide"] = ("Anleitung", "Guide", "Guía", "Guida", "Handleiding"),
+            ["Reference: "] = ("Bezug: ", "Référence : ", "Referencia: ", "Riferimento: ", "Referentie: "),
             ["Goal: "] = ("Ziel: ", "Objectif : ", "Objetivo: ", "Obiettivo: ", "Doel: "),
             ["Expected result: "] = ("Erwartetes Ergebnis: ", "Résultat attendu : ", "Resultado esperado: ", "Risultato previsto: ", "Verwacht resultaat: "),
             ["Note"] = ("Hinweis", "Remarque", "Nota", "Nota", "Opmerking"),

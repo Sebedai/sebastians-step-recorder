@@ -44,7 +44,6 @@ sealed partial class ViewerWindow
         DockPanel.SetDock(keep, Dock.Bottom); body.Children.Add(keep);
         body.Children.Add(new ScrollViewer { Content = items, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Height = Math.Max(200, w.Height - 230) });
         U.Dialog(w, Loc.L("Bearbeitungsstände", "Edit history"), body, U.Btn(Loc.L("Schließen", "Close"), () => w.Close()));
-        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(); };
         w.ShowDialog();
     }
 
@@ -64,7 +63,7 @@ sealed partial class ViewerWindow
             foreach (var k in e.Select(x => x.Key).ToList()) e.Remove(k);
             foreach (var kv in restored) e[kv.Key] = kv.Value?.DeepClone();
         });
-        _titleBlock.Text = _view.Title;
+        UpdateTitle();
         _thumbs.Clear(); InvalidateAllThumbs();
         _status.Text = Loc.F("Bearbeitungsstand wiederhergestellt – rückgängig mit {0}.", "Edit snapshot restored – undo with {0}.", Cmd("undo").Gesture);
     }

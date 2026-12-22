@@ -66,7 +66,8 @@ public static class Translations
         foreach (var s in view.GuideSteps("all"))
         {
             if (s.Kind == "move") continue;
-            string where = Loc.F("Schritt {0}", "Step {0}", s.Number);
+            // was nicht in der Anleitung steht, hat keine Nummer – dort hilft die Zeit beim Wiederfinden
+            string where = view.StepName(s) + (view.GuideNumber(s) == null ? " (" + Export.Fmt.Time(s.TFrom, Loc.Lang) + ")" : "");
             if (StepEdit(e, s.Anchor)?.Obj("chapter") != null)
             {
                 rows.Add(Row($"chapter:{s.Anchor}:title", "chapter", where + " · " + Loc.L("Kapitel", "Chapter"), s.Anchor));

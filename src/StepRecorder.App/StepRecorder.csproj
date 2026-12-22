@@ -12,10 +12,10 @@
     <StartupObject>StepRecorder.App.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets/app.ico</ApplicationIcon>
-    <Version>0.15.1</Version>
+    <Version>0.16.0</Version>
     <Product>Sebastians Step Recorder</Product>
     <AssemblyTitle>Sebastians Step Recorder</AssemblyTitle>
-    <Copyright>© 2026 Sebedai · MIT-Lizenz</Copyright>
+    <Copyright>© 2026 Sebedai · MIT + NO CLAUDE License (MITNC-1.0)</Copyright>
     <!-- Standard win-x64; ARM64: dotnet publish -r win-arm64 (02 §11) – die Angabe auf der Kommandozeile hat Vorrang -->
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
@@ -29,7 +29,7 @@
     <AssemblyName>StepRecorder</AssemblyName>
     <Product>Step Recorder</Product>
     <AssemblyTitle>Step Recorder</AssemblyTitle>
-    <Copyright>MIT License</Copyright>
+    <Copyright>MIT + NO CLAUDE License (MITNC-1.0)</Copyright>
     <ApplicationManifest>app.anonymous.manifest</ApplicationManifest>
   </PropertyGroup>
 

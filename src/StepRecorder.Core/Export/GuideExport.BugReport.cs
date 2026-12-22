@@ -26,6 +26,7 @@ public static partial class GuideExport
         sb.Append("## ").Append(d.L("Zusammenfassung", "Summary")).Append("\n\n");
         string summary = goal?.Str("description") is { Length: > 0 } gd ? view.Clean(gd) : DocSettings.GuideText(view.Edits.Obj("guide"), "intro", d.Lang) is { Length: > 0 } intro ? view.Clean(intro) : "";
         sb.Append(summary.Length > 0 ? m(summary) : Todo()).Append("\n\n");
+        if (goal?.Str("reference") is { Length: > 0 } reference) sb.Append(d.L("Bezug: ", "Reference: ")).Append(m(view.Clean(reference))).Append("\n\n");
 
         // Umgebung (ohne Pfade, Kommandozeilen, Prozess-IDs)
         sb.Append("## ").Append(d.L("Umgebung", "Environment")).Append("\n\n");
@@ -63,11 +64,14 @@ public static partial class GuideExport
         // Schritte zum Nachstellen (Beobachtungen „Fehler“/„Erwartet“ kommen in eigene Abschnitte)
         sb.Append("## ").Append(d.L("Schritte zum Nachstellen", "Steps to reproduce")).Append("\n\n");
         int n = 0, img = 0;
+        var numbers = new Dictionary<long, int>();   // Nummern dieses Berichts, für Verweise weiter unten
         var attachments = new List<string>();
         foreach (var it in d.Blocks.OfType<Item>())
         {
             if (it.Step.Kind == "marker" && it.Step.Json.Obj("input")?.Str("markerKind") is "error" or "expected") continue;
             sb.Append(++n).Append(". **").Append(m(it.Title)).Append("**");
+            numbers[it.Step.Anchor] = n;
+            foreach (var part in it.Step.Members ?? new()) numbers[part.Anchor] = n;
             if (it.Text.Length > 0 && it.Text != it.Title) sb.Append(" – ").Append(m(it.Text.Replace("\n", " ")));
             sb.Append('\n');
             foreach (var (kind, nt) in it.Notes) sb.Append("   > **").Append(NoteStyle(kind, d.Lang).label).Append("** ").Append(m(nt.Replace("\n", " "))).Append('\n');
@@ -83,8 +87,9 @@ public static partial class GuideExport
         if (n == 0) sb.Append(Todo()).Append('\n');
         sb.Append('\n');
 
+        string When(ViewStep s) => $"{d.L("bei", "at")} {Fmt.Time(s.TFrom, d.Lang).Split(',')[0]}";
         string Markers(string kind) => string.Join("\n", view.All.Where(s => s.Kind == "marker" && !s.Redacted && s.Json.Obj("input")?.Str("markerKind") == kind)
-            .Select(s => "- " + m(s.Json.Obj("input")?.Str("label") is { Length: > 0 } l ? l : s.AuthorTitle ?? s.Title) + $" ({d.L("bei", "at")} {Fmt.Time(s.TFrom, d.Lang).Split(',')[0]})"));
+            .Select(s => "- " + m(s.Json.Obj("input")?.Str("label") is { Length: > 0 } l ? l : s.AuthorTitle ?? s.Title) + $" ({When(s)})"));
         sb.Append("## ").Append(d.L("Erwartetes Ergebnis", "Expected result")).Append("\n\n");
         string expected = string.Join("\n", new[] { goal?.Str("expected") is { Length: > 0 } ge ? m(view.Clean(ge)) : null, Markers("expected") is { Length: > 0 } me ? me : null }.Where(x => x != null));
         sb.Append(expected.Length > 0 ? expected : Todo()).Append("\n\n");
@@ -92,7 +97,7 @@ public static partial class GuideExport
         string actual = Markers("error");
         // beobachtetes Programmende, Hänger und Fehlermeldungen von Windows (12, Paket 10)
         var observed = view.All.Where(s => !s.Redacted && s.Kind == "system" && s.Json.Obj("input")?.Str("event") is "appExit" or "appHang" or "appEventLog" && s.Json.Obj("input")?.Str("class") != "normal")
-            .Select(s => "- " + m(s.Protocol.Length > 0 ? s.Protocol : s.Title) + $" ({d.L("Schritt", "step")} {s.Number}, {d.L("beobachtet", "observed")})");
+            .Select(s => "- " + m(s.Protocol.Length > 0 ? s.Protocol : s.Title) + $" ({(numbers.TryGetValue(s.Anchor, out int k) ? $"{d.L("Schritt", "step")} {k}" : When(s))}, {d.L("beobachtet", "observed")})");
         actual = string.Join("\n", new[] { actual }.Concat(observed).Where(x => x.Length > 0));
         sb.Append(actual.Length > 0 ? actual : Todo()).Append("\n\n");
 

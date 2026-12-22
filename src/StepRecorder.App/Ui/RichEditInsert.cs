@@ -19,6 +19,8 @@ sealed partial class RichEdit
     public static Func<IReadOnlyList<(string target, string label)>>? RefSource { get; set; }
     /// <summary>Variablen des aktiven Editors: (Name, Wert).</summary>
     public static Func<IReadOnlyList<(string name, string value)>>? VarSource { get; set; }
+    /// <summary>Öffnet die Auswahl der Textbausteine für das gerade bearbeitete Feld.</summary>
+    public static Action? Snippets { get; set; }
     /// <summary>Öffnet die Variablen des Dokuments zum Bearbeiten.</summary>
     public static Action? EditVars { get; set; }
 
@@ -49,7 +51,8 @@ sealed partial class RichEdit
         if (EditVars != null) { if (vars.Items.Count > 0) vars.Items.Add(new Separator()); vars.Items.Add(U.Mi(Loc.L("Variablen bearbeiten …", "Edit variables …"), null, EditVars)); }
         m.Items.Add(vars);
         m.Items.Add(U.Mi(Loc.L("Tabelle …", "Table …"), null, () => { _box.Focus(); _box.CaretPosition = caret; InsertTable(); }));
-        m.IsOpen = true;
+        if (Snippets != null) m.Items.Add(U.Mi(Loc.L("Textbaustein …", "Text snippet …"), Loc.Keys("Ctrl+Shift+B"), () => { _box.Focus(); _box.CaretPosition = caret; Snippets(); }));
+        U.Open(m);
     }
 
     /// <summary>Querverweis als eigener Lauf (Ziel im <c>Tag</c>); die Beschriftung setzt erst die Anleitung mit der Nummer.</summary>
@@ -115,7 +118,7 @@ sealed class TableDialog : DialogWindow
         var scroll = new ScrollViewer { Content = _grid, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
         var p = new StackPanel { Children = { tools, scroll, _header, U.Text(Loc.L("Zellen sind einfacher Text; Formatierung danach direkt im Feld. Höchstens 12 Spalten.", "Cells are plain text; format them afterwards right in the field. At most 12 columns."), Theme.FsHint, fg: Theme.Muted, margin: new Thickness(0, 8, 0, 0)) } };
         Rebuild();
-        U.Dialog(this, Loc.L("Tabelle einfügen", "Insert table"), p, U.Primary(Loc.L("Einfügen", "Insert"), () => { Read(); DialogResult = true; }), U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
+        U.Dialog(this, Loc.L("Tabelle einfügen", "Insert table"), p, U.Primary(Loc.L("Einfügen", "Insert"), () => { Read(); DialogResult = true; }).OnEnter(), U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
     }
 
     void Read() { for (int r = 0; r < _boxes.Count; r++) for (int c = 0; c < _boxes[r].Count; c++) _cells[r][c] = _boxes[r][c].Text; }

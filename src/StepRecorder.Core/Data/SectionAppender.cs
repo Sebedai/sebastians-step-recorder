@@ -35,7 +35,7 @@ public static partial class SectionAppender
     public static string? Precheck(string folder)
     {
         if (File.Exists(folder) && folder.EndsWith(".steprec", StringComparison.OrdinalIgnoreCase))
-            return Loc.L("Die Aufnahme ist gepackt (.steprec) – bitte zuerst entpacken.", "The recording is packed (.steprec) – please extract it first.");
+            return Loc.L("Die Aufnahme liegt als .steprec-Datei vor – bitte zuerst in die Bibliothek übernehmen.", "The recording is a .steprec file – please add it to the library first.");
         if (!Directory.Exists(folder) || !File.Exists(Path.Combine(folder, "manifest.json")))
             return Loc.L("Die Aufnahme wurde nicht gefunden.", "The recording was not found.");
         var man = Json.ReadObject(Path.Combine(folder, "manifest.json"));

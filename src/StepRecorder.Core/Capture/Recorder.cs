@@ -31,6 +31,8 @@ public sealed partial class Recorder : IDisposable
     public event Action<ReminderKind, int>? Reminder;
     ReminderClock? _reminder;
     public bool PrivacyMode { get; private set; }
+    /// <summary>Hinweis zum gerade aktiven Fenster (siehe <see cref="WindowRegistry.NoticeFor"/>) oder null.</summary>
+    public string? ForegroundNotice => State == RecorderState.Recording && _fgWin is { } w ? WindowRegistry.NoticeFor(w, Options.PrivacyLevel == "strict") : null;
     public int ActionCount { get; private set; }
     public bool SelfTestPassed { get; set; } = true;
     /// <summary>Bedienelement des Recorders außerhalb eigener Fenster (z. B. Symbol im Infobereich): Klicks dort nicht aufzeichnen.</summary>
@@ -433,9 +435,9 @@ public sealed partial class Recorder : IDisposable
             var frameIds = _frames.Immediate("manual", seq, inputMonitor: CurrentMonitor());
             if (frameIds.Count > 0) m["frame"] = frameIds[0];
             Emit(m);
+            ActionCount++;   // auch Marker, Schnappschüsse und Kommentare werden Schritte
             // Wortlaut des Vordergrundfensters bei Fehler, Erwartet und Schnappschuss (03 §7.5)
             if (kind is "error" or "expected" or "snapshot") RequestSnapshot(GetForegroundWindow(), "manual", t);
-            ActionLine?.Invoke(kind == "snapshot" ? Loc.L("Schnappschuss", "Snapshot") : Loc.L("Marker gesetzt", "Marker set"));
         }
     }
 
@@ -452,6 +454,7 @@ public sealed partial class Recorder : IDisposable
             var c = new JsonObject { ["t"] = tTrigger, ["tObs"] = Now(), ["type"] = "comment", ["id"] = id, ["text"] = text.Length > 4000 ? text[..4000] : text };
             if (frozenFrameId != null) c["frame"] = frozenFrameId;
             Emit(c);
+            ActionCount++;
         }
     }
 
@@ -469,6 +472,7 @@ public sealed partial class Recorder : IDisposable
         {
             long t = Now();
             Emit(new JsonObject { ["t"] = t, ["type"] = "marker", ["id"] = "mk" + ++_markerN, ["kind"] = "discardPrevious" });
+            if (ActionCount > 0) ActionCount--;
             ActionLine?.Invoke(Loc.L("Letzter Schritt verworfen", "Last step discarded"));
         }
     }
@@ -515,6 +519,7 @@ public sealed partial class Recorder : IDisposable
         try { _host.Command(InputRing.TargetQuit, 500); } catch { }
         _stopInput = true;
         _inputThread?.Join(2000);
+        T("input ended");
         lock (_gate)
         {
             DrainRing();
@@ -523,11 +528,14 @@ public sealed partial class Recorder : IDisposable
             FlushMasked(); FlushMove();
         }
         StopObservers();
+        T("observers ended");
         try { _procs?.Final(); } catch { }
         try { _logs?.Dispose(); } catch { }
+        T("processes and logs ended");
         long t = Now();
         if (State != RecorderState.Paused) _frames.Immediate("sessionStop", null);
         _frames.StopAndDrain();
+        T("frames written");
         Thread.Sleep(50);
         t = Math.Max(t, Now());
         foreach (var cause in _gaps.Keys.ToList())
@@ -558,9 +566,11 @@ public sealed partial class Recorder : IDisposable
         });
         // „Letzte Eingabe schwärzen“ endgültig anwenden
         if (_pendingRedactions.Count > 0) ReadLayer.Redactor.ApplyLastInputRedactions(_w.Folder, _pendingRedactions);
+        T("journal closed");
         _uia.Dispose();
         _host.Dispose();
         try { _procs?.Dispose(); } catch { }
+        T("stopped");
         SetState(RecorderState.Stopped);
         return _w.Folder;
     }

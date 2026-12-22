@@ -8,7 +8,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>StepRecorder</RootNamespace>
-    <Version>0.15.1</Version>
+    <Version>0.16.0</Version>
     <!-- WFO2000: Listen mit Texten der Oberflächensprache (Loc) werden absichtlich je Aufruf neu gebaut. -->
     <NoWarn>$(NoWarn);CA1416;WFO2000</NoWarn>
   </PropertyGroup>
@@ -22,5 +22,23 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources/*.md" />
   </ItemGroup>
+
+  <!-- Lizenztexte in der EXE (Hilfe › Lizenztexte): Sie wird als einzelne Datei weitergegeben, ohne Installation und Begleitdateien -->
+  <ItemGroup Condition="'$(Anonymous)' != 'true'">
+    <EmbeddedResource Include="../../LICENSE" LogicalName="LICENSE" />
+    <EmbeddedResource Include="../../THIRD-PARTY-NOTICES.md" LogicalName="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <!-- Die anonyme Ausgabe nennt auch in den Lizenztexten keinen Urheber -->
+  <Target Name="AnonymousNotices" BeforeTargets="AssignTargetPaths" Condition="'$(Anonymous)' == 'true'">
+    <WriteLinesToFile File="$(IntermediateOutputPath)LICENSE" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../LICENSE').Replace('Sebedai', '$(Company)'))" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)THIRD-PARTY-NOTICES.md" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../THIRD-PARTY-NOTICES.md').Replace('SebastiansStepRecorder', 'StepRecorder'))" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)LICENSE" LogicalName="LICENSE" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)THIRD-PARTY-NOTICES.md" LogicalName="THIRD-PARTY-NOTICES.md" />
+    </ItemGroup>
+  </Target>
 
 </Project>

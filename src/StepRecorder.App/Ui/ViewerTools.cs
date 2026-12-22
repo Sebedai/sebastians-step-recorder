@@ -15,8 +15,8 @@ using StepRecorder.Settings;
 namespace StepRecorder.App.Ui;
 
 /// <summary>
-/// Editor-Werkzeuge: Mehrfachauswahl, eingefügte Schritte, Bild neu aufnehmen/ersetzen, Suchen und Ersetzen,
-/// personenbezogene Daten in Bildern finden (Texterkennung), Sprache der Texte, Rechtschreibprüfung.
+/// Editor-Werkzeuge: Mehrfachauswahl, Suchen und Ersetzen, personenbezogene Daten in Bildern finden (Texterkennung),
+/// Sprache der Texte, Rechtschreibprüfung. Eigene Schritte und Bilder: ViewerInsert.cs.
 /// </summary>
 sealed partial class ViewerWindow
 {
@@ -40,52 +40,37 @@ sealed partial class ViewerWindow
     void ShowBulk()
     {
         var steps = SelSteps;
-        _details.Children.Clear();
-        _editTitle = null; _editBody = null; _editAnchor = null;
         bool ro = _view.Session.ReadOnly;
-        _details.Children.Add(U.Heading(Loc.N(steps.Count, "1 Schritt ausgewählt", "{0} Schritte ausgewählt", "1 step selected", "{0} steps selected"), Theme.FsTitle, new Thickness(0, 4, 0, 4)));
-        _details.Children.Add(U.Hint(Loc.L("Strg+Klick wählt einzelne Schritte dazu, Umschalt+Klick einen Bereich. Alles hier gilt für alle ausgewählten Schritte.", "Ctrl+click adds single steps, Shift+click a range. Everything here applies to all selected steps.")));
-        Button B(string? glyph, string text, Action a, string? tip = null) { var b = U.Btn(glyph, text, a, tip); b.IsEnabled = !ro; return b; }
-        WrapPanel Row(Panel target) { var w = new WrapPanel { Margin = new Thickness(-3, -3, 0, 12) }; target.Children.Add(w); return w; }
-
-        // gleiche Reihenfolge wie bei einem Schritt: Hinweise, Einordnung, Bild in der Anleitung
-        var notes = Section(Loc.L("Hinweise", "Notes"));
-        Row(notes).Children.Add(B(Theme.IComment, Loc.F("Hinweis zu {0} Schritten hinzufügen …", "Add note to {0} steps …", steps.Count), () => AddNoteToMany(steps)));
-
-        var place = Section(Loc.L("Einordnung", "Placement"));
-        place.Children.Add(U.Text(Loc.L("Wichtigkeit", "Importance"), Theme.FsBody, false, Theme.Fg, new Thickness(0, 0, 0, 6)));
-        var r2 = Row(place);
-        foreach (var (imp, name) in new[] { ("primary", Loc.L("Hauptschritt", "Main step")), ("secondary", Loc.L("Nebenschritt", "Secondary step")), ("trace", Loc.L("Spur", "Trace")) })
-            r2.Children.Add(B(null, name, () => BulkEdit(steps.Where(s => !s.Manual), se => se["importance"] = imp)));
-        place.Children.Add(U.Text(Loc.L("Kapitel, Zusammenfassen und Sichtbarkeit", "Chapter, merging and visibility"), Theme.FsBody, false, Theme.Fg, new Thickness(0, 0, 0, 6)));
-        var r1 = Row(place);
-        r1.Children.Add(B(Theme.IDoc, Loc.L("Kapitel vor dem ersten beginnen", "Start chapter before the first"), () => ToggleChapter(steps[0].Anchor, true), Loc.L("Vor dem ersten ausgewählten Schritt beginnt ein neues Kapitel", "A new chapter starts before the first selected step")));
-        r1.Children.Add(B(Theme.ICompare, Cmd("merge").Label, MergeSelected, TipOf("merge")));
-        r1.Children.Add(B(Theme.IEye, Loc.L("Ausblenden", "Hide"), () => BulkEdit(steps, se => se["hidden"] = true)));
-        r1.Children.Add(B(Theme.IEye, Loc.L("Einblenden", "Show"), () => BulkEdit(steps, se => se.Remove("hidden"))));
-
-        var img = Section(Loc.L("Bild in der Anleitung", "Image in the guide"));
-        var r3 = Row(img);
-        r3.Children.Add(B(Theme.ICamera, Loc.L("Bilder zeigen", "Show images"), () => BulkEdit(steps, se => se.Remove("showImage"))));
-        r3.Children.Add(B(Theme.ICamera, Loc.L("Bilder weglassen", "Omit images"), () => BulkEdit(steps, se => se["showImage"] = false)));
-        var size = new ComboBox { MinWidth = 220, IsEnabled = !ro, Margin = new Thickness(0, 0, 0, 12), HorizontalAlignment = HorizontalAlignment.Left };
-        size.Items.Add(Loc.L("Bildgröße für alle …", "Image size for all …"));
-        size.Items.Add(Loc.L("wie im Dokument", "as in document"));
-        foreach (var (_, name) in DocSettings.Sizes) size.Items.Add(name);
-        size.SelectedIndex = 0;
-        size.SelectionChanged += (_, _) =>
+        _details.Children.Add(U.Heading(Loc.N(steps.Count, "1 Schritt ausgewählt", "{0} Schritte ausgewählt", "1 step selected", "{0} steps selected"), Theme.FsTitle, new Thickness(0, 0, 0, 4)));
+        _details.Children.Add(U.Hint(Loc.L("Alles hier gilt für alle ausgewählten Schritte. Ziehen verschiebt sie gemeinsam.", "Everything here applies to all selected steps. Drag to move them together."), new Thickness(0, 0, 0, 12)));
+        void Act(string glyph, string text, Action<Button> a, string? tip = null, bool menu = false)
         {
-            int i = size.SelectedIndex; if (i <= 0) return;
-            BulkEdit(steps, se => { if (i == 1) se.Remove("imageSize"); else se["imageSize"] = DocSettings.Sizes[i - 2].id; });
-        };
-        img.Children.Add(size);
-
-        var manual = steps.Where(s => s.Manual).ToList();
-        if (manual.Count > 0)
-        {
-            var ins = Section(Loc.L("Eingefügte Schritte", "Inserted steps"));
-            Row(ins).Children.Add(B(Theme.IDelete, Loc.N(manual.Count, "1 eingefügten löschen", "{0} eingefügte löschen", "Delete 1 inserted", "Delete {0} inserted"), () => DeleteManual(manual)));
+            var b = U.Make("RowButton").Named(text, tip);
+            var row = new DockPanel();
+            if (menu) { var arrow = U.Icon(Theme.IRight, 11, Theme.Muted); arrow.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(arrow, Dock.Right); row.Children.Add(arrow); }
+            var icon = U.Icon(glyph, 16, Theme.Fg2); icon.Margin = new Thickness(0, 0, 12, 0); icon.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
+            var t = U.Text(text, Theme.FsBody); t.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(t);
+            b.Content = row; b.ToolTip = tip; b.IsEnabled = !ro; b.HorizontalAlignment = HorizontalAlignment.Stretch;
+            b.Click += (_, _) => a(b);
+            _details.Children.Add(b);
         }
+        void Menu(string glyph, string text, MenuItem sub) => Act(glyph, text, b => { var items = sub.Items.Cast<object>().ToList(); sub.Items.Clear(); OpenMenu(b, items); }, null, menu: true);
+        void Line() => _details.Children.Add(new Border { Height = 1, Background = Theme.Line, Margin = new Thickness(8, 6, 8, 6) });
+
+        Act(Theme.ICompare, Loc.L("Zu einem Schritt zusammenfassen", "Merge into one step"), _ => Run("merge"), TipOf("merge"));
+        if (steps.Any(x => !x.Hidden)) Act(Theme.IHide, Loc.L("Ausblenden", "Hide"), _ => BulkEdit(steps, se => se["hidden"] = true), Loc.L("Die Schritte fehlen dann in der Anleitung", "The steps are then left out of the guide"));
+        if (steps.Any(x => x.Hidden)) Act(Theme.IEye, Loc.L("Einblenden", "Show"), _ => BulkEdit(steps, se => se.Remove("hidden")));
+        Act(Theme.IDoc, Loc.L("Kapitel davor beginnen", "Start chapter before them"), _ => ToggleChapter(steps[0].Anchor, true), Loc.L("Vor dem ersten ausgewählten Schritt beginnt ein neues Kapitel", "A new chapter starts before the first selected step"));
+        Act(Theme.IComment, Loc.L("Hinweis hinzufügen …", "Add note …"), _ => AddNoteToMany(steps));
+        Line();
+        Menu(Theme.ICamera, Loc.L("Bilder in der Anleitung", "Images in the guide"), ImagesSubMenu(steps));
+        var importance = Sub(Loc.L("Wichtigkeit", "Importance"), Theme.IInfo);
+        foreach (var imp in ImportanceOrder) { string to = imp; importance.Items.Add(U.Mi(ImportanceLabel(imp), null, () => BulkEdit(steps.Where(x => !x.Manual), se => se["importance"] = to))); }
+        Menu(Theme.IInfo, Loc.L("Wichtigkeit", "Importance"), importance);
+        if (steps.Any(x => !x.Manual)) Act(Theme.IRecord, Cmd("rerecord").Label, _ => Run("rerecord"), TipOf("rerecord"));
+        var manual = steps.Where(x => x.Manual).ToList();
+        if (manual.Count > 0) { Line(); Act(Theme.IDelete, Loc.N(manual.Count, "Eingefügten Schritt löschen", "{0} eingefügte Schritte löschen", "Delete inserted step", "Delete {0} inserted steps"), _ => DeleteManual(manual)); }
     }
 
     void BulkEdit(IEnumerable<ViewStep> steps, Action<JsonObject> edit)
@@ -96,145 +81,7 @@ sealed partial class ViewerWindow
         Change(e => { foreach (var s in list) edit(StepEdit(e, s.Anchor)); });
         // Auswahl wiederherstellen
         foreach (var it in _list.Items.OfType<ListBoxItem>()) if (it.Tag is ViewStep vs && keep.Contains(vs.Id)) it.IsSelected = true;
-        _status.Text = Loc.N(list.Count, "{0} Schritte geändert – rückgängig mit Strg+Z", "{0} Schritte geändert – rückgängig mit Strg+Z", "1 step changed – undo with Ctrl+Z", "{0} steps changed – undo with Ctrl+Z");
-    }
-
-    // =====================================================================================
-    // Eingefügte Schritte
-    // =====================================================================================
-
-    /// <summary>Menü „Einfügen“: Textschritt oder Bildschritt aus Datei, Zwischenablage oder Bildschirmfoto.</summary>
-    void InsertMenu(FrameworkElement anchor)
-    {
-        var m = Menu(new (string, Action)[]
-        {
-            (Loc.L("Textschritt einfügen", "Insert text step"), () => InsertManual(null)),
-            ("-", () => { }),
-            (Loc.L("Bildschritt: Bild aus Datei …", "Image step: image from file …"), () => { if (PickImageFile() is { } b) using (b) InsertManual(b); }),
-            (Loc.L("Bildschritt: Bild aus der Zwischenablage", "Image step: image from clipboard"), () => { if (ClipboardImage() is { } b) using (b) InsertManual(b); else Msg.Show(Loc.L("In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.")); }),
-            (Loc.L("Bildschritt: Bildschirmfoto in 3 Sekunden …", "Image step: screenshot in 3 seconds …"), () => CaptureAfterCountdown(b => InsertManual(b))),
-        });
-        m.PlacementTarget = anchor; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Top; m.IsOpen = true;
-    }
-
-    void InsertManual(System.Drawing.Bitmap? image)
-    {
-        if (_view.Session.ReadOnly) { Msg.Show(Loc.L("Diese Sitzung ist schreibgeschützt.", "This recording is read-only.")); return; }
-        var cur = Sel;
-        long after = cur == null ? 0 : cur.Manual ? cur.After : cur.Anchor;
-        string? img = image != null ? _view.AddAsset(image, "schritt") : null;
-        long anchor = 0;
-        Change(e =>
-        {
-            var arr = e["inserted"] as JsonArray ?? new JsonArray();
-            anchor = -(1000 + arr.OfType<JsonObject>().Select(x => -x.Long("anchor") - 1000).DefaultIfEmpty(0).Max() + 1);
-            arr.Add(new JsonObject { ["anchor"] = anchor, ["after"] = after, ["title"] = image != null ? Loc.For(_view.Language, "Bild", "Image") : Loc.For(_view.Language, "Neuer Schritt", "New step"), ["body"] = "", ["image"] = img, ["createdUtc"] = Json.UtcNow() });
-            e["inserted"] = arr;
-            // in einer vorhandenen Reihenfolge direkt hinter den ausgewählten Schritt setzen
-            if (e["order"] is JsonArray order && order.Count > 0 && cur != null)
-            {
-                int i = order.Select((o, ix) => (o, ix)).FirstOrDefault(x => x.o is JsonValue v && v.TryGetValue<long>(out var l) && l == cur.Anchor).ix;
-                order.Insert(Math.Min(order.Count, i + 1), anchor);
-            }
-        });
-        if (_list.Items.OfType<ListBoxItem>().FirstOrDefault(i => i.Tag is ViewStep vs && vs.Anchor == anchor) is { } item)
-        {
-            _list.SelectedItems.Clear(); item.IsSelected = true; _list.ScrollIntoView(item);
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, FocusInlineTitle);
-        }
-        _status.Text = Loc.L("Schritt eingefügt – Überschrift und Text rechts eingeben.", "Step inserted – enter the heading and text on the right.");
-    }
-
-    void DeleteManual(List<ViewStep> steps)
-    {
-        var anchors = steps.Where(s => s.Manual).Select(s => s.Anchor).ToHashSet();
-        if (anchors.Count == 0) return;
-        Change(e =>
-        {
-            if (e["inserted"] is JsonArray ins) foreach (var x in ins.OfType<JsonObject>().Where(x => anchors.Contains(x.Long("anchor"))).ToList()) ins.Remove(x);
-            if (e["steps"] is JsonArray st) foreach (var x in st.OfType<JsonObject>().Where(x => anchors.Contains(x.Long("anchor"))).ToList()) st.Remove(x);
-            if (e["comments"] is JsonArray cm) foreach (var x in cm.OfType<JsonObject>().Where(x => anchors.Contains(x.Long("anchor"))).ToList()) cm.Remove(x);
-            if (e["order"] is JsonArray or) foreach (var x in or.Where(x => x is JsonValue v && v.TryGetValue<long>(out var l) && anchors.Contains(l)).ToList()) or.Remove(x);
-        });
-        _status.Text = Loc.L("Eingefügte Schritte gelöscht – rückgängig mit Strg+Z", "Inserted steps deleted – undo with Ctrl+Z");
-    }
-
-    // =====================================================================================
-    // Bild ersetzen / neu aufnehmen
-    // =====================================================================================
-
-    void ReplaceImageMenu(ViewStep s, FrameworkElement? anchor = null)
-    {
-        var items = new List<(string, Action)>
-        {
-            (Loc.L("Bild neu aufnehmen (Bildschirmfoto in 3 Sekunden) …", "Retake image (screenshot in 3 seconds) …"), () => CaptureAfterCountdown(b => ReplaceImage(s, b))),
-            (Loc.L("Bild aus Datei …", "Image from file …"), () => { if (PickImageFile() is { } b) using (b) ReplaceImage(s, b); }),
-            (Loc.L("Bild aus der Zwischenablage", "Image from clipboard"), () => { if (ClipboardImage() is { } b) using (b) ReplaceImage(s, b); else Msg.Show(Loc.L("In der Zwischenablage ist kein Bild.", "There is no image on the clipboard.")); }),
-        };
-        if (s.ImageReplaced) { items.Add(("-", () => { })); items.Add((Loc.L("Originalbild wiederherstellen", "Restore original image"), () => Change(e => StepEdit(e, s.Anchor).Remove("frameChoice"), refill: false))); }
-        var m = Menu(items);
-        if (anchor != null) { m.PlacementTarget = anchor; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; }
-        m.IsOpen = true;
-    }
-
-    void ReplaceImage(ViewStep s, System.Drawing.Bitmap bmp)
-    {
-        if (_view.Session.ReadOnly) { Msg.Show(Loc.L("Diese Sitzung ist schreibgeschützt.", "This recording is read-only.")); return; }
-        string id = _view.AddAsset(bmp, "ersatz");
-        if (s.Manual) Change(e => { if (e["inserted"] is JsonArray ins) foreach (var x in ins.OfType<JsonObject>().Where(x => x.Long("anchor") == s.Anchor)) x["image"] = id; }, refill: false);
-        else Change(e => StepEdit(e, s.Anchor)["frameChoice"] = new JsonObject { ["pre"] = id, ["post"] = id, ["by"] = "user" }, refill: false);
-        InvalidateThumb(s);
-        _status.Text = Loc.L("Bild ersetzt – „Originalbild wiederherstellen“ im Menü des Schritts macht das rückgängig.", "Image replaced – “Restore original image” in the step menu undoes this.");
-    }
-
-    System.Drawing.Bitmap? PickImageFile()
-    {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.L("Bilder|*.png;*.jpg;*.jpeg;*.bmp;*.gif|Alle Dateien|*.*", "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif|All files|*.*") };
-        if (dlg.ShowDialog(this) != true) return null;
-        try { using var tmp = new System.Drawing.Bitmap(dlg.FileName); return new System.Drawing.Bitmap(tmp); }
-        catch (Exception ex) { Msg.Show(Loc.L("Das Bild lässt sich nicht öffnen:\n", "The image cannot be opened:\n") + ex.Message); return null; }
-    }
-
-    static System.Drawing.Bitmap? ClipboardImage()
-    {
-        try
-        {
-            if (!Clipboard.ContainsImage()) return null;
-            var src = Clipboard.GetImage();
-            if (src == null) return null;
-            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(src));
-            using var ms = new MemoryStream(); enc.Save(ms); ms.Position = 0;
-            using var tmp = new System.Drawing.Bitmap(ms);
-            return new System.Drawing.Bitmap(tmp);
-        }
-        catch { return null; }
-    }
-
-    /// <summary>Editor ausblenden, 3 Sekunden Countdown, dann Bildschirmfoto des Monitors unter dem Mauszeiger.</summary>
-    void CaptureAfterCountdown(Action<System.Drawing.Bitmap> done)
-    {
-        var start = UiApp.Instance.Windows.OfType<StartWindow>().FirstOrDefault(w => w.IsVisible);
-        Hide(); start?.Hide();
-        var cd = new CountdownWindow(3, Loc.L("Bildschirmfoto in", "Screenshot in"));
-        cd.Finished += () =>
-        {
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, async () =>
-            {
-                await Task.Delay(250); // Countdown sicher verschwunden
-                System.Drawing.Bitmap? shot = null;
-                try
-                {
-                    Win32.GetCursorPos(out var p);
-                    var mons = ScreenGrabber.GetMonitors();
-                    var m = mons.FirstOrDefault(x => x.Bounds.Contains(p.X, p.Y)) ?? mons[0];
-                    shot = ScreenGrabber.Capture(m.Bounds);
-                }
-                catch (Exception ex) { UiApp.ShowError(ex); }
-                Show(); Activate();
-                if (shot != null) using (shot) done(shot);
-            });
-        };
-        cd.Show();
+        _status.Text = Loc.N(list.Count, "1 Schritt geändert – rückgängig mit Strg+Z", "{0} Schritte geändert – rückgängig mit Strg+Z", "1 step changed – undo with Ctrl+Z", "{0} steps changed – undo with Ctrl+Z");
     }
 
     // =====================================================================================
@@ -243,7 +90,7 @@ sealed partial class ViewerWindow
 
     void ShowSearchReplace()
     {
-        InlineCommit(now: true);
+        InlineCommit();
         var w = new SearchReplaceWindow(this) { Owner = this };
         w.ShowDialog();
     }
@@ -251,46 +98,14 @@ sealed partial class ViewerWindow
     /// <summary>Ersetzt in Überschriften, Texten, Hinweiskästen, Kapiteln und Dokumenttexten der aktuellen Sprache; liefert die Zahl der Treffer.</summary>
     internal int ReplaceAll(Regex rx, string replacement, bool steps, bool notes, bool chapters, bool doc, bool dryRun)
     {
+        var scope = (steps ? TextReplacer.Scope.Steps : 0) | (notes ? TextReplacer.Scope.Notes : 0) | (chapters ? TextReplacer.Scope.Chapters : 0) | (doc ? TextReplacer.Scope.Document : 0);
+        int Count() => TextReplacer.Apply((JsonObject)_view.Edits.DeepClone(), _view, rx, replacement, scope);
+        if (dryRun) return Count();
+        if (Count() == 0) return 0;   // ohne Treffer kein leerer Rückgängig-Schritt
         int hits = 0;
-        string R(string? s) { if (string.IsNullOrEmpty(s)) return s ?? ""; int n = rx.Matches(s).Count; hits += n; return n > 0 && !dryRun ? rx.Replace(s, replacement.Replace("$", "$$")) : s; }
-        void Do(JsonObject e)
-        {
-            var all = _view.Effective(guide: false, importance: "all", includeManual: true);
-            if (steps)
-                foreach (var s in all)
-                {
-                    string t0 = s.AuthorTitle ?? s.Title, b0 = s.AuthorBody ?? s.Guide;
-                    string t1 = R(t0), b1 = R(b0);
-                    if (dryRun || (t1 == t0 && b1 == b0)) continue;
-                    var se = StepEdit(e, s.Anchor);
-                    var text = se["text"] as JsonObject ?? new JsonObject();
-                    text[_view.Language] = new JsonObject { ["title"] = t1, ["body"] = b1, ["by"] = "user", ["atUtc"] = Json.UtcNow() };
-                    se["text"] = text;
-                }
-            // eigene Texte zusammengefasster Schritte
-            if (steps && e["merges"] is JsonArray mgs)
-                foreach (var t in mgs.OfType<JsonObject>().Select(m => m.Obj("text")?.Obj(_view.Language)).OfType<JsonObject>())
-                    foreach (var k in new[] { "title", "body" }) { var v = R(t.Str(k)); if (!dryRun && t[k] != null) t[k] = v; }
-            if (notes && e["comments"] is JsonArray cm)
-                foreach (var c in cm.OfType<JsonObject>()) { var v = R(c.Str("text")); if (!dryRun) c["text"] = v; }
-            if (chapters && e["steps"] is JsonArray st)
-                foreach (var se in st.OfType<JsonObject>())
-                    if (se.Obj("chapter") is { } ch)
-                    {
-                        var target = _view.Language == "de" ? ch : ch.Obj(_view.Language);
-                        if (target == null) continue;
-                        foreach (var k in new[] { "title", "text" }) { var v = R(target.Str(k)); if (!dryRun && target[k] != null) target[k] = v; }
-                    }
-            if (doc && e["guide"] is JsonObject g)
-            {
-                var target = _view.Language == "de" ? g : g.Obj("i18n")?.Obj(_view.Language);
-                if (target != null) foreach (var k in new[] { "title", "intro", "outro" }) { var v = R(target.Str(k)); if (!dryRun && target[k] != null) target[k] = v; }
-                var d = _view.Language == "de" ? g.Obj("doc") : g.Obj("i18n")?.Obj(_view.Language);
-                if (d != null) foreach (var k in new[] { "subtitle", "audience", "prerequisites", "footer" }) { var v = R(d.Str(k)); if (!dryRun && d[k] != null) d[k] = v; }
-            }
-        }
-        if (dryRun) Do((JsonObject)_view.Edits.DeepClone());
-        else { _view.SnapshotBefore = "replaceAll"; Change(Do); UpdateTitle(); }
+        _view.SnapshotBefore = "replaceAll";
+        Change(e => hits = TextReplacer.Apply(e, _view, rx, replacement, scope));
+        UpdateTitle();
         return hits;
     }
 
@@ -308,19 +123,13 @@ sealed partial class ViewerWindow
     {
         var list = hits.ToList();
         if (list.Count == 0) return;
-        Change(e =>
+        Change(e => SessionEdits.Append(e, "redactions", "r", list.Select(h => new JsonObject
         {
-            var arr = e["redactions"] as JsonArray ?? new JsonArray();
-            foreach (var (frame, m, r) in list)
-                arr.Add(new JsonObject
-                {
-                    ["id"] = NextId(e, "redactions", "r"), ["kind"] = "image", ["style"] = style,
-                    ["areas"] = new JsonArray(new JsonObject { ["m"] = m, ["from"] = frame, ["to"] = frame, ["rect"] = new JsonArray(r.X, r.Y, r.Width, r.Height) }),
-                    ["rule"] = new JsonObject { ["kind"] = "ocr", ["origin"] = new JsonObject { ["frame"] = frame } }, ["createdUtc"] = Json.UtcNow(), ["by"] = "user"
-                });
-            e["redactions"] = arr;
-        });
-        _status.Text = Loc.N(list.Count, "{0} Stellen in Bildern geschwärzt – rückgängig mit Strg+Z", "{0} Stellen in Bildern geschwärzt – rückgängig mit Strg+Z", "1 place in images redacted – undo with Ctrl+Z", "{0} places in images redacted – undo with Ctrl+Z");
+            ["id"] = "", ["kind"] = "image", ["style"] = style,
+            ["areas"] = new JsonArray(new JsonObject { ["m"] = h.m, ["from"] = h.frame, ["to"] = h.frame, ["rect"] = new JsonArray(h.rect.X, h.rect.Y, h.rect.Width, h.rect.Height) }),
+            ["rule"] = new JsonObject { ["kind"] = "ocr", ["origin"] = new JsonObject { ["frame"] = h.frame } }, ["createdUtc"] = Json.UtcNow(), ["by"] = "user"
+        })));
+        _status.Text = Loc.N(list.Count, "1 Stelle in Bildern geschwärzt – rückgängig mit Strg+Z", "{0} Stellen in Bildern geschwärzt – rückgängig mit Strg+Z", "1 place in images redacted – undo with Ctrl+Z", "{0} places in images redacted – undo with Ctrl+Z");
     }
 
     // =====================================================================================
@@ -330,7 +139,7 @@ sealed partial class ViewerWindow
     void SetTextLanguage(string lang)
     {
         if (_view.Language == lang) return;
-        InlineCommit(now: true);
+        InlineCommit();
         var keep = Sel?.Id;
         _view.Language = lang; _view.Rebuild();
         _thumbs.Clear();
@@ -398,7 +207,6 @@ sealed class SearchReplaceWindow : DialogWindow
         U.Dialog(this, Loc.L("Suchen und Ersetzen", "Find and replace"), body, go, U.Btn(Loc.L("Schließen", "Close"), Close));
         foreach (var t in new[] { _find, _repl }) t.TextChanged += (_, _) => Count();
         foreach (var c in new[] { _case, _word, _steps, _notes, _chapters, _doc }) { c.Checked += (_, _) => Count(); c.Unchecked += (_, _) => Count(); }
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         Loaded += (_, _) => _find.Focus();
         Count();
     }
@@ -496,7 +304,7 @@ sealed class PiiScanWindow : DialogWindow
                 var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
                 DockPanel.SetDock(cb, Dock.Left); row.Children.Add(cb);
                 var label = new TextBlock { FontSize = Theme.FsHint, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-                label.Inlines.Add(new System.Windows.Documents.Run(Loc.F("Schritt {0}  ", "Step {0}  ", step.Manual ? Loc.L("eingefügt", "inserted") : step.Number.ToString())) { FontFamily = Theme.Mono, Foreground = Theme.Muted });
+                label.Inlines.Add(new System.Windows.Documents.Run(_view.StepName(step) + "  ") { Foreground = Theme.Muted });
                 label.Inlines.Add(new System.Windows.Documents.Run(Patterns.KindName(kind) + ": ") { FontWeight = FontWeights.SemiBold });
                 label.Inlines.Add(new System.Windows.Documents.Run(text));
                 label.MouseLeftButtonUp += (_, _) => cb.IsChecked = cb.IsChecked != true;

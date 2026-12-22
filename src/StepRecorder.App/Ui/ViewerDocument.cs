@@ -13,8 +13,8 @@ using StepRecorder.Settings;
 namespace StepRecorder.App.Ui;
 
 /// <summary>
-/// Editor für Bedienungsanleitungen: Reiter „Dokument“ (Titelseite, Einleitung, Voraussetzungen, Abschluss,
-/// Aufbau, Bilder, Gestaltung) sowie pro Schritt Kapitelbeginn, Bildoptionen und Hinweiskästen.
+/// Editor für Bedienungsanleitungen: das Dokument selbst – oberster Eintrag der Schrittliste (Titelseite, Einleitung, Voraussetzungen,
+/// Abschluss, Aufbau, Bilder, Gestaltung) – sowie pro Schritt Kapitelbeginn, Bildoptionen und Hinweiskästen.
 /// </summary>
 sealed partial class ViewerWindow
 {
@@ -27,9 +27,14 @@ sealed partial class ViewerWindow
     void QuietChange(Action<JsonObject> edit, bool refillLater = false)
     {
         if (_view.Session.ReadOnly) return;
+        string printed = NumbersSignature();
         _undo.Add(Json.Line(_view.Edits)); _redo.Clear();
         edit(_view.Edits);
         if (!_view.SaveEdits()) { _view.ReloadEdits(); Msg.Show(Loc.L("Die Sitzung wurde zwischenzeitlich geändert; bitte erneut versuchen.", "The session was changed in the meantime; please try again.")); }
+        SyncRows();
+        // andere Zählung (Nummerierung je Kapitel, ohne Nummern …): Liste und nummerierte Bilder ziehen sofort nach
+        if (GuideNumbers() != _shownNumbers) RefreshRows();
+        if (NumbersSignature() != printed) InvalidateAllThumbs();
         UpdateUndo();
         _status.Text = Loc.L("Gespeichert", "Saved");
         if (_cover && !PageViewShown) _coverHost.Content = CoverPreview();
@@ -92,10 +97,12 @@ sealed partial class ViewerWindow
     // Titelseite und Einleitung (Einstellungen der Anleitung)
     // =====================================================================================
 
+    /// <summary>Kurze Angabe für zugeklappte Abschnitte: nichtleere Teile mit Punkt getrennt.</summary>
+    static string Join(params string?[] parts) => string.Join("  ·  ", parts.Where(x => !string.IsNullOrWhiteSpace(x)));
+
     void DocDetails()
     {
-        _details.Children.Clear();
-        _editTitle = null; _editBody = null; _editAnchor = null;
+        ResetDetails("doc");
         var guide = _view.Edits.Obj("guide");
         string lang = _view.Language;
         var d = DocSettings.From(guide, lang);
@@ -103,15 +110,10 @@ sealed partial class ViewerWindow
         bool en = lang != "de", ro = _view.Session.ReadOnly;
 
         _details.Children.Add(U.Heading(Loc.L("Titelseite und Einleitung", "Title page and introduction"), Theme.FsTitle, new Thickness(0, 4, 0, 4)));
-        _details.Children.Add(U.Hint(Loc.L("Alles, was aus den Schritten eine fertige Anleitung macht – gilt für HTML, Word, PDF, Markdown und GIF.", "Everything that turns the steps into a finished guide – applies to HTML, Word, PDF, Markdown and GIF."), new Thickness(0, 0, 0, 12)));
+        _details.Children.Add(U.Hint(Loc.L("Gilt für die ganze Anleitung und alle Formate.", "Applies to the whole guide and all formats."), new Thickness(0, 0, 0, 14)));
         if (en) _details.Children.Add(Callout(Theme.IGlobe, Theme.AccentSoft, Theme.AccentText, Loc.L("Englische Fassung", "English version"), Loc.L("Titel, Untertitel, Zielgruppe, Texte, Voraussetzungen und Fußzeile gelten hier nur für Englisch. Leer gelassene Felder übernehmen die deutsche Fassung.", "Title, subtitle, audience, texts, prerequisites and footer apply to English only. Fields left empty use the German version.")));
-        var actions = new WrapPanel { Margin = new Thickness(-3, 0, 0, 0) };
-        actions.Children.Add(U.Btn(Theme.IEye, Loc.L("Vorschau im Browser", "Preview in browser"), PreviewDocument, Loc.L("Anleitung als HTML erzeugen und im Standardbrowser öffnen", "Create the guide as HTML and open it in the default browser")));
-        actions.Children.Add(U.Btn(Theme.IExport, Loc.L("Exportieren …", "Export …"), ShowExport, TipOf("export"), "Primary"));
-        _details.Children.Add(actions);
-
         // Titelseite
-        var title = Section(Loc.L("Titelseite", "Title page"));
+        var title = FoldSection("doc.title", Loc.L("Titelseite", "Title page"), Join(d.Subtitle, d.Author, d.Version.Length > 0 ? "Version " + d.Version : "") is { Length: > 0 } ts ? ts : Loc.L("Titel, Untertitel, Autor, Logo", "Title, subtitle, author, logo"), open: true);
         title.Children.Add(U.Field(Loc.L("Titel", "Title"), CommitBox(GS("title") is { Length: > 0 } tt ? tt : _view.Title, v => { if (v.Length == 0) return; QuietChange(e => SetGuideText(e, "title", v)); UpdateTitle(); }, Loc.L("Titel der Anleitung", "Guide title"))));
         title.Children.Add(U.Field(Loc.L("Untertitel", "Subtitle"), CommitBox(d.Subtitle, v => LocDocChange("subtitle", v), Loc.L("z. B. Kurzanleitung für neue Mitarbeitende", "e.g. Quick guide for new employees"))));
         var two = new Grid();
@@ -137,9 +139,9 @@ sealed partial class ViewerWindow
         title.Children.Add(U.Field("Logo", logoRow));
 
         // Einleitung und Texte
-        var texts = Section(Loc.L("Einleitung und Texte", "Introduction and texts"));
-        texts.Children.Add(U.Field(Loc.L("Einleitung", "Introduction"), RichBox(GS("intro"), GuideFmt(guide, "intro", lang), (v, rich) => QuietChange(e => { SetGuideText(e, "intro", v); SetGuideFmt(e, "intro", rich); }), Loc.L("Wozu dient die Anleitung, was ist das Ergebnis?", "What is the guide for, and what is the result?"), 64),
-            Loc.L("Ziel und erwartetes Ergebnis der Aufnahme werden automatisch ergänzt.", "The goal and expected result of the recording are added automatically.")));
+        var texts = FoldSection("doc.texts", Loc.L("Einleitung und Texte", "Introduction and texts"), Loc.L("Einleitung, Voraussetzungen, Abschluss, Variablen", "Introduction, prerequisites, closing, variables"));
+        texts.Children.Add(U.Field(Loc.L("Einleitung", "Introduction"), RichBox(GS("intro"), GuideFmt(guide, "intro", lang), (v, rich) => QuietChange(e => { SetGuideText(e, "intro", v); SetGuideFmt(e, "intro", rich); }), Loc.L("Wozu dient die Anleitung, was ist das Ergebnis?", "What is the guide for, and what is the result?"), 64)));
+        GoalFields(texts);
         texts.Children.Add(U.Field(Loc.L("Voraussetzungen", "Prerequisites"), CommitBox(d.Prerequisites, v => LocDocChange("prerequisites", v), Loc.L("Eine pro Zeile, z. B. Zugang zum Portal", "One per line, e.g. Access to the portal"), true),
             Loc.L("Erscheint als Aufzählung vor dem ersten Schritt.", "Appears as a list before the first step.")));
         texts.Children.Add(U.Field(Loc.L("Abschluss", "Closing"), RichBox(GS("outro"), GuideFmt(guide, "outro", lang), (v, rich) => QuietChange(e => { SetGuideText(e, "outro", v); SetGuideFmt(e, "outro", rich); }), Loc.L("z. B. Fertig! Bei Fragen: Servicedesk, Tel. …", "e.g. Done! Questions? Service desk, phone …"), 64)));
@@ -148,7 +150,7 @@ sealed partial class ViewerWindow
             Loc.L("Im Text als {{Produkt}} – auch über „＋“ im Textfeld. Eingebaut: {{Titel}}, {{Untertitel}}, {{Version}}, {{Autor}}, {{Datum}}, {{Zielgruppe}}.", "In texts as {{Product}} – also via “＋” in the text field. Built in: {{Title}}, {{Subtitle}}, {{Version}}, {{Author}}, {{Date}}, {{Audience}}.")));
 
         // Aufbau
-        var build = Section(Loc.L("Aufbau", "Structure"));
+        var build = FoldSection("doc.build", Loc.L("Aufbau", "Structure"), Join(d.Cover ? Loc.L("eigene Titelseite", "own title page") : "", d.Toc ? Loc.L("Inhaltsverzeichnis", "table of contents") : "", d.Captions != "none" ? Loc.L("Bildunterschriften", "captions") : "") is { Length: > 0 } bs ? bs : Loc.L("ohne Titelseite und Verzeichnis", "without title page and contents"));
         CheckBox Check(string text, bool value, Action<bool> set, string tip)
         {
             var c = new CheckBox { Content = text, IsChecked = value, Margin = new Thickness(0, 0, 0, 8), ToolTip = tip, IsEnabled = !ro };
@@ -169,19 +171,17 @@ sealed partial class ViewerWindow
         figs.Margin = new Thickness(0, 8, 0, 0);
         build.Children.Add(U.Field(Loc.L("Bildunterschriften", "Captions"), U.Col(capTrack, figs), Loc.L("„Eigene“ nimmt den Text unter „Bild in der Anleitung“, sonst die Überschrift.", "“Custom” uses the text under “Image in the guide”, otherwise the heading."), new Thickness(0, 8, 0, 8)));
         build.Children.Add(Check(Loc.L("Warnhinweise vor dem Schritttext", "Safety messages before the step text"), d.WarnFirst, v => DocChange(x => x.WarnFirst = v), Loc.L("GEFAHR, WARNUNG, VORSICHT und HINWEIS stehen vor der Handlung, auf die sie sich beziehen", "DANGER, WARNING, CAUTION and NOTICE appear before the action they refer to")));
-        build.Children.Add(U.Field(Loc.L("Nummerierung der Schritte", "Step numbering"), numTrack, Loc.L("„1.1“ zählt innerhalb der Kapitel – Kapitel legen Sie am Schritt unter „Einordnung“ an.", "“1.1” counts within chapters – you create chapters on the step under “Placement”."), new Thickness(0, 8, 0, 16)));
+        build.Children.Add(U.Field(Loc.L("Nummerierung der Schritte", "Step numbering"), numTrack, Loc.L("„1.1“ zählt innerhalb der Kapitel – Kapitel legen Sie am Schritt unter „Kapitel und Wichtigkeit“ an.", "“1.1” counts within chapters – you create chapters on the step under “Chapter and importance”."), new Thickness(0, 8, 0, 16)));
 
         // Bilder
-        StatusSection(d);
-        PartsSection(d);
-        var images = Section(Loc.L("Bilder", "Images"));
+        var images = FoldSection("doc.images", Loc.L("Bilder", "Images"), Join(DocSettings.Views.FirstOrDefault(x => x.id == d.View).name, Loc.F("Größe {0}", "size {0}", DocSettings.Sizes.FirstOrDefault(x => x.id == d.ImageSize).name)));
         var viewBox = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = !ro };
         foreach (var (_, name) in DocSettings.Views) viewBox.Items.Add(name);
         viewBox.SelectedIndex = Math.Max(0, Array.FindIndex(DocSettings.Views, x => x.id == d.View));
         viewBox.SelectionChanged += (_, _) => { string v = DocSettings.Views[Math.Max(0, viewBox.SelectedIndex)].id; DocChange(x => x.View = v); };
         var ov = new CheckBox { Content = Loc.L("Im Bereich um die Aktion eine kleine Übersicht des ganzen Bildschirms zeigen", "Show a small overview of the whole screen with the area around the action"), IsChecked = d.Overview, Margin = new Thickness(0, 8, 0, 0), IsEnabled = !ro };
         ov.Checked += (_, _) => DocChange(x => x.Overview = true); ov.Unchecked += (_, _) => DocChange(x => x.Overview = false);
-        images.Children.Add(U.Field(Loc.L("Bildausschnitt", "Image area"), U.Col(viewBox, ov), Loc.L("„Bereich um die Aktion“ zeigt je Schritt nur die Umgebung von Klick oder Eingabe – gut lesbar, auch auf kleinen Seiten. Vorschau im Editor über dem Bild unter „Bildausschnitt“.", "“Area around the action” shows only the surroundings of the click or input for each step – easy to read, even on small pages. Preview it in the editor above the image under “Image area”.")));
+        images.Children.Add(U.Field(Loc.L("Bildausschnitt", "Image area"), U.Col(viewBox, ov), Loc.L("„Bereich um die Aktion“ zeigt je Schritt nur die Umgebung von Klick oder Eingabe – gut lesbar, auch auf kleinen Seiten.", "“Area around the action” shows only the surroundings of the click or input for each step – easy to read, even on small pages.")));
         int sizeIdx = Math.Max(0, Array.FindIndex(DocSettings.Sizes, x => x.id == d.ImageSize));
         var (sizeTrack, sizes) = U.Segmented("dsize", sizeIdx, DocSettings.Sizes.Select(x => ((string?)null, x.name)).ToArray());
         for (int i = 0; i < sizes.Length; i++) { string v = DocSettings.Sizes[i].id; sizes[i].Checked += (_, _) => DocChange(x => x.ImageSize = v); }
@@ -191,7 +191,7 @@ sealed partial class ViewerWindow
         images.Children.Add(U.Field(Loc.L("Anordnung", "Arrangement"), layTrack, Loc.L("„Neben dem Text“ ergibt kompakte Anleitungen: Text links, Bild rechts.", "“Beside the text” makes compact guides: text on the left, image on the right.")));
 
         // Gestaltung
-        var look = Section(Loc.L("Gestaltung", "Design"));
+        var look = FoldSection("doc.look", Loc.L("Gestaltung", "Design"), Loc.L("Akzentfarbe, Anrede, Fußzeile", "Accent color, form of address, footer"));
         var swatches = new WrapPanel();
         foreach (var (hex, name) in DocSettings.Accents)
         {
@@ -213,7 +213,7 @@ sealed partial class ViewerWindow
         look.Children.Add(U.Field(Loc.L("Fußzeile", "Footer"), CommitBox(d.Footer, v => LocDocChange("footer", v), Loc.L("z. B. Firma · intern", "e.g. Company · internal")), Loc.L("Links in der Fußzeile; rechts steht die Seitenzahl (Word, PDF).", "On the left in the footer; the page number is on the right (Word, PDF).")));
 
         // Seite und Word-Vorlage (09 §4.4, §7.3)
-        var page = Section(Loc.L("Seite (Word und PDF)", "Page (Word and PDF)"));
+        var page = FoldSection("doc.page", Loc.L("Seite (Word und PDF)", "Page (Word and PDF)"), Join(DocSettings.Pages.FirstOrDefault(x => x.id == d.Page).name, d.Landscape ? Loc.L("Querformat", "Landscape") : Loc.L("Hochformat", "Portrait"), d.WordTemplateName));
         var (pageTrack, pages) = U.Segmented("dpage", d.Page == "letter" ? 1 : 0, DocSettings.Pages.Select(x => ((string?)null, x.name)).ToArray());
         for (int i = 0; i < pages.Length; i++) { string v = DocSettings.Pages[i].id; pages[i].Checked += (_, _) => DocChange(x => x.Page = v); pages[i].IsEnabled = !ro; }
         var (orTrack, ors) = U.Segmented("dorient", d.Landscape ? 1 : 0, (null, Loc.L("Hochformat", "Portrait")), (null, Loc.L("Querformat", "Landscape")));
@@ -236,9 +236,12 @@ sealed partial class ViewerWindow
             Loc.F("Das Word-Dokument übernimmt Formatvorlagen, Schriften, Seitenränder, Kopf- und Fußzeile der Vorlage. Der Inhalt steht an der Textmarke oder dem Inhaltssteuerelement „{0}“, sonst am Ende; Felder SR.Title, SR.Subtitle, SR.Author, SR.Date und SR.Version werden gefüllt.",
                   "The Word document takes the template's styles, fonts, margins, header and footer. The content goes to the bookmark or content control “{0}”, otherwise to the end; fields SR.Title, SR.Subtitle, SR.Author, SR.Date and SR.Version are filled.", StepRecorder.Export.Formats.SimpleDocx.ContentMarker)));
 
+        PartsSection(d);
+        StatusSection(d);
+
         // Vorlage
         var st = StepRecorder.Settings.AppSettings.Load();
-        var tplBox = Section(Loc.L("Vorlage", "Template"), st.DefaultTemplate.Length > 0 ? Loc.F("Neue Aufnahmen erhalten automatisch die Vorlage „{0}“.", "New recordings automatically get the template “{0}”.", st.DefaultTemplate) : Loc.L("Logo, Farbe, Autor, Fußzeile, Aufbau und Bilder als Firmenlook für weitere Anleitungen übernehmen.", "Use logo, colour, author, footer, structure and images as a corporate look for further guides."));
+        var tplBox = FoldSection("doc.template", Loc.L("Vorlage", "Template"), Loc.L("Firmenlook für weitere Anleitungen", "Corporate look for further guides"), st.DefaultTemplate.Length > 0 ? Loc.F("Neue Aufnahmen erhalten automatisch die Vorlage „{0}“.", "New recordings automatically get the template “{0}”.", st.DefaultTemplate) : Loc.L("Logo, Farbe, Autor, Fußzeile, Aufbau und Bilder als Firmenlook für weitere Anleitungen übernehmen.", "Use logo, colour, author, footer, structure and images as a corporate look for further guides."));
         var tpl = new ComboBox { MinWidth = 180, IsEnabled = !ro && st.DocTemplates.Count > 0 };
         tpl.Items.Add(st.DocTemplates.Count == 0 ? Loc.L("Noch keine Vorlage", "No template yet") : Loc.L("Vorlage anwenden …", "Apply template …"));
         foreach (var name in st.DocTemplates.Keys.OrderBy(x => x)) tpl.Items.Add(name + (name == st.DefaultTemplate ? Loc.L("  (Standard)", "  (default)") : ""));
@@ -256,7 +259,7 @@ sealed partial class ViewerWindow
 
         // Weitere Aufnahmen
         var appended = (guide?.Arr("append") ?? new JsonArray()).OfType<JsonObject>().ToList();
-        var more = Section(Loc.L("Weitere Aufnahmen", "More recordings"), appended.Count == 0 ? Loc.L("Längere Handbücher aus mehreren Aufnahmen: angehängte Aufnahmen erscheinen im Export als eigene Kapitel hinter dieser.", "Longer manuals from several recordings: appended recordings appear in the export as separate chapters after this one.") : Loc.L("Erscheinen im Export als eigene Kapitel hinter dieser Aufnahme:", "Appear in the export as separate chapters after this recording:"));
+        var more = FoldSection("doc.more", Loc.L("Weitere Aufnahmen", "More recordings"), appended.Count == 0 ? Loc.L("keine angehängt", "none appended") : Loc.N(appended.Count, "1 angehängt", "{0} angehängt", "1 appended", "{0} appended"), appended.Count == 0 ? Loc.L("Längere Handbücher aus mehreren Aufnahmen: angehängte Aufnahmen erscheinen im Export als eigene Kapitel hinter dieser.", "Longer manuals from several recordings: appended recordings appear in the export as separate chapters after this one.") : Loc.L("Erscheinen im Export als eigene Kapitel hinter dieser Aufnahme:", "Appear in the export as separate chapters after this recording:"));
         for (int i = 0; i < appended.Count; i++)
         {
             var a = appended[i]; int idx = i;
@@ -327,7 +330,7 @@ sealed partial class ViewerWindow
     void SaveTemplate()
     {
         var st = StepRecorder.Settings.AppSettings.Load();
-        var d = new InputDialog(Loc.L("Name der Vorlage (z. B. Firmenname)", "Template name (e.g. company name)"), st.DefaultTemplate.Length > 0 ? st.DefaultTemplate : Loc.L("Standard", "Default")) { Owner = this };
+        var d = new InputDialog(Loc.L("Name der Vorlage (z. B. Firmenname)", "Template name (e.g. company name)"), st.DefaultTemplate.Length > 0 ? st.DefaultTemplate : Loc.L("Standard", "Default"), line: true) { Owner = this };
         if (d.ShowDialog() != true || d.Value.Trim().Length == 0) return;
         string name = d.Value.Trim();
         var doc = DocSettings.From(_view.Edits.Obj("guide")).ToJson();
@@ -335,7 +338,7 @@ sealed partial class ViewerWindow
         foreach (var k in TemplateKeys) t[k] = doc[k]?.DeepClone();
         t["address"] = _view.Edits.Obj("guide")?.Str("address") ?? AppSettingsAddress();
         st.DocTemplates[name] = t;
-        bool makeDefault = Msg.Show(Loc.F("Vorlage „{0}“ gespeichert.\n\nSollen neue Aufnahmen diese Vorlage automatisch erhalten?", "Template “{0}” saved.\n\nShould new recordings get this template automatically?", name), Loc.L("Vorlage", "Template"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        bool makeDefault = Msg.Show(Loc.F("Vorlage „{0}“ gespeichert.\n\nSollen neue Aufnahmen diese Vorlage automatisch erhalten?", "Template “{0}” saved.\n\nShould new recordings get this template automatically?", name), Loc.L("Vorlage", "Template"), MessageBoxButton.YesNo, MessageBoxImage.Question, yes: Loc.L("Als Standard verwenden", "Use as default"), no: Loc.L("Nur speichern", "Just save")) == MessageBoxResult.Yes;
         if (makeDefault) st.DefaultTemplate = name;
         st.Save();
         if (_cover) DocDetails();
@@ -355,24 +358,6 @@ sealed partial class ViewerWindow
         if (_cover) DocDetails();
     }
 
-    /// <summary>Neue Aufnahme ohne Dokument-Einstellungen: Standardvorlage still übernehmen.</summary>
-    void ApplyDefaultTemplate()
-    {
-        try
-        {
-            if (_view.Session.ReadOnly || _view.Edits.Obj("guide")?.Obj("doc") != null) return;
-            var st = StepRecorder.Settings.AppSettings.Load();
-            if (st.DefaultTemplate.Length == 0 || !st.DocTemplates.TryGetValue(st.DefaultTemplate, out var t)) return;
-            var g = GuideOf(_view.Edits);
-            var cur = new DocSettings().ToJson();
-            foreach (var k in TemplateKeys) if (t[k] != null) cur[k] = t[k]!.DeepClone();
-            g["doc"] = cur;
-            if (t.Str("address") is { } a && g["address"] == null) g["address"] = a;
-            _view.SaveEdits();
-        }
-        catch { }
-    }
-
     void AddAppended(string path)
     {
         string parent = Path.GetDirectoryName(_view.Session.Path.TrimEnd('\\', '/')) ?? "";
@@ -389,10 +374,8 @@ sealed partial class ViewerWindow
 
     void AppendSession()
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.L("Aufnahme", "Recording") + " (manifest.json)|manifest.json", InitialDirectory = Path.GetDirectoryName(_view.Session.Path.TrimEnd('\\')) };
-        if (dlg.ShowDialog(this) != true) return;
-        var p = Path.GetDirectoryName(dlg.FileName)!;
-        if (string.Equals(Path.GetFullPath(p).TrimEnd('\\'), Path.GetFullPath(_view.Session.Path).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) { Msg.Show(Loc.L("Das ist diese Aufnahme selbst.", "This is the recording itself.")); return; }
+        if (RecordingPicker.Ask(this, Loc.L("Aufnahme anhängen", "Append recording"), Loc.L("Anhängen", "Append"),
+                Loc.L("Ihre Schritte erscheinen in der fertigen Anleitung als eigenes Kapitel am Ende.", "Its steps appear as a separate chapter at the end of the finished guide."), except: _path, archives: false) is not { } p) return;
         AddAppended(p);
         _status.Text = Loc.L("Aufnahme angehängt – sie erscheint im Export als eigenes Kapitel.", "Recording appended – it appears in the export as a separate chapter.");
     }
@@ -400,7 +383,7 @@ sealed partial class ViewerWindow
     /// <summary>Weiter aufnehmen; die neue Aufnahme wird nach dem Stopp an diese angehängt und der Editor kehrt hierher zurück.</summary>
     void ContinueRecording()
     {
-        if (_view.Session.ReadOnly) { Msg.Show(Loc.L("Diese Sitzung ist schreibgeschützt.", "This session is read-only.")); return; }
+        if (Locked()) return;
         var st = StepRecorder.Settings.AppSettings.Load();
         var o = UiApp.OptionsFromSettings(StepRecorder.Capture.ScopeMode.Screen);
         UiApp.ApplyProfile(o, st.LastProfile);
@@ -418,11 +401,11 @@ sealed partial class ViewerWindow
     /// <summary>HTML erzeugen und im Standardbrowser öffnen.</summary>
     void PreviewDocument()
     {
-        InlineCommit(now: true);
+        InlineCommit();
         Keyboard.ClearFocus();
         if (_view.UnreviewedCount > 0)
         {
-            if (Msg.Show(Loc.F("Vorschau erst nach der Durchsicht\n\n{0} auffällige Eingaben sind noch nicht durchgesehen. Jetzt durchsehen?", "Preview only after the review\n\n{0} conspicuous inputs have not been reviewed yet. Review them now?", _view.UnreviewedCount), Loc.L("Vorschau", "Preview"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes) ShowReview();
+            if (Msg.Show(Loc.F("Vorschau erst nach der Durchsicht\n\n{0} auffällige Eingaben sind noch nicht durchgesehen. Jetzt durchsehen?", "Preview only after the review\n\n{0} conspicuous inputs have not been reviewed yet. Review them now?", _view.UnreviewedCount), Loc.L("Vorschau", "Preview"), MessageBoxButton.YesNo, MessageBoxImage.Question, yes: Loc.L("Jetzt ansehen", "Review now"), no: Loc.L("Abbrechen", "Cancel")) == MessageBoxResult.Yes) ShowReview();
             return;
         }
         var old = Cursor; Cursor = Cursors.Wait;

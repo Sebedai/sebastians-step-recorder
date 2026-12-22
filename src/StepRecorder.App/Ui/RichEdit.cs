@@ -55,15 +55,17 @@ sealed partial class RichEdit : Border
         BarButton("•", Loc.L("Aufzählung (Strg+Umschalt+L)", "Bulleted list (Ctrl+Shift+L)"), () => EditingCommands.ToggleBullets.Execute(null, _box));
         BarButton("1.", Loc.L("Nummerierung (Strg+Umschalt+N)", "Numbered list (Ctrl+Shift+N)"), () => EditingCommands.ToggleNumbering.Execute(null, _box));
         BarButton("🔗", Loc.L("Link (Strg+K) – nur http, https, mailto", "Link (Ctrl+K) – http, https, mailto only"), AddLink);
-        var insert = BarButton("＋", Loc.L("Einfügen: Querverweis, Variable, Tabelle", "Insert: cross-reference, variable, table"), () => { });
+        var insert = BarButton("＋", Loc.L("Einfügen: Querverweis, Variable, Tabelle, Textbaustein", "Insert: cross-reference, variable, table, text snippet"), () => { });
         insert.Click += (_, _) => ShowInsertMenu(insert);
         BarButton("⌫", Loc.L("Formatierung der Auswahl entfernen", "Remove formatting from the selection"), ClearFormat);
         BarButton("</>", Loc.L("Als Auszeichnung bearbeiten (**fett**, *kursiv*, `Eingabe`, [[Strg+S]], [[ui:OK]], [Text](https://…))", "Edit as markup (**bold**, *italic*, `input`, [[Ctrl+S]], [[ui:OK]], [text](https://…))"), ToggleSource);
-        if (!barAlways) { _bar.Visibility = Visibility.Collapsed; IsKeyboardFocusWithinChanged += (_, _) => _bar.Visibility = IsKeyboardFocusWithin || _sourceMode ? Visibility.Visible : Visibility.Collapsed; }
+        // Nur beim Schreiben sichtbar: dann unter dem Feld – sonst rutscht der Text beim Anklicken weg
+        if (!barAlways) { _bar.Visibility = Visibility.Collapsed; _bar.Margin = new Thickness(-2, 4, 0, 0); IsKeyboardFocusWithinChanged += (_, _) => _bar.Visibility = IsKeyboardFocusWithin || _sourceMode ? Visibility.Visible : Visibility.Collapsed; }
 
         var host = new Grid();
         host.Children.Add(_box); host.Children.Add(_source); host.Children.Add(_placeholder);
-        Child = new DockPanel { Children = { Dock(_bar), host } };
+        DockPanel.SetDock(_bar, barAlways ? System.Windows.Controls.Dock.Top : System.Windows.Controls.Dock.Bottom);
+        Child = new DockPanel { Children = { _bar, host } };
 
         _box.TextChanged += (_, _) => UpdatePlaceholder();
         DataObject.AddPastingHandler(_box, OnPaste);
@@ -75,7 +77,6 @@ sealed partial class RichEdit : Border
         LostKeyboardFocus += (_, e) => { if (AutoCommit && !IsKeyboardFocusWithin) Commit(); };
     }
 
-    static UIElement Dock(UIElement e) { DockPanel.SetDock(e, System.Windows.Controls.Dock.Top); return e; }
     static Brush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
     Button BarButton(string label, string tip, Action click, FontWeight? weight = null, FontStyle? style = null, bool mono = false)
@@ -136,7 +137,7 @@ sealed partial class RichEdit : Border
         var sel = _box.Selection;
         if (sel.IsEmpty)
         {
-            var d = new InputDialog(Loc.L("Taste oder Tastenkombination (z. B. Strg+Umschalt+S)", "Key or key combination (e.g. Ctrl+Shift+S)"), "") { Owner = Window.GetWindow(this) };
+            var d = new InputDialog(Loc.L("Taste oder Tastenkombination (z. B. Strg+Umschalt+S)", "Key or key combination (e.g. Ctrl+Shift+S)"), "", line: true) { Owner = Window.GetWindow(this) };
             if (d.ShowDialog() != true || d.Value.Trim().Length == 0) return;
             var run = new Run(d.Value.Trim().Replace("\r", "").Replace("\n", ""), sel.Start) { Background = _style.KeyBack };
             _box.CaretPosition = run.ElementEnd;
@@ -157,7 +158,7 @@ sealed partial class RichEdit : Border
     void AddLink()
     {
         var sel = _box.Selection;
-        var d = new InputDialog(Loc.L("Adresse des Links (https://… oder mailto:…)", "Link address (https://… or mailto:…)"), "https://") { Owner = Window.GetWindow(this) };
+        var d = new InputDialog(Loc.L("Adresse des Links (https://… oder mailto:…)", "Link address (https://… or mailto:…)"), "https://", line: true) { Owner = Window.GetWindow(this) };
         if (d.ShowDialog() != true) return;
         string url = d.Value.Trim();
         if (!RichDoc.IsAllowedLink(url, out var ok)) { Msg.Show(Loc.L("Erlaubt sind nur vollständige Adressen mit http, https oder mailto.", "Only complete addresses with http, https or mailto are allowed.")); return; }
@@ -222,6 +223,9 @@ sealed partial class RichEdit : Border
     }
 
     RichDoc Current() => _sourceMode ? RichDoc.Parse(_source.Text) : RichFlow.FromFlow(_box.Document, _style);
+
+    /// <summary>Kein Inhalt außer Leerraum.</summary>
+    public bool IsEmpty => string.IsNullOrWhiteSpace(Value().text);
 
     /// <summary>Aktueller Inhalt: (Text, formatiert?) – ohne Formatierung als reiner Text.</summary>
     public (string text, bool rich) Value()

@@ -10,13 +10,28 @@ namespace StepRecorder.ReadLayer;
 /// <summary>Ein Befund der Qualitätsprüfung (09 §12, Regelkatalog Q01–Q20).</summary>
 public sealed record QualityFinding(string Rule, string Severity, long? Anchor, string? StepId, int? GuideNumber, string? Key, string De, string En, string Action, bool Ignored)
 {
+    /// <summary>Nummer wie in der Anleitung („3“, „2.1“); leer bei Textabschnitten, null = steht dort nicht.</summary>
+    public string? Printed { get; init; }
+    /// <summary>Lücke zwischen zwei Schritten: Nummer des Schritts davor.</summary>
+    public string? After { get; init; }
+    /// <summary>Platz in der Anleitung zum Sortieren (Lücken stehen zwischen den Schritten, Dokumentweites am Ende).</summary>
+    public double Place { get; init; } = double.MaxValue;
+
     public string Text(string lang) => lang == "de" ? De : En;
+
+    /// <summary>„Schritt 3“, „nach Schritt 3“ (Lücke dazwischen) oder leer.</summary>
+    public string Where(string lang)
+    {
+        bool de = lang == "de";
+        return Printed is { Length: > 0 } p ? (de ? "Schritt " : "step ") + p : After is { Length: > 0 } a ? (de ? "nach Schritt " : "after step ") + a : "";
+    }
+
     /// <summary>Eine Zeile für die Kommandozeile: „Q08 Warnung Schritt 12: …“.</summary>
     public string Line(string lang)
     {
         bool de = lang == "de";
         string sev = Severity == "warning" ? (de ? "Warnung" : "Warning") : (de ? "Vorschlag" : "Suggestion");
-        string where = GuideNumber is int n ? (de ? $" Schritt {n}" : $" step {n}") : "";
+        string where = Where(lang) is { Length: > 0 } w ? " " + w : "";
         return $"{Rule} {sev}{where}: {Text(lang)}{(Ignored ? (de ? " (ignoriert)" : " (ignored)") : "")}";
     }
 }
@@ -59,13 +74,21 @@ public static class QualityCheck
         var steps = view.GuideSteps(o.Importance).Where(s => s.Kind != "move").ToList();
         var numbers = new Dictionary<long, int>();
         for (int i = 0; i < steps.Count; i++) numbers[steps[i].Anchor] = i + 1;
+        var printed = GuideExport.StepNumbers(view, o.Importance);
+        if (printed.Values.All(x => x.Length == 0)) printed = GuideExport.StepNumbers(view, o.Importance, "flat");
         string viewMode = o.View ?? DocSettings.From(view.Edits.Obj("guide")).View;
 
-        void Add(string rule, string sev, ViewStep? s, string? key, string de, string en, string action)
+        void Add(string rule, string sev, ViewStep? s, string? key, string de, string en, string action, ViewStep? after = null)
         {
             bool ign = ignores.Contains((rule, s?.Anchor, key)) || ignores.Contains((rule, s?.Anchor, null));
             if (ign && !o.IncludeIgnored) return;
-            list.Add(new QualityFinding(rule, sev, s?.Anchor, s?.Id, s != null && numbers.TryGetValue(s.Anchor, out var n) ? n : null, key, de, en, action, ign));
+            int? number = s != null && numbers.TryGetValue(s.Anchor, out var n) ? n : null;
+            list.Add(new QualityFinding(rule, sev, s?.Anchor, s?.Id, number, key, de, en, action, ign)
+            {
+                Printed = s != null ? printed.GetValueOrDefault(s.Anchor) : null,
+                After = number == null && after != null ? printed.GetValueOrDefault(after.Anchor) : null,
+                Place = number ?? (after != null ? numbers[after.Anchor] + 0.5 : double.MaxValue)
+            });
         }
 
         // Q12 über alle Schritte (nicht nur den Umfang): ungeprüfte Eingaben blockieren jede Weitergabe
@@ -73,7 +96,8 @@ public static class QualityCheck
             Add("Q12", "warning", s, "typed", "Eine auffällige Eingabe ist ungeprüft.", "A flagged input has not been reviewed.", "review");
 
         ViewStep? prev = null, prevRec = null;
-        long firstT = steps.Count > 0 ? steps.Min(s => s.TFrom) : 0, lastT = steps.Count > 0 ? steps.Max(s => s.TTo) : 0;
+        // Pausen und Privatmodus stehen nicht in der Anleitung, erklären aber den Abstand zwischen zwei Schritten (Q06)
+        var gaps = view.Effective(guide: true, importance: "all").Where(x => x.Kind == "gap").ToList();
         bool reordered = (view.Edits.Arr("order")?.Count ?? 0) > 0 || view.All.Any(s => s.Hidden) || view.Manual.Count > 0 || (view.Edits.Arr("merges")?.Count ?? 0) > 0 || (view.Edits.Obj("guide")?.Arr("append")?.Count ?? 0) > 0;
         var timeline = view.Steps.Arr("timeline") ?? new JsonArray();
         var personal = o.PersonalValues ?? DefaultPersonalValues();
@@ -98,9 +122,6 @@ public static class QualityCheck
                 else if (s.EvidenceLevel == "unknown" && s.Importance == "primary" && !(s.Json.Obj("input")?.Bool("masked") ?? false))
                     Add("Q03", "hint", s, null, "Dieser Schritt ist nicht belegt.", "This step has no evidence.", "hide");
             }
-            // Q04
-            if (s.Kind == "gap" && s.TFrom > firstT && s.TTo < lastT)
-                Add("Q04", "hint", s, s.Json.Obj("input")?.Str("cause") ?? "gap", "Hier fehlt ein Stück der Aufzeichnung.", "A part of the recording is missing here.", "insertNote");
             // Q05
             if (action && s.TTo - s.TFrom > o.LongStepUs)
                 Add("Q05", "hint", s, null, "Dieser Schritt dauert sehr lange.", "This step takes very long.", "insertNote");
@@ -112,8 +133,9 @@ public static class QualityCheck
             // Q06
             if (prev != null && seams.Count == 0 && prev.Kind is not ("wait" or "comment"))
             {
-                long idle = timeline.OfType<JsonObject>().Where(x => x.Str("kind") == "idle" && x.Long("tTo") <= s.TFrom + 1000 && x.Long("tTo") >= prev.TTo).Select(x => x.Long("tTo") - x.Long("tFrom")).DefaultIfEmpty(0).Max();
-                if (idle == 0 && s.TFrom - prev.TTo > o.LongIdleUs) idle = s.TFrom - prev.TTo;
+                long end = gaps.Where(x => x.TFrom >= prev.TFrom && x.TTo <= s.TFrom + 1000).Select(x => x.TTo).Append(prev.TTo).Max();
+                long idle = timeline.OfType<JsonObject>().Where(x => x.Str("kind") == "idle" && x.Long("tTo") <= s.TFrom + 1000 && x.Long("tTo") >= end).Select(x => x.Long("tTo") - x.Long("tFrom")).DefaultIfEmpty(0).Max();
+                if (idle == 0 && s.TFrom - end > o.LongIdleUs) idle = s.TFrom - end;
                 if (idle > o.LongIdleUs) Add("Q06", "hint", s, null, "Vor diesem Schritt vergeht viel Zeit.", "A lot of time passes before this step.", "insertNote");
             }
             // Bildbezogene Regeln
@@ -202,6 +224,11 @@ public static class QualityCheck
             prev = s;
         }
 
+        // Q04: Lücken, die etwas Aufzuzeichnendes verschluckt haben können – auch solche, die der Leser nicht zu sehen bekommt
+        foreach (var g in view.GapsInFlow(steps))
+            Add("Q04", "hint", g, g.Json.Obj("input")?.Str("cause") ?? "gap", "Hier fehlt ein Stück der Aufzeichnung.", "A part of the recording is missing here.", "insertNote",
+                after: steps.LastOrDefault(x => !x.Manual && x.TFrom <= g.TFrom && x.Anchor != g.Anchor));
+
         // Q39: Lesbarkeit eigener Texte (ab 150 Wörtern)
         if (o.Style && Readability.Compute(readText, lang) is { Words: >= 150 } rd && rd.Score < (lang == "en" ? 50 : 40))
             Add("Q39", "hint", null, "readability", $"Die eigenen Texte sind schwer lesbar (Lesbarkeit {rd.Score:0} – {rd.Level}). Kürzere Sätze und Wörter helfen.", $"The own texts are hard to read (readability {rd.Score:0}). Shorter sentences and words help.", "none");
@@ -225,7 +252,7 @@ public static class QualityCheck
         // Q18 (teilweise): angehängte Aufnahmen sind Nahtstellen
         foreach (var a in (guide?.Arr("append") ?? new JsonArray()).OfType<JsonObject>())
             Add("Q18", "hint", null, "continuation:" + (a.Str("sessionId") ?? a.Str("rel") ?? "?")[..Math.Min(8, (a.Str("sessionId") ?? a.Str("rel") ?? "?").Length)], "Zwischen den Aufnahmen passt der Zustand nicht nahtlos.", "The state may not continue seamlessly between recordings.", "insertNote");
-        return list.OrderBy(f => f.GuideNumber ?? int.MaxValue).ThenBy(f => f.Rule, StringComparer.Ordinal).ToList();
+        return list.OrderBy(f => f.Place).ThenBy(f => f.Rule, StringComparer.Ordinal).ToList();
     }
 
     static List<(string kind, string value)> DefaultPersonalValues()

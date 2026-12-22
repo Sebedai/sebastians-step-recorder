@@ -242,8 +242,7 @@ public sealed class Session : IDisposable
                     if (bytes == null) return null;
                     using var ms = new MemoryStream(bytes);
                     using var img = new Bitmap(ms);
-                    result = new Bitmap(img.Width, img.Height, PixelFormat.Format32bppRgb);
-                    using (var g = Graphics.FromImage(result)) g.DrawImageUnscaled(img, 0, 0);
+                    result = FrameBlobs.CopyPixels(img, PixelFormat.Format32bppRgb);
                     break;
                 }
             case "same":

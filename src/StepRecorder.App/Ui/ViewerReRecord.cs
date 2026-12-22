@@ -19,7 +19,7 @@ sealed partial class ViewerWindow
     /// <summary>Schrittliste: mit „Alle“ zusätzlich die ersetzten Schritte (vor ihrem Ersatz) und nicht verwendete Neuaufnahmen (am Ende).</summary>
     IEnumerable<ViewStep> WithInactive(List<ViewStep> steps)
     {
-        if (_allToggle.IsChecked != true || _view.Inactive.Count == 0) return steps;
+        if (!_withTrace || _view.Inactive.Count == 0) return steps;
         var result = new List<ViewStep>(steps.Count + _view.Inactive.Count);
         var shown = new HashSet<string>();
         foreach (var s in steps)
@@ -32,6 +32,13 @@ sealed partial class ViewerWindow
         return result;
     }
 
+    /// <summary>„Schritt 3“ oder „Schritt 3 bis 5“ mit den Nummern der Anleitung; <paramref name="none"/>, wenn keiner darin steht.</summary>
+    string StepRange(IEnumerable<ViewStep> steps, string none)
+    {
+        var n = steps.Select(s => _view.GuideNumber(s)).Where(x => x is { Length: > 0 }).ToList();
+        return n.Count == 0 ? none : n.Count == 1 ? Loc.F("Schritt {0}", "step {0}", n[0]) : Loc.F("Schritt {0} bis {1}", "steps {0} to {1}", n[0], n[^1]);
+    }
+
     /// <summary>Kennzeichen „ersetzt“, „nicht verwendet“, „neu aufgenommen“ und Nahtstelle in der Schrittliste.</summary>
     void SectionChips(ViewStep s, WrapPanel meta)
     {
@@ -41,7 +48,7 @@ sealed partial class ViewerWindow
             var block = s.ReplacementId != null ? _view.BlockOf(s.ReplacementId) : new List<ViewStep>();
             var c = U.Chip(Loc.L("ersetzt", "replaced"), Theme.Surface2, Theme.Muted, Theme.IRecord);
             c.ToolTip = block.Count == 0 ? Loc.L("Durch eine Neuaufnahme ersetzt", "Replaced by a re-recording")
-                : Loc.F("Ersetzt durch Schritt {0} bis {1} – „Ersetzung aufheben“ stellt ihn wieder her", "Replaced by steps {0} to {1} – “Undo replacement” restores it", block[0].Number, block[^1].Number);
+                : Loc.F("Ersetzt durch {0} – „Ersetzung aufheben“ stellt ihn wieder her", "Replaced by {0} – “Undo replacement” restores it", StepRange(block, Loc.L("eine Neuaufnahme", "a re-recording")));
             meta.Children.Add(c);
             return;
         }
@@ -68,8 +75,8 @@ sealed partial class ViewerWindow
 
     void ReRecordSelected()
     {
-        InlineCommit(now: true);
-        if (_view.Session.ReadOnly) { Msg.Show(Loc.L("Diese Aufnahme ist gepackt (.steprec) – bitte zuerst entpacken.", "This recording is packed (.steprec) – please extract it first.")); return; }
+        InlineCommit();
+        if (Locked()) return;
         if (SectionAppender.Precheck(_path) is { } why) { Msg.Show(Loc.L("Neu aufnehmen ist nicht möglich\n\n", "Re-recording is not possible\n\n") + why, Loc.L("Neu aufnehmen und ersetzen", "Re-record and replace"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var (range, covered, error) = _view.ReplaceRangeFor(SelSteps);
         if (range == null) { Msg.Show(error ?? "", Loc.L("Neu aufnehmen und ersetzen", "Re-record and replace"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
@@ -99,12 +106,11 @@ sealed partial class ViewerWindow
 
     bool ConfirmReRecord(List<ViewStep> covered, RecordingOptions o)
     {
-        var w = new Window { Title = Loc.L("Neu aufnehmen und ersetzen", "Re-record and replace"), Width = 620, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var w = new DialogWindow { Title = Loc.L("Neu aufnehmen und ersetzen", "Re-record and replace"), Width = 620, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         Theme.Prepare(w, Theme.Surface);
         var body = new StackPanel();
         var first = covered.FirstOrDefault();
-        string which = covered.Count <= 1 ? Loc.F("Ersetzt wird: Schritt {0}", "To be replaced: step {0}", first?.Number ?? 0)
-            : Loc.F("Ersetzt werden: Schritt {0} bis {1} ({2} Schritte)", "To be replaced: steps {0} to {1} ({2} steps)", covered[0].Number, covered[^1].Number, covered.Count);
+        string which = Loc.F("Neu aufgenommen wird: {0}", "To be re-recorded: {0}", StepRange(covered, Loc.N(covered.Count, "1 Schritt", "{0} Schritte", "1 step", "{0} steps")));
         body.Children.Add(U.Text(which, Theme.FsBody, true, margin: new Thickness(0, 0, 0, 10)));
         body.Children.Add(U.Text(Loc.L("Bringen Sie die Anwendung in diesen Zustand, bevor Sie starten:", "Bring the application into this state before you start:"), Theme.FsBody, fg: Theme.Fg2, margin: new Thickness(0, 0, 0, 6)));
         if (first != null)
@@ -167,7 +173,7 @@ sealed partial class ViewerWindow
         _status.Text = res.ReplacementId == null
             ? Loc.L("Die Neuaufnahme endete nicht sauber – sie ist als nicht verwendete Neuaufnahme gespeichert („Ersetzung erneut einsetzen“).", "The re-recording did not end cleanly – it is stored as an unused re-recording (“Reapply replacement”).")
             : block.Count == 0 ? Loc.F("Ersetzt – die Neuaufnahme enthält keine Schritte. Rückgängig mit {0}.", "Replaced – the re-recording contains no steps. Undo with {0}.", Cmd("undo").Gesture)
-            : Loc.F("Neu aufgenommen: Schritt {0} bis {1} ersetzen die bisherigen. Rückgängig mit {2} oder „Ersetzung aufheben“.", "Re-recorded: steps {0} to {1} replace the previous ones. Undo with {2} or “Undo replacement”.", block[0].Number, block[^1].Number, Cmd("undo").Gesture);
+            : Loc.F("Neu aufgenommen: {0}. Rückgängig mit {1} oder „Ersetzung aufheben“.", "Re-recorded: {0}. Undo with {1} or “Undo replacement”.", StepRange(block, Loc.N(block.Count, "1 Schritt", "{0} Schritte", "1 step", "{0} steps")), Cmd("undo").Gesture);
     }
 
     void UndoReplacement()

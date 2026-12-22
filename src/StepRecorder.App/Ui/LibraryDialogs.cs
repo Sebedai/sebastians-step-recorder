@@ -17,20 +17,19 @@ static class PackDialog
     public static void Show(Window owner, string folder)
     {
         var info = SessionCatalog.Read(folder);
-        if (info.Recording) { Msg.Show(Loc.L("Die Aufnahme läuft noch.", "The recording is still running."), Loc.L("Packen", "Pack")); return; }
+        if (info.Recording) { Msg.Show(Loc.L("Die Aufnahme läuft noch.", "The recording is still running."), Loc.L("Als Datei weitergeben", "Share as a file")); return; }
         var edits = Json.ReadObject(Path.Combine(folder, "edits.json")) ?? new JsonObject();
         int redactions = edits.Arr("redactions")?.Count ?? 0, generalizations = edits.Arr("substitutions")?.Count ?? 0;
         int internalComments = (edits.Arr("comments") ?? new JsonArray()).OfType<JsonObject>().Count(c => StepRecorder.ReadLayer.SessionView.IsInternalKind(c.Str("kind")) || c.Bool("hidden"));
         int unreviewed = SessionCatalog.Details(folder)?.Unreviewed ?? 0;
         int protections = redactions + generalizations + internalComments + unreviewed;
 
-        var w = new DialogWindow { Title = Loc.L("Packen", "Pack"), Width = 640, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var w = new DialogWindow { Title = Loc.L("Als Datei weitergeben", "Share as a file"), Width = 600, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         Theme.Prepare(w, Theme.Surface);
         RadioButton Card(string glyph, string title, string text, IEnumerable<string> notes, bool enabled)
         {
-            var col = U.Col(U.Row(U.Icon(glyph, 16), U.Text(title, 14, true, margin: new Thickness(10, 0, 0, 0))), U.Text(text, 12.5, fg: Theme.Fg2, margin: new Thickness(0, 6, 0, 0)));
-            foreach (var n in notes) col.Children.Add(U.Row(U.Icon(Theme.IDot, 8, Theme.Muted), U.Text(n, 12, fg: Theme.Muted, margin: new Thickness(8, 0, 0, 0))));
-            foreach (var tb in col.Children.OfType<TextBlock>()) tb.TextWrapping = TextWrapping.Wrap;
+            var col = U.Col(U.Row(U.Icon(glyph, 16), U.Text(title, Theme.FsBody, true, margin: new Thickness(10, 0, 0, 0))), U.Hint(text, new Thickness(26, 4, 0, 0)));
+            foreach (var n in notes) col.Children.Add(U.Hint("• " + n, new Thickness(26, 2, 0, 0)));
             var rb = new RadioButton { GroupName = "pack", Style = Theme.Style("Choice"), Content = col, IsEnabled = enabled, Margin = new Thickness(0, 0, 0, 10), HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(16, 12, 16, 12) };
             return rb;
         }
@@ -40,22 +39,34 @@ static class PackDialog
         if (internalComments > 0) fullNotes.Add(Loc.N(internalComments, "1 interner Kommentar – lesbar", "{0} interne Kommentare – lesbar", "1 internal comment – readable", "{0} internal comments – readable"));
         if (unreviewed > 0) fullNotes.Add(Loc.N(unreviewed, "1 ungeprüfte Eingabe – im Klartext", "{0} ungeprüfte Eingaben – im Klartext", "1 unreviewed input – in plain text", "{0} unreviewed inputs – in plain text"));
         var full = Card(Theme.IDoc, Loc.L("Vollständig – zum Weiterbearbeiten", "Complete – for further editing"),
-            Loc.L("Alle Rohdaten der Aufnahme, auch was im Editor geschwärzt, verallgemeinert oder ausgeblendet ist. Nur an Personen geben, die alles sehen dürfen.", "All raw data of the recording, including what is redacted, generalized or hidden in the editor. Only give it to people who may see everything."),
+            Loc.L("Mit allen Rohdaten, auch Geschwärztem und Ausgeblendetem. Nur für Personen, die alles sehen dürfen.", "With all raw data, including redacted and hidden content. Only for people who may see everything."),
             fullNotes, true);
         var clean = Card(Theme.IShield, Loc.L("Bereinigte Kopie – zum Weitergeben", "Sanitized copy – for sharing"),
             unreviewed > 0 ? Loc.L("Erst nach der Durchsicht möglich: ungeprüfte Eingaben könnten Passwörter enthalten.", "Only possible after the review: unreviewed input could contain passwords.")
-                           : Loc.L("Schwärzungen und Verallgemeinerungen werden fest angewendet, interne Kommentare entfernt, Bilder geschwärzter Zeiträume gelöscht. Bekommt eine neue Kennung.", "Redactions and generalizations are applied permanently, internal comments removed, images of redacted time ranges deleted. Gets a new id."),
+                           : Loc.L("Geschwärztes ist wirklich weg, interne Kommentare sind entfernt.", "Redactions and generalizations are applied permanently, internal comments removed, images of redacted time ranges deleted. Gets a new id."),
             Array.Empty<string>(), unreviewed == 0);
-        (unreviewed == 0 ? clean : full).IsChecked = true;
-        bool ok = false;
-        U.Dialog(w, Loc.F("„{0}“ packen", "Pack \"{0}\"", info.Title), U.Col(clean, full),
-            U.Primary(Loc.L("Speichern unter …", "Save as …"), () => { ok = true; w.Close(); }, Theme.IExport), U.Btn(Loc.L("Abbrechen", "Cancel"), () => w.Close()));
+        // Vorgewählt ist nur die geschützte Kopie; solange sie noch eine Durchsicht braucht, wird bewusst gewählt
+        clean.IsChecked = unreviewed == 0;
+        bool ok = false, review = false;
+        var save = U.Primary(Loc.L("Speichern unter …", "Save as …"), () => { ok = true; w.Close(); }, Theme.IExport).OnEnter();
+        save.IsEnabled = unreviewed == 0; full.Checked += (_, _) => save.IsEnabled = true;
+        var intro = U.Hint(Loc.L("Eine Datei (.steprec), die andere mit diesem Programm öffnen und weiterbearbeiten können.", "A file (.steprec) that others can open and edit with this program."), new Thickness(0, 0, 0, 14));
+        var body = U.Col(intro, clean);
+        if (unreviewed > 0)
+        {
+            var link = U.Btn(Theme.IChecklist, Loc.N(unreviewed, "1 Eingabe jetzt ansehen", "{0} Eingaben jetzt ansehen", "Review 1 input now", "Review {0} inputs now"), () => { review = true; w.Close(); }, null, "Link");
+            link.HorizontalAlignment = HorizontalAlignment.Left; link.Margin = new Thickness(16, -6, 0, 8);
+            body.Children.Add(link);
+        }
+        body.Children.Add(full);
+        U.Dialog(w, Loc.F("„{0}“ weitergeben", "Share “{0}”", info.Title), body, save, U.Btn(Loc.L("Abbrechen", "Cancel"), () => w.Close()));
         w.ShowDialog();
+        if (review) { UiApp.Instance.OpenViewer(folder).ReviewThen(() => Show(owner, folder)); return; }
         if (!ok) return;
         bool sanitized = clean.IsChecked == true;
         if (!sanitized && protections > 0 &&
-            Msg.Show(Loc.L("Die vollständige Datei enthält alles, was Sie geschützt haben, in lesbarer Form:\n\n", "The complete file contains everything you protected in readable form:\n\n") + string.Join("\n", fullNotes.Select(n => "• " + n)) + Loc.L("\n\nTrotzdem vollständig packen?", "\n\nPack completely anyway?"),
-                Loc.L("Vollständig packen", "Pack completely"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            Msg.Show(Loc.L("Die vollständige Datei enthält alles, was Sie geschützt haben, in lesbarer Form:\n\n", "The complete file contains everything you protected in readable form:\n\n") + string.Join("\n", fullNotes.Select(n => "• " + n)) + Loc.L("\n\nTrotzdem vollständig weitergeben?", "\n\nShare everything anyway?"),
+                Loc.L("Vollständig weitergeben", "Share everything"), MessageBoxButton.YesNo, MessageBoxImage.Warning, yes: Loc.L("Vollständig weitergeben", "Share everything"), no: Loc.L("Abbrechen", "Cancel")) != MessageBoxResult.Yes) return;
 
         var lib = AppState.Load().Library;
         var dlg = new Microsoft.Win32.SaveFileDialog
@@ -94,36 +105,36 @@ static class PackDialog
             ExportResultDialog.Show(owner, r, "steprec");
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is SanitizeException or PackageException) { Msg.Show(ex.Message, Loc.L("Packen", "Pack"), MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) when (ex is SanitizeException or PackageException) { Msg.Show(ex.Message, Loc.L("Als Datei weitergeben", "Share as a file"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         catch (Exception ex) { UiApp.ShowError(ex); }
     }
 }
 
-/// <summary>Entpacken einer <c>.steprec</c>-Datei in den Aufnahmeordner (mit Rückfrage bei gleicher Aufnahme) und öffnen.</summary>
+/// <summary>Übernehmen einer <c>.steprec</c>-Datei in den Aufnahmeordner (mit Rückfrage bei gleicher Aufnahme) und öffnen.</summary>
 static class SessionImport
 {
     public static async Task<string?> Unpack(Window owner, string file, Action? done = null)
     {
         var man = SessionPackage.PeekManifest(file);
-        if (man == null) { Msg.Show(Loc.L("Diese Datei ist kein gültiges Aufnahme-Archiv.", "This file is not a valid recording archive."), Loc.L("Entpacken", "Unpack")); return null; }
+        if (man == null) { Msg.Show(Loc.L("Diese Datei ist kein gültiges Aufnahme-Archiv.", "This file is not a valid recording archive."), Loc.L("Importieren", "Import")); return null; }
         string parent = AppPaths.DefaultSessionsFolder();
         string title = man.Str("title") is { Length: > 0 } t ? t : Path.GetFileNameWithoutExtension(file);
         if (SessionPackage.FindExisting(parent, man.Str("sessionId") ?? "") is { } existing)
         {
-            var r = Msg.Show(Loc.F("„{0}“ ist bereits im Aufnahmeordner.\n\nJa: trotzdem als weitere Kopie entpacken\nNein: die vorhandene öffnen", "\"{0}\" is already in the recordings folder.\n\nYes: unpack as another copy anyway\nNo: open the existing one", title),
-                Loc.L("Entpacken", "Unpack"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-            if (r == MessageBoxResult.No) { UiApp.Instance.OpenViewer(existing); return existing; }
-            if (r != MessageBoxResult.Yes) return null;
+            var r = Msg.Show(Loc.F("„{0}“ ist bereits im Aufnahmeordner.\n\nMöchten Sie die vorhandene Aufnahme öffnen oder die Datei als weitere Kopie übernehmen?", "\"{0}\" is already in the recordings folder.\n\nOpen the existing recording or add the file as another copy?", title),
+                Loc.L("Importieren", "Import"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, yes: Loc.L("Vorhandene öffnen", "Open existing"), no: Loc.L("Als Kopie übernehmen", "Add as a copy"));
+            if (r == MessageBoxResult.Yes) { UiApp.Instance.OpenViewer(existing); return existing; }
+            if (r != MessageBoxResult.No) return null;
         }
         try
         {
-            var dir = await ExportProgressWindow.Run(owner, Loc.L("Wird entpackt …", "Unpacking …"), (_, ct) => SessionPackage.Unpack(file, parent, null, ct));
+            var dir = await ExportProgressWindow.Run(owner, Loc.L("Wird übernommen …", "Importing …"), (_, ct) => SessionPackage.Unpack(file, parent, null, ct));
             done?.Invoke();
             UiApp.Instance.OpenViewer(dir);
             return dir;
         }
         catch (OperationCanceledException) { return null; }
-        catch (PackageException ex) { Msg.Show(ex.Message, Loc.L("Entpacken", "Unpack"), MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
+        catch (PackageException ex) { Msg.Show(ex.Message, Loc.L("Importieren", "Import"), MessageBoxButton.OK, MessageBoxImage.Warning); return null; }
         catch (Exception ex) { UiApp.ShowError(ex); return null; }
     }
 }

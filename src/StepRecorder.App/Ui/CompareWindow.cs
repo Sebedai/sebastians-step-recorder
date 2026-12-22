@@ -133,17 +133,20 @@ sealed class CompareWindow : Window
             var brush = st switch { "changed" => Theme.Warn, "onlyA" or "onlyB" => Theme.Danger, _ => Theme.Muted };
             void Cell(string text, int col, Brush fg, bool bold = false) { var t = U.Text(text, 12.5, bold, fg); t.TextTrimming = TextTrimming.CharacterEllipsis; t.ToolTip = text; Grid.SetColumn(t, col); row.Children.Add(t); }
             Cell(sym, 0, brush, true);
-            Cell(p["a"] != null ? $"{p.Int("a")}  {p.Obj("details")?.Str("a")}" : "–", 1, Theme.Fg);
-            Cell(p["b"] != null ? $"{p.Int("b")}  {p.Obj("details")?.Str("b")}" : "–", 2, Theme.Fg);
+            Cell(p["a"] != null ? Num(_va, p.Int("a"), "  ") + p.Obj("details")?.Str("a") : "–", 1, Theme.Fg);
+            Cell(p["b"] != null ? Num(_vb, p.Int("b"), "  ") + p.Obj("details")?.Str("b") : "–", 2, Theme.Fg);
             Cell(DiffText(p), 3, Theme.Fg2);
             var item = new ListBoxItem { Content = row, Tag = p };
-            System.Windows.Automation.AutomationProperties.SetName(item, sym + " " + DiffText(p));
+            System.Windows.Automation.AutomationProperties.SetName(item, (p.Obj("details")?.Str("a") ?? p.Obj("details")?.Str("b")) + ": " + DiffText(p));
             _list.Items.Add(item);
             if (p.Int("a") * 100000 + p.Int("b") == keep) _list.SelectedItem = item;
         }
         if (_list.SelectedIndex < 0 && _list.Items.Count > 0) _list.SelectedIndex = 0;
         if (_list.Items.Count == 0) { _detail.Text = Loc.L("Keine Unterschiede.", "No differences."); _imgA.Source = _imgB.Source = null; }
     }
+
+    /// <summary>Nummer, die der Schritt in seiner Anleitung trägt; was dort nicht steht, hat keine.</summary>
+    static string Num(SessionView v, int recorded, string end) => v.ByNumber(recorded) is { } s && v.GuideNumber(s) is { Length: > 0 } n ? n + end : "";
 
     static string DiffText(JsonObject p)
     {
@@ -162,8 +165,8 @@ sealed class CompareWindow : Window
         _list.ScrollIntoView(_list.SelectedItem);
         var stA = p["a"] != null ? _va.All.FirstOrDefault(s => s.Number == p.Int("a")) : null;
         var stB = p["b"] != null ? _vb.All.FirstOrDefault(s => s.Number == p.Int("b")) : null;
-        _labelA.Text = stA != null ? $"A · {stA.Number}. {stA.AuthorTitle ?? stA.Title}" : "A · –";
-        _labelB.Text = stB != null ? $"B · {stB.Number}. {stB.AuthorTitle ?? stB.Title}" : "B · –";
+        _labelA.Text = stA != null ? "A · " + Num(_va, stA.Number, "  ") + (stA.AuthorTitle ?? stA.Title) : "A · –";
+        _labelB.Text = stB != null ? "B · " + Num(_vb, stB.Number, "  ") + (stB.AuthorTitle ?? stB.Title) : "B · –";
         _detail.Text = Detail(p, stA, stB);
         int job = ++_imageJob;
         var va = _va; var vb = _vb;
@@ -274,7 +277,7 @@ sealed class CompareWindow : Window
                 var r = _images.IsChecked == true ? _result : StepCompare.Compare(_va, _vb, _minor.IsChecked == true, images: true);
                 files = StepCompare.WriteMarkdownWithImages(r, _va, _vb, dlg.FileName, Loc.Lang);
             }
-            if (Msg.Show(Loc.F("Gespeichert: {0} Dateien.\n{1}\n\nIm Explorer zeigen?", "Saved: {0} files.\n{1}\n\nShow in Explorer?", files.Count, dlg.FileName), Title, MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            if (Msg.Show(Loc.F("Gespeichert: {0} Dateien.\n{1}\n\nIm Explorer zeigen?", "Saved: {0} files.\n{1}\n\nShow in Explorer?", files.Count, dlg.FileName), Title, MessageBoxButton.YesNo, yes: Loc.L("Im Ordner zeigen", "Show in folder"), no: Loc.L("Schließen", "Close")) == MessageBoxResult.Yes)
                 System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{dlg.FileName}\"");
         }
         catch (Exception ex) { UiApp.ShowError(ex); }

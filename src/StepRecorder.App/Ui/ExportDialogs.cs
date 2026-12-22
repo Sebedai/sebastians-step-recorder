@@ -13,9 +13,10 @@ namespace StepRecorder.App.Ui;
 /// </summary>
 sealed class ExportDialog : DialogWindow
 {
-    sealed record Fmt(string Id, string Glyph, string Name, string Sub, string Group);
+    internal sealed record Fmt(string Id, string Glyph, string Name, string Sub, string Group);
 
-    static List<Fmt> Formats() => new List<Fmt>
+    /// <summary>Alle Formate – auch für das Menü „Exportieren als“ und die Befehlssuche.</summary>
+    internal static List<Fmt> Formats() => new List<Fmt>
     {
         new("html", Theme.IGlobe, "HTML", Loc.L("eine Datei für den Browser", "single file for the browser"), "guide"),
         new("docx", Theme.IDoc, "Word", Loc.L("zum Weiterbearbeiten", "for further editing"), "guide"),
@@ -24,11 +25,11 @@ sealed class ExportDialog : DialogWindow
         new("pptx", Theme.IDoc, "PowerPoint", Loc.L("Folien zum Schulen", "slides for training"), "guide"),
         new("tour", Theme.IMouse, Loc.L("Klick-Tour", "Click tour"), Loc.L("im Browser durchklicken", "click through in a browser"), "share"),
         new("gif", Theme.IPlay, "GIF", Loc.L("animiert, für Chat und E-Mail", "animated, for chat and email"), "share"),
-        new("mp4", Theme.IPlay, Loc.L("Video", "Video"), Loc.L("MP4 zum Abspielen und Hochladen", "MP4 to play and upload"), "share"),
+        new("mp4", Theme.IPlay, Loc.L("Video", "Video"), Loc.L("MP4, auch für Teams", "MP4, also for Teams"), "share"),
         new("bugreport", Theme.IError, Loc.L("Fehlerbericht", "Bug report"), Loc.L("für Ticket und Issue", "for ticket and issue"), "share"),
         new("ki", Theme.IRobot, Loc.L("KI-Paket", "AI package"), Loc.L("für ChatGPT, Claude & Co.", "for ChatGPT, Claude & co."), "ai"),
         new("ahk", Theme.IScript, "AutoHotkey", Loc.L("Ablauf als Skript", "sequence as a script"), "ai"),
-        new("uitest", Theme.IChecklist, Loc.L("UI-Test", "UI test"), Loc.L("Entwurf für FlaUI, pywinauto, Playwright", "draft for FlaUI, pywinauto, Playwright"), "ai"),
+        new("uitest", Theme.IChecklist, Loc.L("UI-Test", "UI test"), Loc.L("Entwurf für Testwerkzeuge", "draft for test tools"), "ai"),
     }.Where(f => f.Id == "uitest" || Exporter.IsKnownFormat(f.Id)).ToList();
 
     /// <summary>Ziele des Formats „UI-Test“ (Pakete 16 und 17).</summary>
@@ -46,8 +47,8 @@ sealed class ExportDialog : DialogWindow
         _ => Loc.L("Anleitung", "Guide")
     };
 
-    /// <summary>„Weitere Optionen“ aufgeklappt (gilt für die Sitzung des Programms).</summary>
-    static bool _moreOpen;
+    /// <summary>„Weitere Optionen“ und „Was ist drin?“ aufgeklappt (gilt für die Sitzung des Programms).</summary>
+    static bool _moreOpen, _filesOpen;
 
     readonly List<Fmt> _fmts;
     readonly RadioButton[] _formatBtns;
@@ -91,7 +92,7 @@ sealed class ExportDialog : DialogWindow
     /// <summary>Formate mit „Ergebnis“-Bild (Nachher-Bild zusätzlich).</summary>
     bool HasGuideAfter => Format is "html" or "md" or "docx" or "pdf";
 
-    readonly StackPanel _info = new();
+    readonly StackPanel _info = new() { Margin = new Thickness(0, 0, 0, 18) };
     readonly TextBlock _estimate = U.Text("", Theme.FsHint, fg: Theme.Muted, margin: new Thickness(0, 0, 0, 0));
     readonly System.Windows.Threading.DispatcherTimer _estimateDelay = new() { Interval = TimeSpan.FromMilliseconds(150) };
     CancellationTokenSource? _estimateCts;
@@ -177,7 +178,7 @@ sealed class ExportDialog : DialogWindow
         _defaultTarget = defaultTarget;
         // feste Größe: beim Wechsel des Formats springt das Fenster nicht; rechts wird bei Bedarf gescrollt
         var wa = Theme.ActiveWorkArea();
-        Title = Loc.L("Exportieren", "Export"); Width = Math.Min(960, wa.Width - 40); Height = Math.Min(800, wa.Height - 40); MinWidth = Math.Min(760, Width); MinHeight = Math.Min(480, Height);
+        Title = Loc.L("Exportieren", "Export"); Width = Math.Min(920, wa.Width - 40); Height = Math.Min(760, wa.Height - 40); MinWidth = Math.Min(760, Width); MinHeight = Math.Min(480, Height);
         WindowStartupLocation = WindowStartupLocation.CenterOwner; ResizeMode = ResizeMode.CanResize; ShowInTaskbar = false;
         Theme.Prepare(this, Theme.Surface);
         _fmts = Formats();
@@ -194,12 +195,12 @@ sealed class ExportDialog : DialogWindow
             if (f.Group != group)
             {
                 group = f.Group;
-                nav.Children.Add(U.Text(GroupName(group), Theme.FsCaption, true, Theme.Muted, new Thickness(14, nav.Children.Count == 0 ? 2 : 14, 0, 4)));
+                nav.Children.Add(U.Text(GroupName(group), Theme.FsCaption, true, Theme.Muted, new Thickness(14, nav.Children.Count == 0 ? 0 : 10, 0, 3)));
             }
             var icon = U.Icon(f.Glyph, 18); icon.VerticalAlignment = VerticalAlignment.Center; icon.Margin = new Thickness(0, 0, 14, 0);
             var sub = U.Text(f.Sub, Theme.FsCaption, fg: Theme.Muted); sub.TextTrimming = TextTrimming.CharacterEllipsis;
             var text = U.Col(U.Text(f.Name, Theme.FsBody), sub); text.VerticalAlignment = VerticalAlignment.Center;
-            var rb = new RadioButton { GroupName = "fmt", Style = Theme.Style("NavItem"), Content = U.Row(icon, text), IsChecked = i == sel, Height = 50, Margin = new Thickness(0, 0, 0, 2), ToolTip = $"{f.Name} – {f.Sub}" };
+            var rb = new RadioButton { GroupName = "fmt", Style = Theme.Style("NavItem"), Content = U.Row(icon, text), IsChecked = i == sel, Height = 46, Margin = new Thickness(0, 0, 0, 1), ToolTip = $"{f.Name} – {f.Sub}" };
             System.Windows.Automation.AutomationProperties.SetName(rb, f.Name);
             btns.Add(rb); nav.Children.Add(rb);
         }
@@ -233,11 +234,10 @@ sealed class ExportDialog : DialogWindow
         _resetTarget = U.Btn(null, Loc.L("Standardort", "Default location"), () => { _targetCustom = _userEdited = false; FolderChoice = ""; UpdateTarget(); }, Loc.L("Wieder im Ordner „export“ der Aufnahme speichern", "Save in the recording's \"export\" folder again"), "Link");
         _target.TextChanged += (_, _) => { if (!_syncTarget) { _targetCustom = _userEdited = true; _resetTarget.Visibility = Visibility.Visible; } };
         var targetRow = U.LeftRight(_target, browse);   // Feld vor „Durchsuchen …“ (auch für die Tab-Taste)
-        var targetField = U.Field(Loc.L("Speichern unter", "Save as"), U.Col(targetRow, _resetTarget));
+        // steht fest unter den Optionen: Man sieht immer, wohin gespeichert wird
+        var targetField = new Border { Child = U.Field(Loc.L("Speichern unter", "Save as"), U.Col(targetRow, _resetTarget), margin: new Thickness(0)), BorderBrush = Theme.Line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 12, 0, 12), Margin = new Thickness(16, 0, 28, 0) };
         _resetTarget.HorizontalAlignment = HorizontalAlignment.Left; _resetTarget.Margin = new Thickness(-4, 2, 0, 0);
         if (initialTarget != null) { _syncTarget = true; _target.Text = initialTarget; _syncTarget = false; _targetCustom = true; }
-
-        var infoBox = new Border { Background = Theme.Surface, BorderBrush = Theme.CardLine, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Theme.RCard), Padding = new Thickness(16, 12, 16, 14), Margin = new Thickness(0, 0, 0, 16), Child = _info };
 
         var options = new Grid();
         options.ColumnDefinitions.Add(new ColumnDefinition()); options.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) }); options.ColumnDefinitions.Add(new ColumnDefinition());
@@ -274,8 +274,8 @@ sealed class ExportDialog : DialogWindow
         imageOpts.Children.Add(fBefore); imageOpts.Children.Add(fGuideAfter); imageOpts.Children.Add(fMore);
         var readableOpts = U.Col(_readable, _readableHint); readableOpts.Margin = new Thickness(0, 0, 0, 12);
         var marksOpts = U.Field(Loc.L("Mausmarken im Bild", "Mouse marks in the image"), U.Col(_markMouse, _markKeys), Loc.L("Wie im Editor unter Ansicht › Mausmarken; dort lässt sich das auch je Schritt ein- und ausschalten.", "As under View › Mouse marks in the editor, where it can also be switched per step."));
-        // Seltenes: Übersetzung, Mausmarken, Bildgröße und ZIP des KI-Pakets
-        var more = U.Col(fMissing, marksOpts, fProfile, _zip);
+        // Seltenes: zusätzliche Bilder, Übersetzung, Mausmarken, Bildgröße und ZIP des KI-Pakets
+        var more = U.Col(imageOpts, fMissing, marksOpts, fProfile, _zip);
         more.Margin = new Thickness(0, 8, 0, 0);
         Button? moreToggle = null;
         void SetMore(bool open)
@@ -307,12 +307,16 @@ sealed class ExportDialog : DialogWindow
             fImp.Visibility = fView.Visibility = guide ? Visibility.Visible : Visibility.Collapsed;
             fMissing.Visibility = guide && Format is not ("gif" or "mp4") ? Visibility.Visible : Visibility.Collapsed;
             fDetail.Visibility = fProfile.Visibility = _zip.Visibility = ki ? Visibility.Visible : Visibility.Collapsed;
-            // „Weitere Optionen“ nur, wenn es dort für dieses Format etwas gibt
-            moreToggle!.Visibility = new UIElement[] { fMissing, marksOpts, fProfile, _zip }.Any(x => x.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
-            kiExtra.Visibility = ki ? Visibility.Visible : Visibility.Collapsed;
+            // Erklärungen nur zu Abweichungen von der Vorgabe – die Vorgabe versteht sich von selbst
+            void Explain(TextBlock hint, bool show) => hint.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            Explain(_impHint, _imp.SelectedIndex != 0); Explain(_viewHint, _view.SelectedIndex != 0); Explain(_detailHint, _detail.SelectedIndex != 1); Explain(_profileHint, _profile.SelectedIndex != 0);
+            Explain(_presetHint, Preset != "standard"); Explain(_guideAfterHint, GuideAfter != "never"); Explain(_beforeHint, Before != "auto");
             fBefore.Visibility = fMore.Visibility = ki ? Visibility.Visible : Visibility.Collapsed;
             fGuideAfter.Visibility = HasGuideAfter && Preset == "standard" ? Visibility.Visible : Visibility.Collapsed;
             imageOpts.Visibility = ki || fGuideAfter.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+            // „Weitere Optionen“ nur, wenn es dort für dieses Format etwas gibt
+            moreToggle!.Visibility = new UIElement[] { imageOpts, fMissing, marksOpts, fProfile, _zip }.Any(x => x.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+            kiExtra.Visibility = ki ? Visibility.Visible : Visibility.Collapsed;
             readableOpts.Visibility = ki || ahk ? Visibility.Visible : Visibility.Collapsed;
             _readableHint.Text = ki
                 ? (_readable.IsChecked == true
@@ -385,16 +389,16 @@ sealed class ExportDialog : DialogWindow
         foreach (var r in _before.Concat(_guideAfter)) r.Checked += (_, _) => Upd();
         foreach (var chk in new[] { _crop, _afterImg, _readable }) { chk.Checked += (_, _) => Upd(); chk.Unchecked += (_, _) => Upd(); }
         Upd();
-        var ok = U.Primary(Loc.L("Exportieren", "Export"), Accept, Theme.IExport);
-        var right = U.Col(infoBox, _qualityRow, targetField, options, imageOpts, kiExtra, gifOpts, mdOpts, ahkOpts, testOpts, readableOpts, moreToggle, more);
+        var ok = U.Primary(Loc.L("Exportieren", "Export"), Accept, Theme.IExport).OnEnter();
+        var right = U.Col(_info, _qualityRow, options, kiExtra, gifOpts, mdOpts, ahkOpts, testOpts, readableOpts, moreToggle, more);
         right.Margin = new Thickness(16, 0, 28, 20);
         var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         body.ColumnDefinitions.Add(new ColumnDefinition());
         var navScroll = new ScrollViewer { Content = nav, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(16, 0, 0, 0) };
         var rightScroll = new ScrollViewer { Content = right, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Grid.SetColumn(rightScroll, 1);
-        body.Children.Add(navScroll); body.Children.Add(rightScroll);
+        var rightSide = U.Stack(rightScroll, targetField); Grid.SetColumn(rightSide, 1);
+        body.Children.Add(navScroll); body.Children.Add(rightSide);
         var heading = U.Heading(Loc.L("Exportieren", "Export"), Theme.FsTitle, new Thickness(28, 8, 28, 16));
         var foot = U.Footer(ok, U.Btn(Loc.L("Abbrechen", "Cancel"), () => DialogResult = false));
         Content = U.Stack(body, foot, heading);
@@ -502,10 +506,19 @@ sealed class ExportDialog : DialogWindow
             _ => (Loc.L("HTML – eine einzige Datei für den Browser", "HTML – a single file for the browser"), Loc.L("Zum Verschicken per E-Mail, für das Intranet oder zum Ansehen ohne weitere Programme.", "For email, the intranet or viewing without other programs."),
                 new[] { (Loc.L("<Titel>.html", "<title>.html"), guideContent + Loc.L(". Die Bilder stecken in der Datei – es gibt nur diese eine Datei.", ". Images are inside the file – there is only this one file.")) })
         };
-        _info.Children.Add(U.Text(title, Theme.FsBody, true, margin: new Thickness(0, 0, 0, 2)));
-        var useText = U.Text(use, Theme.FsHint, fg: Theme.Fg2, margin: new Thickness(0, 0, 0, 10)); useText.TextWrapping = TextWrapping.Wrap;
-        _info.Children.Add(useText);
-        _info.Children.Add(U.Overline(Loc.L("Enthält", "Contains"), new Thickness(0, 0, 0, 4)));
+        _info.Children.Add(U.Text(title, Theme.FsSub, true, margin: new Thickness(0, 0, 0, 4)));
+        _info.Children.Add(U.Hint(use));
+        // Welche Dateien entstehen und was darin steht: nur auf Wunsch
+        var list = new StackPanel { Visibility = _filesOpen ? Visibility.Visible : Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
+        Button? toggle = null;
+        toggle = U.Btn(_filesOpen ? Theme.IUp : Theme.IDown, Loc.L("Was ist drin?", "What’s inside?"), () =>
+        {
+            _filesOpen = !_filesOpen;
+            list.Visibility = _filesOpen ? Visibility.Visible : Visibility.Collapsed;
+            U.Relabel(toggle!, _filesOpen ? Theme.IUp : Theme.IDown, Loc.L("Was ist drin?", "What’s inside?"));
+        }, null, "Link");
+        toggle.HorizontalAlignment = HorizontalAlignment.Left; toggle.Margin = new Thickness(-8, 2, 0, 0);
+        _info.Children.Add(toggle); _info.Children.Add(list);
         foreach (var (file, what) in files)
         {
             var g = new Grid { Margin = new Thickness(0, 3, 0, 0) };
@@ -516,7 +529,7 @@ sealed class ExportDialog : DialogWindow
             var left = new DockPanel(); DockPanel.SetDock(icon, Dock.Left); left.Children.Add(icon); left.Children.Add(name);
             var desc = U.Text(what, Theme.FsHint, fg: Theme.Fg2); desc.TextWrapping = TextWrapping.Wrap; Grid.SetColumn(desc, 1);
             g.Children.Add(left); g.Children.Add(desc);
-            _info.Children.Add(g);
+            list.Children.Add(g);
         }
     }
 
@@ -565,7 +578,12 @@ sealed class ExportProgressWindow : DialogWindow
     public event Action? CancelRequested;
     bool _done;
 
-    public ExportProgressWindow(string format) : this(Loc.F("{0} wird erstellt …", "Creating {0} …", format.ToUpperInvariant() switch { "KI" => Loc.L("KI-Paket", "AI package"), "AHK" or "AHK-KI" => "AutoHotkey", var f => f }), Loc.L("Exportieren", "Export")) { }
+    /// <summary>Überschrift „PDF wird erstellt …“ zum Format.</summary>
+    public static string HeadingFor(string format) => Loc.F("{0} wird erstellt …", "Creating {0} …", Exporter.Normalize(format) switch
+    {
+        "ki" => Loc.L("KI-Paket", "AI package"), "ahk" or "ahk-ki" => "AutoHotkey", "docx" => "Word", "pptx" => "PowerPoint", "md" => "Markdown",
+        "bugreport" => Loc.L("Fehlerbericht", "Bug report"), "mp4" => "Video", "tour" => Loc.L("Klick-Tour", "Click tour"), var f => f.ToUpperInvariant()
+    });
 
     public ExportProgressWindow(string heading, string title)
     {
@@ -624,29 +642,62 @@ sealed class ExportProgressWindow : DialogWindow
     }
 }
 
-/// <summary>Ergebnis eines Exports: Pfad, Hinweise, „Öffnen“, „Im Ordner zeigen“, „Pfad kopieren“.</summary>
+/// <summary>Ergebnis eines Exports: die Datei als Kachel zum Ziehen, Hinweise, „Öffnen“, „Im Ordner zeigen“ und „Datei kopieren“.</summary>
 static class ExportResultDialog
 {
+    /// <summary>Übersicht nach mehreren Exporten: was entstanden ist, was noch zu tun bleibt und was nicht ging.</summary>
+    /// <param name="todo">Hinweis, Beschriftung des Verweises daneben und seine Wirkung.</param>
+    public static void ShowMany(Window owner, string folder, int total, IReadOnlyList<string> made, IEnumerable<string> failed, IEnumerable<(string text, string label, Action act)>? todo = null)
+    {
+        var w = new DialogWindow { Title = Loc.L("Exportieren", "Export"), Width = 560, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        Theme.Prepare(w, Theme.Surface);
+        var body = new StackPanel();
+        void Line(string glyph, System.Windows.Media.Brush color, string text, Button? act = null)
+        {
+            var icon = U.Icon(glyph, 14, color); icon.VerticalAlignment = act != null ? VerticalAlignment.Center : VerticalAlignment.Top; icon.Margin = new Thickness(0, act != null ? 0 : 3, 10, 0);
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            DockPanel.SetDock(icon, Dock.Left); row.Children.Add(icon);
+            if (act != null) { DockPanel.SetDock(act, Dock.Right); row.Children.Add(act); }
+            var t = U.Text(text); t.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(t);
+            body.Children.Add(row);
+        }
+        foreach (var p in made.Take(12)) Line(Theme.ICheck, Theme.AccentText, Path.GetRelativePath(folder, p.TrimEnd('\\', '/')));
+        if (made.Count > 12) Line(Theme.ICheck, Theme.AccentText, Loc.F("… und {0} weitere", "… and {0} more", made.Count - 12));
+        foreach (var (text, label, act) in todo ?? Array.Empty<(string, string, Action)>()) Line(Theme.IWarn, Theme.Warn, text, U.Btn(null, label, () => { w.Close(); act(); }, null, "Link"));
+        foreach (var f in failed) Line(Theme.IError, Theme.Danger, f);
+        var scroll = new ScrollViewer { Content = body, MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
+        var buttons = new List<Button>();
+        if (made.Count > 0) buttons.Add(U.Primary(Loc.L("Ordner öffnen", "Open folder"), () => { Shell.Reveal(folder); w.Close(); }, Theme.IFolder).OnEnter());
+        buttons.Add(U.Btn(Loc.L("Schließen", "Close"), () => w.Close()));
+        U.Dialog(w, made.Count == total ? Loc.N(total, "1 Datei erstellt", "{0} Dateien erstellt", "1 file created", "{0} files created") : Loc.F("{0} von {1} Dateien erstellt", "{0} of {1} files created", made.Count, total), scroll, buttons.ToArray());
+        w.ShowDialog();
+    }
+
     public static void Show(Window owner, ExportResult r, string format)
     {
-        var w = new DialogWindow { Title = Loc.L("Export erstellt", "Export created"), Width = 600, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var w = new DialogWindow { Title = Loc.L("Export erstellt", "Export created"), Width = 580, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         Theme.Prepare(w, Theme.Surface);
-        bool isFile = File.Exists(r.Path);
         // Skripte nie per Doppelklick-Verhalten öffnen – das würde sie ausführen
-        bool canOpen = isFile ? !r.Path.EndsWith(".ahk", StringComparison.OrdinalIgnoreCase) && !r.Path.EndsWith(".steprec", StringComparison.OrdinalIgnoreCase) : Directory.Exists(r.Path);
-        var path = new TextBox { Text = r.Path, IsReadOnly = true, FontFamily = Theme.Mono, FontSize = 12, TextWrapping = TextWrapping.Wrap, Padding = new Thickness(8, 6, 8, 6) };
-        var body = U.Col(path);
-        foreach (var t in r.Warnings) body.Children.Add(U.Row(U.Icon(Theme.IWarn, 12, Theme.Warn), U.Text(t, 12.5, fg: Theme.Fg2, margin: new Thickness(8, 0, 0, 0))));
-        foreach (var t in r.Notices) body.Children.Add(U.Row(U.Icon(Theme.IInfo, 12, Theme.Muted), U.Text(t, 12.5, fg: Theme.Fg2, margin: new Thickness(8, 0, 0, 0))));
-        foreach (var c in body.Children.OfType<StackPanel>()) { c.Margin = new Thickness(0, 8, 0, 0); foreach (var tb in c.Children.OfType<TextBlock>()) tb.TextWrapping = TextWrapping.Wrap; ((TextBlock)c.Children[^1]).MaxWidth = 520; }
+        bool canOpen = File.Exists(r.Path) ? !r.Path.EndsWith(".ahk", StringComparison.OrdinalIgnoreCase) && !r.Path.EndsWith(".steprec", StringComparison.OrdinalIgnoreCase) : Directory.Exists(r.Path);
+        void Open() { Shell.Open(r.Path); w.Close(); }
+        var body = U.Col(Shell.FileTile(r.Path, canOpen ? Open : null));
+        void Note(string glyph, System.Windows.Media.Brush color, string text)
+        {
+            var icon = U.Icon(glyph, 13, color); icon.VerticalAlignment = VerticalAlignment.Top; icon.Margin = new Thickness(0, 3, 9, 0);
+            var line = new DockPanel { Margin = new Thickness(2, 10, 0, 0) };
+            DockPanel.SetDock(icon, Dock.Left); line.Children.Add(icon); line.Children.Add(U.Text(text, Theme.FsHint, fg: Theme.Fg2));
+            body.Children.Add(line);
+        }
+        foreach (var t in r.Warnings) Note(Theme.IWarn, Theme.Warn, t);
+        foreach (var t in r.Notices) Note(Theme.IInfo, Theme.Muted, t);
         var buttons = new List<Button>();
-        if (canOpen) buttons.Add(U.Primary(Loc.L("Öffnen", "Open"), () => { Shell.Open(r.Path); w.Close(); }, Theme.IOpen));
-        var reveal = U.Btn(Theme.IFolder, Loc.L("Im Ordner zeigen", "Show in folder"), () => { Shell.Reveal(r.Path); w.Close(); }, null, canOpen ? null : "Primary");
-        buttons.Add(reveal);
-        buttons.Add(U.Btn(Theme.ICopy, Loc.L("Pfad kopieren", "Copy path"), () => Shell.CopyPath(r.Path)));
+        if (canOpen) buttons.Add(U.Primary(Loc.L("Öffnen", "Open"), Open, Theme.IOpen).OnEnter());
+        buttons.Add(U.Btn(Theme.IFolder, Loc.L("Im Ordner zeigen", "Show in folder"), () => { Shell.Reveal(r.Path); w.Close(); }, null, canOpen ? null : "Primary"));
+        Button? copy = null;
+        copy = U.Btn(Theme.ICopy, Loc.L("Kopieren", "Copy"), () => { if (Shell.CopyFiles(r.Path)) U.Relabel(copy!, Theme.ICheck, Loc.L("Kopiert", "Copied")); }, Loc.L("Datei kopieren – dann in E-Mail, Teams oder einen Ordner einfügen", "Copy the file – then paste it into an e-mail, Teams or a folder"));
+        buttons.Add(copy);
         buttons.Add(U.Btn(Loc.L("Schließen", "Close"), () => w.Close()));
         U.Dialog(w, Loc.L("Export erstellt", "Export created"), body, buttons.ToArray());
-        w.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) w.Close(); };
         w.ShowDialog();
     }
 }

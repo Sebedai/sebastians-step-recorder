@@ -18,7 +18,7 @@ public class StepSplitTests : IDisposable
         int before = v.GuideSteps().Count;
         var st = v.GuideSteps().First(s => s.Kind == "type");
         int aiSteps = v.Effective().Count;
-        long a = StepSplit.Split(v.Edits, st, "de", "Name eingeben", "Geben Sie den Namen ein.", "Bestätigen", "Drücken Sie die Eingabetaste.");
+        long a = StepSplit.Split(v.Edits, StepSplit.Shown(v), st, "de", "Name eingeben", "Geben Sie den Namen ein.", "Bestätigen", "Drücken Sie die Eingabetaste.");
         v.Rebuild();
         var steps = v.GuideSteps().Where(s => s.Kind != "move").ToList();
         Assert.Equal(before + 1, v.GuideSteps().Count);
@@ -40,7 +40,7 @@ public class StepSplitTests : IDisposable
     {
         using var v = SessionView.Open(_folder, headless: true);
         var st = v.GuideSteps().First(s => s.Kind == "click" && s.PostFrame != null);
-        long a = StepSplit.Result(v.Edits, st, "Ergebnis", "");
+        long a = StepSplit.Result(v.Edits, StepSplit.Shown(v), st, "Ergebnis", "");
         v.Rebuild();
         var r = v.GuideSteps().Single(s => s.Anchor == a);
         Assert.Equal(st.PostFrame, r.PreFrame);

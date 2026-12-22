@@ -237,7 +237,7 @@ sealed class PageView : Grid
     }
 
     /// <summary>Ist der Block gerade (teilweise) sichtbar?</summary>
-    public bool IsVisible(string key)
+    public bool Shows(string key)
     {
         if (_doc == null) return false;
         var b = _doc.Blocks.FirstOrDefault(x => x.Key == key && !x.Foreign);

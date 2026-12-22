@@ -8,13 +8,27 @@ namespace StepRecorder.Data;
 /// <summary>Bild-Blobs unter <c>frames\xx\&lt;sha256&gt;.png</c>: schreiben, Verweise sammeln, Verwaiste löschen.</summary>
 public static class FrameBlobs
 {
+    /// <summary>
+    /// Bildpunktgenaue Kopie in einem anderen Format. GDI+ rechnet beim Zeichnen ohne Zielgröße die in der Datei vermerkte Auflösung ein:
+    /// Eine Aufnahme von einem Bildschirm mit 100 % Skalierung erschiene auf einem mit 150 % vergrößert und abgeschnitten – samt verschobener Marken.
+    /// </summary>
+    public static Bitmap CopyPixels(Bitmap src, PixelFormat format)
+    {
+        var dst = new Bitmap(src.Width, src.Height, format);
+        dst.SetResolution(96, 96);
+        using var g = Graphics.FromImage(dst);
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+        g.DrawImage(src, new Rectangle(0, 0, src.Width, src.Height), 0, 0, src.Width, src.Height, GraphicsUnit.Pixel);
+        return dst;
+    }
+
     /// <summary>Vollbild als PNG (24 bit, wie die Aufnahme).</summary>
     public static byte[] EncodeKey(Bitmap bmp)
     {
-        using var rgb = new Bitmap(bmp.Width, bmp.Height, PixelFormat.Format24bppRgb);
-        using (var g = Graphics.FromImage(rgb)) g.DrawImageUnscaled(bmp, 0, 0);
+        using var rgb = CopyPixels(bmp, PixelFormat.Format24bppRgb);
         using var ms = new MemoryStream();
-        rgb.Save(ms, ImageFormat.Png);
+        rgb.SavePng(ms);
         return ms.ToArray();
     }
 

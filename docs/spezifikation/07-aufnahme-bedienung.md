@@ -1,6 +1,6 @@
 # 07 – Aufnahme und Bedienung
 
-Status: Entwurf 0.1 · Stand: 2026-11-11
+Status: Entwurf 0.1 · Stand: 2026-12-22
 
 Dieses Dokument beschreibt alles, was der Autor vom Programmstart bis zum Stopp einer Aufnahme sieht und tut: Startfenster mit Aufnahmeprofilen und Ziel der Aufnahme, Aufnahmebereiche, Aufnahmeleiste, Tastenkürzel, Kommentare und Marker, Pause und Privattaste, die Unsichtbarkeitsgarantie aus Nutzersicht und die Einstellungen samt ihrem Austausch zwischen Rechnern. Die Technik dahinter steht im [Aufzeichnungskern](03-aufzeichnungskern.md); Ansehen und Bearbeiten nach der Aufnahme beschreibt der [Viewer](08-viewer.md).
 
@@ -109,7 +109,7 @@ SebastiansStepRecorder.exe record --self-test
 | `--after-stop <viewer\|folder\|none>` | Was nach dem Stopp geschieht | aus den Einstellungen |
 | `--max-duration <Minuten>` | Aufnahme endet von selbst (Kann) | – |
 | `--json` | Abschlusszeile als JSON | aus |
-| *Sofort-Bildschirmfoto* | Globales Kürzel `Strg+Umschalt+F3` (einstellbar, Paket 15 aus [12](12-entwickler-fahrplan.md)): ohne laufende Aufnahme Bereich wählen → eine Aufnahme mit genau einem Bildschritt → Editor mit Zeichenwerkzeugen; während einer Aufnahme wirkt es wie der Schnappschuss | – |
+| *Sofort-Bildschirmfoto* | Globales Kürzel `Strg+Umschalt+F3` (einstellbar, Paket 15 aus [12](12-entwickler-fahrplan.md)) oder „Nur ein Bildschirmfoto“ auf der Startseite: ohne laufende Aufnahme Bereich wählen → eine Aufnahme mit genau einem Bildschritt → Editor mit Zeichenwerkzeugen; während einer Aufnahme wirkt es wie der Schnappschuss | – |
 | `--log <Datei>` | Protokolldatei mitlesen (mehrfach; `*` und `?` im Dateinamen); schwächt den Schutz, nicht in „Streng“ (Paket 13) | – |
 
 - **Auch `record` zeigt Leiste und Rahmen.** Eine Aufnahme ohne sichtbare Anzeige gibt es in keiner Betriebsart.
@@ -145,7 +145,7 @@ SebastiansStepRecorder.exe support [Optionen]
 | `--json` | Abschlusszeile als JSON | aus |
 
 - **`support` startet keine Aufnahme.** Der Befehl öffnet ein Fenster, das erklärt, was geschieht; die Aufnahme beginnt erst, wenn die Person am Rechner „Aufnahme starten“ wählt.
-- Der Aufruf wirkt wie die Kachel „Support-Paket“. Leiste, Rahmen, Selbsttest und Schutzregeln sind dieselben wie bei jeder Aufnahme.
+- Der Aufruf wirkt wie der Zweck „Support-Fall“ auf der Startseite ([4.9](#49-support-paket-aufnehmen)). Leiste, Rahmen, Selbsttest und Schutzregeln sind dieselben wie bei jeder Aufnahme.
 - Bezug und Hinweis sind Texte des Autors: Die Person am Rechner sieht sie, kann sie ändern, und sie unterliegen der Durchsicht ([10](10-datenschutz-und-sicherheit.md#113-support-paket)). Für den Bezug gilt die Längengrenze aus [04](04-datenformat.md#manifest-goal), für den Hinweis 2 000 Zeichen. Ein vorbelegter Text kann keinen Schritt des Ablaufs ersetzen oder überspringen.
 - Der Aufruf kehrt zurück, wenn der Ablauf endet. Auf der Standardausgabe steht dann der Pfad des Pakets. Rahmen und Exit-Codes legt [02](02-architektur.md#befehle-nachgelagert) fest: 0 mit Paket, 5 ohne Paket, 2 bei unbekanntem Profil.
 - Das Programm versendet nichts – auch dieser Befehl nicht.
@@ -164,53 +164,59 @@ Profile lassen sich mit der EXE weitergeben: Eine Datei `profiles.json` neben de
 
 Das Startfenster ist eine kleine App im Stil von Windows 11 (Mica-Hintergrund, eigene Titelleiste) mit einer
 Navigationsspalte links: **Neue Aufnahme** · **Aufnahmen** · unten **Einstellungen** · **Hilfe**. Unter 900 px
-Fensterbreite zeigt die Spalte nur Symbole. Die Seiten behalten immer die volle Schriftgröße: Bei wenig Platz rutscht
-„Zuletzt“ unter die Auswahl, und reicht die Höhe nicht, scrollt die Seite
-(ebenso die Einstellungen). Die fünf Moduskarten füllen jede Reihe ganz aus: alle in einer Reihe, wenn jeder Titel
-ungekürzt hineinpasst, sonst drei und zwei, bei sehr wenig Platz zwei, zwei und eine über die ganze Breite.
-Die Tab-Taste geht von der Navigation über Zweck und Bereich zu „Zuletzt“.
+Fensterbreite zeigt die Spalte nur Symbole. Die Seiten behalten immer die volle Schriftgröße: Reicht die Höhe nicht,
+scrollt die Seite; bei sehr wenig Breite stehen die drei Startknöpfe untereinander.
+
+**Grundsatz:** Wer nur „mal eben“ aufnehmen will, sieht eine Zeile für den Zweck, drei große Knöpfe und die letzten
+Aufnahmen. Alles Weitere steht hinter „Mehr Optionen“ oder erscheint, wenn der gewählte Zweck es braucht.
 
 ```
-┌─ Sebastians Step Recorder ─────────────────────────────────────────────────────── – □ × ┐
-│ ● Neue Aufnahme  │ Neue Aufnahme                                                         │
-│ ◷ Aufnahmen      │ Zweck                                                   ┌ Zuletzt ─ › Alle ┐ │
-│                  │ [● Anleitung      ][○ Support-Fall   ][○ KI-Spur        ]│ [Bild] Editor …  │ │
-│                  │ [○ Fehler nachstellen      ][○ Eigene                   ]│ [Bild] Explorer …│ │
-│                  │ Schlank – nur was Menschen …         ▬▬▭▭ Schlank        │ [Bild] Rechner … │ │
-│                  │ ✓ Klicks ✓ Tastatur … ohne Mauswege        ✎ Anpassen …  └──────────────────┘ │
-│                  │ Bereich                 [Monitor mit Aktivität v]  ⚑ Ziel und Titel …        │
-│                  │ ▣ Ganzer Bildschirm  Alles auf dem Monitor …   [Eingabe] startet ›          │
-│                  │ ▢ Eine Anwendung     Danach ein Fenster anklicken …                ›          │
-│                  │ ⌗ Bereich            Danach ein Rechteck aufziehen …               ›          │
-│ ⚙ Einstellungen  │ ⛨ Passwortfelder werden maskiert                                             │
-│ ? Hilfe          │                                                                               │
-└──────────────────┴───────────────────────────────────────────────────────────────────────────────┘
+┌─ Sebastians Step Recorder ─────────────────────────────────────────────────────────────────┐
+│ ● Neue Aufnahme   │ Neue Aufnahme                                                          │
+│ ◷ Aufnahmen       │ [Anleitung]  Support-Fall   KI-Spur   Fehler nachstellen   Eigene      │
+│                   │ Nur, was Menschen zum Nachmachen brauchen. …          Anpassen …       │
+│                   │ ┌───────────────────┐ ┌───────────────────┐ ┌───────────────────┐      │
+│                   │ │ Ganzer Bildschirm │ │ Ein Programm      │ │ Ausschnitt        │      │
+│                   │ │ Alles, was Sie …  │ │ Danach das …      │ │ Danach ein …      │      │
+│                   │ └───────────────────┘ └───────────────────┘ └───────────────────┘      │
+│                   │ v Mehr Optionen    Nur ein Bildschirmfoto    Letzter Ausschnitt · …    │
+│                   │                                                                        │
+│                   │ Zuletzt                                             Alle Aufnahmen     │
+│                   │ [Bild]           [Bild]           [Bild]           [Bild]              │
+│                   │ Urlaubsantrag …  Neuen Kontakt …  Rechnung …       Passwort …          │
+│ Einstellungen     │                                                                        │
+│ Hilfe             │ Passwortfelder werden maskiert · Strg+Umschalt+F10 beendet jede …      │
+└───────────────────┴────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Seite | Inhalt |
 |---|---|
-| Neue Aufnahme | Zweck (fünf Auswahlkarten mit Detailgrad und „Anpassen …“), Bereich (drei Karten – ein Klick startet), Monitorwahl, „Ziel und Titel …“, rechts „Zuletzt“ mit Verweis „Alle Aufnahmen“ |
-| Aufnahmen | Alle Aufnahmen des Aufnahmeordners und die zuletzt geöffneten, gruppiert nach Heute · Gestern · Diese Woche · Diesen Monat · Früher; Suche, „Öffnen …“ (`Strg+O`), „Aufnahmeordner“; Rechtsklick: Öffnen, Im Explorer zeigen |
+| Neue Aufnahme | Zweck (eine Zeile mit fünf Einträgen, darunter in einem Satz, was er bewirkt, und „Anpassen …“), drei Startknöpfe, „Mehr Optionen“, „Nur ein Bildschirmfoto“, darunter „Zuletzt“ mit den vier letzten Aufnahmen und „Alle Aufnahmen“ |
+| Aufnahmen | Die Sitzungsbibliothek: ein Suchfeld für Titel und Inhalte, nach Zeit gegliedert, mit Exportieren, Umbenennen, Löschen und Importieren ([08](08-viewer.md#11-sitzungen-verwalten)) |
 | Einstellungen | Die Einstellungen als Seite ([13](#13-einstellungen)) |
-| Hilfe | So funktioniert es (vier Schritte), alle Tastenkürzel aus einer gemeinsamen Liste, Hinweis für KI-Agenten (MCP), Version, Lizenz, Update-Suche |
+| Hilfe | So funktioniert es, die wichtigsten Tastenkürzel, Verbindung mit KI-Agenten (MCP), Version, Lizenztexte, Update-Suche |
 
 ### 4.2 Kacheln
 
-Jede Kachel ist ein Startknopf: Ein Klick beginnt die Aufnahme in dieser Art. Der kleine Pfeil `[v]` öffnet die Optionen der Kachel, ohne zu starten.
+Jede Kachel ist ein Startknopf: Ein Klick beginnt die Aufnahme in dieser Art. Unter dem Namen steht, was nach dem Klick geschieht.
 
-| Kachel | Klick bewirkt | Unterzeile zeigt | Optionen hinter `[v]` |
-|---|---|---|---|
-| Ganzer Bildschirm | Aufnahme beginnt sofort | Gewählte Monitorart, z. B. „Monitor mit Aktivität“ | Monitor mit Aktivität · bestimmter Monitor (mit Vorschaubild) · alle Monitore |
-| Eine Anwendung | [Fensterwahl](#45-fensterwahl) öffnet sich; Klick auf ein Fenster beginnt die Aufnahme | Zuletzt gewählte Anwendung, falls sie läuft | Liste der laufenden Anwendungen · Mehrfachauswahl · „nur dieses Fenster“ |
-| Bereich | [Bereichswahl](#46-bereichswahl) öffnet sich; Loslassen der Maus beginnt die Aufnahme | Größe und Lage des letzten Bereichs | Letzten Bereich erneut verwenden · Größenvorgaben · „erst nach Bestätigung starten“ |
+| Kachel | Aufnahmebereich | Klick bewirkt |
+|---|---|---|
+| **Ganzer Bildschirm** | [5.1](#51-ganzer-bildschirm) | Aufnahme beginnt sofort, auf dem Monitor, auf dem gerade gearbeitet wird |
+| **Ein Programm** | Eine Anwendung, [5.2](#52-eine-anwendung) | [Fensterwahl](#45-fensterwahl) öffnet sich; Klick auf ein Fenster beginnt die Aufnahme |
+| **Ausschnitt** | Bereich, [5.3](#53-bereich) | [Bereichswahl](#46-bereichswahl) öffnet sich; Loslassen der Maus beginnt die Aufnahme |
 
-Die flache Kachel **Support-Paket** (Soll) ist kein Startknopf: Sie öffnet den Support-Start, in dem die Aufnahme erklärt und dann begonnen wird ([4.9](#49-support-paket-aufnehmen)).
+Darunter stehen in einer Zeile:
 
-Unter den Kacheln steht, sobald ein Bereich gemerkt ist und auf den heutigen Monitoren noch passt, der Link **Letzter Bereich · B × H** (bei beschnittenem Bereich mit dem Zusatz „angepasst“). Er öffnet die Bereichswahl im Anpassmodus ([4.6](#46-bereichswahl)); passt der Bereich nicht mehr, fehlt der Link.
+- **Mehr Optionen** – klappt auf: Countdown, Bildschirm bei „Ganzer Bildschirm“ (nur bei mehreren Monitoren), Worum geht es?, Erwartetes Ergebnis, Bezug, Titel der Aufnahme und „Das wird aufgezeichnet“ mit dem Detailgrad.
+- **Nur ein Bildschirmfoto** – für alle, die gar keine Aufnahme brauchen: einen Ausschnitt fotografieren und im Editor beschriften, schwärzen und kopieren. Derselbe Weg wie das Kürzel `Strg+Umschalt+F3`.
+- **Letzter Ausschnitt · B × H** – erscheint nur, wenn ein Bereich gemerkt ist und auf den heutigen Monitoren noch passt (bei beschnittenem Bereich mit dem Zusatz „angepasst“). Er öffnet die Bereichswahl im Anpassmodus ([4.6](#46-bereichswahl)).
+
+Der Zweck **Support-Fall** führt zum Support-Start, in dem die Aufnahme erklärt und dann begonnen wird ([4.9](#49-support-paket-aufnehmen)).
 
 ### 4.3 Vorbelegung und Sofortaufnahme
 
-- Die zuletzt gewählte Kachel ist hervorgehoben und Standardschaltfläche: Die **Eingabetaste** löst sie aus. Nach dem Erststart ist das „Ganzer Bildschirm“.
+- „Ganzer Bildschirm“ ist hervorgehoben und Standardschaltfläche: Die **Eingabetaste** löst sie aus.
 - Die **Sofortaufnahme** (Standard `Strg+Umschalt+F9`) startet ohne Dialog mit den zuletzt verwendeten Einstellungen und dem zuletzt verwendeten Aufnahmeprofil, solange das Programm läuft – auch wenn das Startfenster minimiert ist.
 - Ist das Gemerkte nicht mehr verfügbar, erscheint statt einer Fehlermeldung die passende Auswahl:
 
@@ -218,17 +224,16 @@ Unter den Kacheln steht, sobald ein Bereich gemerkt ist und auf den heutigen Mon
 |---|---|---|
 | Bestimmter Monitor | Monitor nicht angeschlossen | Monitor mit Aktivität |
 | Anwendung | Anwendung läuft nicht | Fensterwahl |
-| Bereich | Bereich liegt außerhalb der aktuellen Monitore | Bereichswahl |
+| Ausschnitt | Bereich liegt außerhalb der aktuellen Monitore | Bereichswahl |
 
 ### 4.4 Weitere Elemente
 
-- **Profil** (Soll): Auswahl des Aufnahmeprofils, mit dem zuletzt verwendeten vorbelegt ([4.7](#47-aufnahmeprofile)).
-- **Ziel der Aufnahme** (Soll): aufklappbarer Bereich mit drei freiwilligen Textfeldern ([4.8](#48-ziel-der-aufnahme)).
-- **Mehr Optionen** (eingeklappt): Countdown (0, 3 oder 5 Sekunden), Sitzungsname, „an bestehende Sitzung anhängen“, Zwischenablage-Inhalt aufzeichnen.
-- **Statuszeile:** Schutzstufe und Speicherort. Ein Klick führt in die jeweilige Einstellung. Zur Schutzstufe „Schutznetz“ steht dort in einem Satz ihre Grenze: In Terminal-, Remote- und VM-Fenstern werden Eingaben lesbar aufgezeichnet ([10](10-datenschutz-und-sicherheit.md#4-schutzstufen)). Liegt der Speicherort in einem synchronisierten Ordner oder ist wenig Platz frei, steht dort ein Warnzeichen mit Erklärung.
-- **Zuletzt verwendet:** bis zu fünf Sitzungen – zuletzt aufgenommene und zuletzt geöffnete, die jüngste oben; ein Klick öffnet sie im Viewer. Die Liste liegt in der Zustandsdatei des Programms ([02](02-architektur.md#konfiguration)). **Alle Aufnahmen** (oder `Strg+L`) öffnet die Seite **Aufnahmen** mit der Sitzungsbibliothek ([08](08-viewer.md#11-sitzungen-verwalten)). Die Vorschaubilder dort und in der Liste zeigen den Stand der Leseschicht, also mit allen Schwärzungen, nie das Rohbild.
+- **Zweck** – fünf Einträge in einer Zeile: *Anleitung*, *Support-Fall*, *KI-Spur*, *Fehler nachstellen* und *Eigene*. Der gewählte Zweck bestimmt den Umfang der Aufzeichnung und was danach geschieht; beides steht in einem Satz darunter. „Anpassen …“ übernimmt den Umfang in den Zweck „Eigene“ und öffnet ihn zum Ändern. Der zuletzt verwendete Zweck ist vorbelegt.
+- **Worum geht es? und Bezug** stehen gleich unter dem Zweck, wenn er sie braucht (Support-Fall, KI-Spur, Fehler nachstellen), sonst unter „Mehr Optionen“ ([4.8](#48-ziel-der-aufnahme)).
+- **Fußzeile:** Schutzstufe und das Kürzel, das jede Aufnahme beendet; ein Klick führt in die Einstellungen. Sind Tastenkürzel durch andere Programme belegt, steht hier „Tastenkürzel belegt: …“ und führt zu „Einstellungen › Tastenkürzel“ (siehe [8.3](#83-konflikte)). Ob der Aufnahmeordner synchronisiert wird, sagt „Einstellungen › Schutz und Speicher“; ein Hinweis auch hier ist Soll.
+- **Zuletzt:** die vier jüngsten Aufnahmen als Bilder; ein Klick öffnet sie im Editor, ein Rechtsklick bietet Exportieren als, Umbenennen, Als Datei weitergeben und Löschen. Ohne Aufnahmen steht dort „So geht es“ mit vier kurzen Schritten. Die Vorschaubilder zeigen den Stand der Leseschicht, also mit allen Schwärzungen, nie das Rohbild. **Alle Aufnahmen** (oder `Strg+L`) öffnet die Seite **Aufnahmen**.
 - **Einstellungen** und **Hilfe** sind Seiten der Navigation, ebenso die Sitzungsbibliothek **Aufnahmen**. Die Hilfe zeigt die aktuell eingestellten Kürzel der Aufnahme; die Kürzel des Editors zeigt dort `F1`.
-- Sind Tastenkürzel durch andere Programme belegt, steht das als Hinweiszeile über den Kacheln (siehe [8.3](#83-konflikte)).
+- Gibt es eine neue Version, erscheint in der Fußzeile ein Verweis auf die Release-Seite (abschaltbar, [13](#13-einstellungen)).
 
 ### 4.5 Fensterwahl
 
@@ -268,7 +273,7 @@ Unter den Kacheln steht, sobald ein Bereich gemerkt ist und auf den heutigen Mon
 
 - Ziehen mit der Maus spannt das Rechteck auf; die Größe in Pixeln wird angezeigt. Mindestgröße 64 × 64 Pixel.
 - Standard: Beim Loslassen beginnt die Aufnahme. Mit der Option „erst nach Bestätigung starten“ lässt sich das Rechteck vorher an Griffen und mit den Pfeiltasten anpassen; die Eingabetaste beginnt die Aufnahme.
-- **Anpassmodus:** Wird die Bereichswahl mit einem Vorschlag geöffnet – über den Link „Letzter Bereich“ oder durch `--region last` bei einem beschnittenen Bereich –, ist das Rechteck schon eingezeichnet. Es lässt sich verschieben, an acht Griffen (vier Ecken, vier Kantenmitten) in der Größe ändern und mit den Pfeiltasten verschieben (1 Pixel, mit Umschalt 10). Erst die Eingabetaste beginnt die Aufnahme; das Loslassen der Maus tut es hier nicht. Ein neues Rechteck lässt sich außerhalb des alten aufziehen. Esc bricht ab.
+- **Anpassmodus:** Wird die Bereichswahl mit einem Vorschlag geöffnet – über „Letzter Ausschnitt“ oder durch `--region last` bei einem beschnittenen Bereich –, ist das Rechteck schon eingezeichnet. Es lässt sich verschieben, an acht Griffen (vier Ecken, vier Kantenmitten) in der Größe ändern und mit den Pfeiltasten verschieben (1 Pixel, mit Umschalt 10). Erst die Eingabetaste beginnt die Aufnahme; das Loslassen der Maus tut es hier nicht. Ein neues Rechteck lässt sich außerhalb des alten aufziehen. Esc bricht ab.
 - Das Rechteck rastet an Fensterkanten ein (Soll). Es liegt vollständig auf einem Monitor.
 
 ### 4.7 Aufnahmeprofile
@@ -316,30 +321,30 @@ Festlegungen:
 Vor dem Start kann der Autor sagen, worum es geht (Soll). Die Angaben helfen später jedem, der die Aufnahme liest – auch einer KI. Sie beschreiben die **Absicht** des Autors, nicht das Beobachtete.
 
 ```
-┌─ Ziel der Aufnahme (optional) ───────────────────────────────────────────────┐
-│ Was wird gezeigt?     [Rechnung als PDF speichern                          ] │
-│ Erwartetes Ergebnis   [Die PDF-Datei liegt im Ordner „Rechnungen“          ] │
-│ Bezug                 [Ticket 4711                                         ] │
-└──────────────────────────────────────────────────────────────────────────────┘
+ Support-Fall gewählt:
+   Worum geht es?  [z. B. Neuen Kontakt im Adressbuch anlegen ]   Bezug  [z. B. Ticketnummer ]
+
+ Unter „Mehr Optionen“:
+   Erwartetes Ergebnis  [z. B. Der Kontakt erscheint in der Liste ]   Titel der Aufnahme  [sonst automatisch … ]
 ```
 
 | Feld | Inhalt | In der Sitzung |
 |---|---|---|
-| Was wird gezeigt? | Worum es in der Aufnahme geht | `goal.description` |
+| Worum geht es? | Was in der Aufnahme gezeigt wird | `goal.description` |
 | Erwartetes Ergebnis | Woran man erkennt, dass es geklappt hat – oder was hätte geschehen sollen | `goal.expected` |
 | Bezug | Frei, etwa eine Ticketnummer | `goal.reference` |
 
-- **Nie Pflicht.** Der Bereich ist eingeklappt, solange das Profil nichts anderes sagt. Leere Felder ändern nichts am Start: Kachel, Eingabetaste und Sofortaufnahme wirken wie immer, und die Höchstzahlen aus [Abschnitt 15](#15-bedienabläufe-mit-höchstzahl) gelten unverändert.
+- **Nie Pflicht.** „Worum geht es?“ und „Bezug“ stehen nur dann offen da, wenn der Zweck sie braucht; sonst liegen alle Felder unter „Mehr Optionen“. Leere Felder ändern nichts am Start: Kachel, Eingabetaste und Sofortaufnahme wirken wie immer, und die Höchstzahlen aus [Abschnitt 15](#15-bedienabläufe-mit-höchstzahl) gelten unverändert.
 - Die Eingabetaste in einem der Felder löst die vorbelegte Kachel aus; `Umschalt+Eingabe` fügt in den beiden Textfeldern einen Zeilenumbruch ein, der Bezug ist einzeilig. Die Längengrenzen stehen in [04](04-datenformat.md#manifest-goal): 2 000 Zeichen je Text, 200 für den Bezug.
 - Gespeichert wird in `manifest.goal`; leere Felder fehlen dort. Nach dem Start sind die Felder wieder leer.
-- Ändern lässt sich das Ziel später im Viewer, ohne die Rohdaten zu berühren ([08](08-viewer.md#44-ziel-der-aufnahme-und-marker-typen)).
+- Ändern lässt sich das Ziel später im Viewer – auf der Titelseite unter „Einleitung und Texte“ –, ohne die Rohdaten zu berühren ([08](08-viewer.md#44-ziel-der-aufnahme-und-marker-typen)).
 - **Texte des Autors:** Ziel, erwartetes Ergebnis und Bezug unterliegen wie Kommentare der Durchsicht der Eingaben und lassen sich schwärzen ([10](10-datenschutz-und-sicherheit.md#111-durchsicht-aller-eingaben)).
 - Im KI-Paket stehen die Angaben im Kopf, gekennzeichnet als Angabe des Autors ([06](06-ki-export-und-mcp.md#76-angaben-des-autors-ziel-der-aufnahme-und-marker)); in der Anleitung stehen sie, wenn die Option gesetzt ist ([09](09-anleitungs-export.md#46-ziel-marker-neuaufnahmen-und-platzhalter)).
 - Beim Anhängen an eine bestehende Sitzung ist der Bereich ausgeblendet; die Sitzung hat ihr Ziel schon.
 
 ### 4.9 Support-Paket aufnehmen
 
-Der Fall: Ein Helpdesk gibt jemandem die EXE, damit er ein Problem vorführt. Diese Person kennt das Programm nicht. Die Kachel **Support-Paket** und der Befehl `support` ([3.2](#32-support-aufnahme-über-die-kommandozeile)) führen deshalb in einen eigenen, einfachen Start (Soll).
+Der Fall: Ein Helpdesk gibt jemandem die EXE, damit er ein Problem vorführt. Diese Person kennt das Programm nicht. Umgesetzt ist der Zweck **Support-Fall** auf der Startseite: Er zeigt „Worum geht es?“ und „Bezug“ offen, erklärt in einem Satz, was geschieht, und führt nach dem Stopp über die Durchsicht zum ZIP-Paket. Ein eigener, noch einfacherer Start, in den auch der Befehl `support` ([3.2](#32-support-aufnahme-über-die-kommandozeile)) führt, ist Soll:
 
 ```
 ┌─ Problem aufnehmen ────────────────────────────────────────────────────────────┐
@@ -465,6 +470,7 @@ stateDiagram-v2
 | Vorlauf | Countdown, falls eingestellt | erscheint | nichts; die Vorprüfung mit dem Selbsttest der Unsichtbarkeit läuft |
 | Aufnahme | roter Punkt, laufende Zeit | rot, durchgezogen | alles im Aufnahmebereich |
 | Aufnahme, Privatmodus an | Schloss und „Privat“ | rot, gestrichelt, mit Schloss an der Ecke | wie Aufnahme, Eingaben nur maskiert ([10](10-datenschutz-und-sicherheit.md#7-privattaste)) |
+| Aufnahme, Klartext-Fenster hat den Fokus | Hinweis in der Meldezeile | rot, durchgezogen; bei ausgeblendeter Leiste gelb, gestrichelt | wie Aufnahme; Eingaben stehen lesbar in der Aufnahme ([7.4](#74-hinweise-und-warnungen)) |
 | Pause | Pausenzeichen, Zeit steht | grau, gestrichelt | nichts; im Protokoll steht eine Lücke „Pause“ |
 | Kommentar | Kommentarfeld offen | unverändert | das eingefrorene Bild und der Kommentar; keine Nutzerschritte |
 | Verarbeitung | „Wird verarbeitet …“ mit Fortschritt | verschwindet | nichts |
@@ -477,49 +483,44 @@ Beim Start verschwindet das Startfenster vollständig (kein Taskleisten-Eintrag)
 
 ### 7.1 Aufbau
 
-Ausführliche Form:
+Die Leiste zeigt nur, was während einer Aufnahme wirklich gebraucht wird; alles Seltenere steht hinter `⋯`.
 
 ```
-┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ :: ● 02:14 │ 17 │ [II] [■] │ [Kommentar] [Marker] [Foto] │ [Privat] [Verwerfen] │ Bildschirm 1 v │ ...│
-├───────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ Klick · Schaltfläche „Speichern“                                                                      │
-└───────────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
-Kompakte Form:
-
-```
-┌──────────────────────────────┐
-│ :: ● 02:14 · 17  [II] [■] ...│
-└──────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ :: ● REC 02:14  17 Schritte │ [II] [■ Stopp] │ [Kommentar] [Marker] [Schloss] [⋯] [–]  │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│ Linksklick auf Schaltfläche „Speichern“                                                │
+└────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Mit Hinweis (Klartext-Fenster hat den Fokus):
 
 ```
-┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ :: ● 02:14 │ 17 │ [II] [■] │ [Kommentar] [Marker] [Foto] │ [Privat] [Verwerfen] │ Bildschirm 1 v │ ...│
-├───────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ (!) Klartext – Passwörter hier nicht erkennbar.                  [Privat  Strg+Umschalt+F8]           │
-└───────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ :: ● REC 02:14  17 Schritte │ [II] [■ Stopp] │ [Kommentar] [Marker] [Schloss] [⋯] [–]  │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│ Terminal: Eingaben stehen lesbar in der Aufnahme. Vor Passwörtern die Privattaste      │
+│ drücken (Strg+Umschalt+F8).                                                            │
+└────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Nr. | Element | Funktion | Kürzel (Standard) | In Kompaktform |
-|---|---|---|---|---|
-| 1 | Anfasser `::` | Leiste verschieben | – | ja |
-| 2 | Zustand und Zeit | Punkt (Aufnahme), Pausenzeichen, Schloss (Privat); laufende Aufnahmezeit | – | ja |
-| 3 | Schrittzähler | Zahl der bisher erkannten Hauptschritte (vorläufig) | – | ja |
-| 4 | Pause / Fortsetzen `[II]` | Aufnahme anhalten und fortsetzen | `Strg+Umschalt+F9` | ja |
-| 5 | Stopp `[■]` | Aufnahme beenden, Viewer öffnen | `Strg+Umschalt+F10` | ja |
-| 6 | Kommentar | Bild einfrieren und Kommentar schreiben | `Strg+Umschalt+F12` | im Menü |
-| 7 | Marker | Stelle markieren, ohne Oberfläche. Ein Linksklick setzt einen Marker vom Typ „Notiz“; ein Rechtsklick bietet die vier Typen an ([9.2](#92-marker)) | `Strg+Umschalt+F7` | im Menü |
-| 8 | Schnappschuss `[Foto]` | Aktuelles Bild als eigenen Schritt festhalten | `Strg+Umschalt+F11` | im Menü |
-| 9 | Privattaste | Eingaben maskieren ein/aus. In der Schutzstufe „Streng“ steht daneben die Freigabetaste (`Strg+Umschalt+F3`). | `Strg+Umschalt+F8` | im Menü; Schloss bleibt sichtbar |
-| 10 | Verwerfen | Letzten Schritt als Fehlbedienung kennzeichnen | `Strg+Umschalt+F6` | im Menü |
-| 11 | Bereichsanzeige | Zeigt den Aufnahmebereich; Klick wechselt ihn | `Strg+Umschalt+F5` | im Menü |
-| 12 | Menü `...` | Kompakt/ausführlich, Leiste ausblenden, Marker mit Typ, letzte Eingabe schwärzen, Aufnahme verwerfen, Kürzelübersicht | `Strg+Umschalt+F4` blendet die Leiste aus und ein | ja |
-| 13 | Meldezeile | Rückmeldung zum letzten Schritt; Hinweise und Warnungen | – | nur bei Hinweis oder Warnung |
+| Nr. | Element | Funktion | Kürzel (Standard) |
+|---|---|---|---|
+| 1 | Anfasser `::` | Leiste verschieben | – |
+| 2 | Zustand und Zeit | „REC“, „PAUSE“ oder „PRIVAT“ mit Punkt; laufende Aufnahmezeit | – |
+| 3 | Schrittzähler | Zahl der bisher erkannten Hauptschritte (vorläufig) | – |
+| 4 | Auge | Nur wenn eine inhaltstragende Quelle mitgelesen wird ([7.4](#74-hinweise-und-warnungen)) | – |
+| 5 | Pause / Fortsetzen `[II]` | Aufnahme anhalten und fortsetzen | `Strg+Umschalt+F9` |
+| 6 | **Stopp** `[■]` | Aufnahme beenden, Viewer öffnen; rot und als einziger Knopf beschriftet | `Strg+Umschalt+F10` |
+| 7 | Kommentar | Bild einfrieren und Kommentar schreiben | `Strg+Umschalt+F12` |
+| 8 | Marker | Stelle markieren, ohne Oberfläche. Ein Linksklick setzt einen Marker vom Typ „Notiz“; ein Rechtsklick bietet die vier Typen an ([9.2](#92-marker)) | `Strg+Umschalt+F7` |
+| 9 | Privattaste (Schloss) | Eingaben maskieren ein/aus. In der Schutzstufe „Streng“ kommt die Freigabetaste hinzu (Soll) | `Strg+Umschalt+F8` |
+| 10 | Diktat | Erscheint nur, solange ein Diktat läuft; beendet es | `Strg+Umschalt+F5` |
+| 11 | Menü `⋯` | Letzten Schritt zurücknehmen, Letzte Eingabe schwärzen · Schnappschuss, Diktat starten, Marker setzen ▸ · Tastenkürzel … · Aufnahme verwerfen … | je Eintrag |
+| 12 | Minimieren `–` | Leiste in den Infobereich legen; das Symbol dort bietet dieselben Befehle | `Strg+Umschalt+F4` |
+| 13 | Meldezeile | Erscheint, wenn es etwas zu sagen gibt: Rückmeldung zum letzten Schritt, Hinweise und Warnungen | – |
+
+Noch nicht vorhanden (Soll): eine Bereichsanzeige, die den Aufnahmebereich nennt und wechselt ([5.4](#54-umschalten-während-der-aufnahme)).
 
 ### 7.2 Verhalten
 
@@ -528,7 +529,7 @@ Mit Hinweis (Klartext-Fenster hat den Fokus):
 - **Immer im Vordergrund**, aber nie im Bild (siehe [Abschnitt 11](#11-unsichtbarkeitsgarantie-aus-nutzersicht)). Das gilt auch für Tooltips und das Menü der Leiste.
 - **Verschiebbar** am Anfasser; rastet an Bildschirmkanten ein. Die Position wird je Monitoranordnung gemerkt. Standard: oben in der Mitte des aufgenommenen Monitors.
 - **Folgt dem aktiven Monitor** (abschaltbar), wenn „Monitor mit Aktivität“ aufgenommen wird.
-- **Kompakt und ausführlich:** Standard ist „automatisch“ – nach fünf Sekunden ohne Mauskontakt schrumpft die Leiste auf die Kompaktform und klappt beim Überfahren wieder auf. Hinweise und Warnungen klappen die Meldezeile von selbst auf.
+- **Von vornherein schlank:** Eine ausführliche und eine kompakte Form gibt es nicht mehr; die Leiste hat eine Zeile, und die Meldezeile darunter ist nur da, wenn etwas darin steht. Zu Beginn nennt sie einmal den Schutz und das Kürzel zum Beenden: „Aufnahme läuft · Passwortfelder werden maskiert · Beenden: Strg+Umschalt+F10“.
 - **Ausblendbar:** `Strg+Umschalt+F4` blendet die Leiste ganz aus und wieder ein. Der Rahmen bleibt als Anzeige bestehen.
 - **Tooltips** nennen Funktion und Kürzel.
 - **Eigene Bedienung zählt nicht:** Klicks auf die Leiste sind keine Schritte der Aufnahme.
@@ -608,7 +609,7 @@ Der **Klartext-Hinweis** ist Teil des Schutznetzes und in der Schutzstufe „Sch
 
 - Er erscheint spätestens eine halbe Sekunde, nachdem ein Klartext-Fenster den Fokus erhält, und bleibt, solange es den Fokus hat.
 - Beim ersten Auftreten je Aufnahme pulsiert die Meldezeile einmal.
-- Ist die Leiste ausgeblendet, erscheint der Hinweis drei Sekunden lang als Schildchen an der oberen Kante des Rahmens; der Rahmen wechselt auf Orange gestrichelt, solange das Klartext-Fenster den Fokus hat.
+- Ist die Leiste ausgeblendet, erscheint der Hinweis drei Sekunden lang als Schildchen an der oberen Kante des Rahmens; sein Rand hat die Farbe des Rahmens. Der Rahmen ist dabei gelb gestrichelt, solange das Klartext-Fenster den Fokus hat.
 - Ein Klick auf den Hinweis oder die Privattaste schaltet den Privatmodus ein.
 
 ### 7.5 Aufnahmerahmen
@@ -673,8 +674,8 @@ Bekannte Überschneidungen: SAP GUI nutzt `Strg+Umschalt+F1` bis `F12` als Funkt
 
 ### 8.4 Eigene Belegung
 
-- Jede Funktion lässt sich in den Einstellungen neu belegen, im Reiter **Tastenkürzel**: Feld anklicken (oder Eingabetaste), dann die Kombination drücken. Esc bricht ab, die Rücktaste löscht das Kürzel. „Standard wiederherstellen“ setzt alle zurück. Gespeichert wird mit „Speichern“; bei Fehlern in der Belegung bleibt das Fenster offen und nennt sie.
-- **Umsetzung:** Der Reiter bietet zehn Funktionen: Sofort aufnehmen und Pause/Fortsetzen (eine Taste), Stopp, Marker „Fehler“, Marker „Erwartet“, Marker (Notiz), Kommentar, Schnappschuss, Privattaste, Letzten Schritt verwerfen, Leiste ein-/ausblenden. Freigabetaste, Aufnahmebereich wechseln und Marker „Wichtig“ haben noch keine einstellbare Belegung; „Letzte Eingabe schwärzen“ ebenfalls nicht.
+- Jede Funktion lässt sich in den Einstellungen neu belegen, im Reiter **Tastenkürzel**: Feld anklicken (oder Eingabetaste), dann die Kombination drücken. Esc bricht ab, die Rücktaste löscht das Kürzel. „Standard wiederherstellen“ setzt alle zurück. Gespeichert wird sofort; solange die Belegung einen Fehler hat, nennt die Seite ihn und speichert erst, wenn er behoben ist.
+- **Umsetzung:** Der Reiter bietet zwölf Funktionen: Sofort aufnehmen und Pause/Fortsetzen (eine Taste), Stopp, Fehlerstelle markieren, Marker „Erwartet“, Marker (Notiz), Kommentar, Diktat (`Strg+Umschalt+F5`), Schnappschuss, Privattaste, Letzten Schritt zurücknehmen, Leiste ein-/ausblenden, Sofort-Bildschirmfoto (`Strg+Umschalt+F3`). Freigabetaste, Aufnahmebereich wechseln und Marker „Wichtig“ haben noch keine einstellbare Belegung; „Letzte Eingabe schwärzen“ ebenfalls nicht.
 - **Prüfung je Zeile:** Neben jedem Feld steht, ob die Kombination frei ist, doppelt vergeben ist (Name der anderen Funktion) oder bei Windows bereits von einem anderen Programm belegt ist. Letzteres erkennt der Reiter nur, wenn das andere Programm die Kombination bei Windows angemeldet hat; fängt es sie anders ab, erscheint nichts. Ungültige Kombinationen, solche ohne Umschalttaste und die in [8.3](#83-konflikte) genannten reservierten Kombinationen (auch gängige Befehle wie `Strg+C`, `Strg+V`, `Strg+S`) lehnt die Prüfung ab. Stopp lässt sich nicht leeren.
 - Alle Aufnahme-Kürzel kommen zur Laufzeit aus den Einstellungen: Leiste, Hilfe, Startfenster und Meldungen nennen die eingestellte Belegung, nicht die Standardbelegung. Das Startfenster zeigt belegte Kürzel mit dem Hinweis „belegt“.
 - Regeln: mindestens eine Umschalttaste (Strg, Umschalt, Alt, Windows) plus eine weitere Taste; ohne Umschalttaste nur `Pause`, `Rollen` und `F13` bis `F24`. Bei Kombinationen mit Alt oder der Windows-Taste erscheint der Hinweis aus [8.2](#82-warum-diese-belegung).
@@ -862,42 +863,38 @@ Die Abnahme der Garantie – ein bekanntes Testmuster muss mit darüberliegenden
 
 ## 13 Einstellungen
 
-Die Einstellungen sind eine Seite des Startfensters (Navigation „Einstellungen“; aus dem Editor über Datei › Einstellungen …). Die Bereiche – Allgemein · Aufnahme · Modus „Eigene“ · Speicher und Schutz – stehen als Auswahlleiste oben; „Speichern“ übernimmt die Änderungen, „Verwerfen“ nimmt sie zurück. Der Reiter Modus „Eigene“ zeigt dieselben vier Angaben wie der Dialog „Eigener Detailgrad“ der Startseite – Eingabearten, Zusatzbilder ohne Eingabe, Programmkontext, nach dem Stopp –, übernimmt sie aber wie alle Reiter erst mit „Speichern“; der Dialog speichert jede Änderung sofort. Die Einstellungen liegen portabel beim Programm, nicht in der Registry; Ablageort und Format regelt [02](02-architektur.md#konfiguration). Änderungen gelten sofort; laufende Aufnahmen übernehmen nur Einstellungen der Leiste.
+Die Einstellungen sind eine Seite des Startfensters (Navigation „Einstellungen“; aus dem Editor über Datei › Einstellungen …). Sechs Reiter stehen oben: **Allgemein · Aufnahme · Anleitungen · Tastenkürzel · Schutz und Speicher · Erweitert**. **Änderungen gelten sofort**; „Speichern“ und „Verwerfen“ gibt es nicht mehr. Nur Darstellung und Sprache des Programms brauchen einen Neustart – dafür erscheint gleich darunter „Jetzt neu starten“, das auf diese Seite zurückführt. Seltenes ist eingeklappt und sagt zugeklappt, was darin steht. Die Einstellungen liegen portabel beim Programm, nicht in der Registry; Ablageort und Format regelt [02](02-architektur.md#konfiguration). Laufende Aufnahmen übernehmen nur Einstellungen der Leiste.
 
-| Gruppe | Einstellung | Werte | Standard |
+| Reiter | Einstellung | Werte | Standard |
 |---|---|---|---|
-| Allgemein | Sprache der Oberfläche | Wie Windows · Deutsch · English; gilt ab dem nächsten Start | Wie Windows |
-| Allgemein | Sprache der Anleitungstexte | Deutsch · English; für neue Aufnahmen und Exporte; je Aufnahme im Editor umschaltbar | Deutsch |
-| Allgemein | Erscheinungsbild | Dunkel · Hell · Wie Windows; gilt ab dem nächsten Start | Dunkel |
-| Allgemein | Nach dem Stopp | Viewer öffnen · Ordner öffnen · nichts | Viewer öffnen |
-| Speicher | Aufnahmeordner | Ordner | `Sessions` neben der EXE, wenn der Ordner beschreibbar ist und in keinem Sync-Ordner liegt; sonst `%LOCALAPPDATA%\StepRecorder\Sessions`. Beim Erststart bestätigt |
-| Speicher | Sitzungsname | Muster aus Datum, Zeit, Anwendung, Fenstertitel | `{Datum} {Zeit} – {Anwendung} – {Titel}` |
-| Speicher | Warnung bei wenig Speicherplatz | Schwelle in GB | 2 GB |
-| Speicher | Sitzung nach dem Stopp packen | an · aus | aus |
-| Aufnahme | Monitor bei „Ganzer Bildschirm“ | mit Aktivität · bestimmter · alle | mit Aktivität |
-| Aufnahme | Countdown | 0 · 3 · 5 Sekunden | 0 |
-| Aufnahme | Start sofort nach Fenster- oder Bereichswahl | an · aus | an |
-| Aufnahme | Bildqualität | Verlustfrei · Speichersparend (Kann: Bilder auf halbe Kantenlänge verkleinert, in der Sitzung vermerkt) | Verlustfrei |
-| Aufnahme | Zwischenbilder | wenige · normal · viele | normal |
-| Aufnahme | Zwischenablage-Inhalt aufzeichnen | an · aus | aus |
-| Profile (Soll) | Aufnahmeprofile | Anlegen, ändern, duplizieren, löschen, zurücksetzen – siehe [13.1](#131-profile-bearbeiten) | drei mitgelieferte Profile |
-| Datenschutz | Schutzstufe | Schutznetz · Streng | Schutznetz |
-| Datenschutz | Ausschlussliste | Anwendungen und Fenstertitel | vorbelegt (Passwortmanager, private Browserfenster) |
-| Datenschutz | Erinnerung „Privattaste noch an“ | 30 · 60 · 120 Sekunden ([7.4](#74-hinweise-und-warnungen)) | 60 |
-| Aufnahme | Erinnerung „Aufnahme läuft noch“ | aus · 5 · 10 · 30 Minuten ohne Eingabe ([7.4](#74-hinweise-und-warnungen)) | 10 |
-| Datenschutz | Im Privatmodus auch Bilder aussetzen (Kann) | an · aus | aus |
-| KI-Agenten | MCP-Konfiguration | Öffnet den Dialog mit der kopierbaren Konfiguration ([08](08-viewer.md#111-ki-agenten-anbinden)) | – |
-| Leiste | Form | ausführlich · kompakt · automatisch | automatisch |
-| Leiste | Position | oben Mitte · Ecken · zuletzt verwendet | oben Mitte |
-| Leiste | Folgt dem aktiven Monitor | an · aus | an |
-| Leiste | Rückmeldung zum letzten Schritt | an · aus | an |
-| Leiste | Signaltöne bei Start, Stopp, Pause, Markern und Erinnerungen | nur bei ausgeblendeter Anzeige · immer · nie | nur bei ausgeblendeter Anzeige |
-| Leiste | Rahmenstärke | 2 bis 6 Pixel | 3 |
-| Tastenkürzel | Belegung je Funktion (eigener Reiter; Schemata sind nicht umgesetzt) | siehe [8.4](#84-eigene-belegung) | Funktionstasten |
-| Erweitert | Diagnoseprotokoll | an · aus | aus |
-| Erweitert | Einstellungen exportieren und importieren | siehe [13.2](#132-einstellungen-exportieren-und-importieren) | – |
-| Erweitert | Einstellungen zurücksetzen | Auslieferungszustand; Aufnahmeordner und „Zuletzt“-Liste bleiben; wie ein Import zurücknehmbar | – |
+| Allgemein | Darstellung | Dunkel · Hell · Wie Windows | Dunkel |
+| Allgemein | Sprache des Programms | Wie Windows · Deutsch · English | Wie Windows |
+| Allgemein | Vorschläge im Editor | an · aus: höchstens ein passender nächster Schritt über der Aufnahme ([08](08-viewer.md#41b-hilfe-im-richtigen-moment)) | an |
+| Allgemein | Im Infobereich bereit bleiben | an · aus: „Sofort aufnehmen“ geht dann auch ohne offenes Fenster; kein Autostart | aus |
+| Allgemein | Beim Start nach neuen Versionen suchen | an · aus; „Jetzt suchen“ | aus |
+| Aufnahme | Countdown vor dem Start | aus · 3 · 5 Sekunden; bei ausgeblendeter Leiste mindestens 3 | aus |
+| Aufnahme | Signaltöne | nur bei ausgeblendeter Leiste · immer · nie | nur bei ausgeblendeter Leiste |
+| Aufnahme | Überflüssige Schritte ausblenden | an · aus: doppelte Klicks und Fensterwechsel hin und zurück beim ersten Öffnen; gelöscht wird nichts | an |
+| Aufnahme | Beim Schließen fragen: behalten oder verwerfen? | an · aus, nur bei neuen Aufnahmen | an |
+| Aufnahme › Zweck „Eigene“ | Umfang der eigenen Aufnahme | Eingabearten, Zusatzbilder ohne Eingabe, Programmkontext, nach dem Stopp (Editor öffnen · Ordner öffnen · nichts) – dieselben Angaben wie der Dialog „Eigener Detailgrad“ der Startseite | alles, Editor öffnen |
+| Aufnahme › Erinnerungen | Erinnern, wenn nichts mehr passiert | aus · nach 5 · 10 · 30 Minuten ([7.4](#74-hinweise-und-warnungen)) | 10 Minuten |
+| Aufnahme › Erinnerungen | Erinnern, dass die Privattaste noch an ist | nach 30 Sekunden · 1 Minute · 2 Minuten ([7.4](#74-hinweise-und-warnungen)) | 1 Minute |
+| Aufnahme › Erinnerungen | Leiste ohne Nachfrage ausblenden | an · aus, für den Ausweichmodus ([11.4](#114-ausweichmodus)) | aus |
+| Anleitungen | Sprache der Anleitungen | Deutsch · English; für neue Aufnahmen und Exporte; je Aufnahme im Editor umschaltbar | Deutsch |
+| Anleitungen | Anrede in deutschen Anleitungen | Sie · du | Sie |
+| Anleitungen | Textbausteine | „Verwalten …“, siehe [13.2](#132-einstellungen-exportieren-und-importieren) | – |
+| Anleitungen | Begriffe ersetzen | Liste „technischer Name → Ihr Begriff“ für alle automatischen Texte | leer |
+| Tastenkürzel | Belegung je Funktion | siehe [8.4](#84-eigene-belegung) | Funktionstasten |
+| Schutz und Speicher | Schutzstufe bei Eingaben | Schutznetz · Streng | Schutznetz |
+| Schutz und Speicher | Ausgeschlossene Programme | Anwendungen und Fenstertitel | vorbelegt (Passwortmanager, private Browserfenster) |
+| Schutz und Speicher | Aufnahmeordner | Ordner; vorhandene Aufnahmen bleiben, wo sie sind | `Sessions` neben der EXE, wenn der Ordner beschreibbar ist und in keinem Sync-Ordner liegt; sonst `%LOCALAPPDATA%\StepRecorder\Sessions` |
+| Erweitert › Für Entwickler | Mehr mitlesen: Fehlertexte der Ereignisanzeige, Inhalt der Zwischenablage, Protokolldateien | an · aus; jede Quelle schwächt den Schutz und wird während der Aufnahme angezeigt ([7.4](#74-hinweise-und-warnungen)) | aus |
+| Erweitert | Einstellungen mitnehmen | Exportieren, Importieren, siehe [13.2](#132-einstellungen-exportieren-und-importieren) | – |
+| Erweitert | Auf Auslieferungszustand zurücksetzen | Aufnahmen, Aufnahmeordner und „Zuletzt“ bleiben; wie ein Import zurücknehmbar | – |
+| Erweitert | Kommandozeile | „Kurzbefehl anlegen“ legt `steprec.cmd` neben das Programm ([02](02-architektur.md#betriebsarten)) | – |
 | Erweitert | Diagnose-Paket | siehe [13.3](#133-diagnose-paket) | – |
+
+**Vorgesehen, noch ohne Umsetzung (Soll oder Kann):** Muster für den Sitzungsnamen, Sitzung nach dem Stopp packen, Bildqualität „Speichersparend“, Bilder im Privatmodus aussetzen, Position der Leiste, Folgen des aktiven Monitors, Rahmenstärke und eigene Aufnahmeprofile ([13.1](#131-profile-bearbeiten)). Den Monitor bei „Ganzer Bildschirm“ wählt die Startseite unter „Mehr Optionen“.
 
 Einzelheiten:
 
@@ -944,7 +941,7 @@ Die Gruppe „Profile“ zeigt links die Liste der Aufnahmeprofile ([4.7](#47-au
 
 Profile, Vorlagen und Belegungen lassen sich als eine Datei weitergeben – etwa vom Helpdesk an alle, die Support-Fälle aufnehmen, oder vom einen Rechner auf den anderen. Export, Import, Sicherung und „Letzten Import zurücknehmen“ sind umgesetzt; die Kommandozeile bietet `settings export`, `settings import` und `settings reset`. Die Datei kennt in der Umsetzung sechs Teile: Tastenkürzel, Ausgeschlossene Programme, Dokumentvorlagen, Textbausteine, Modus „Eigene“ und Allgemeine Einstellungen (Sprachen, Darstellung, Anrede, Countdown, Signaltöne, Schutzstufe). Aufnahmeprofile und Stilvorlagen für Markierungen gibt es dort noch nicht; die folgenden Dialogbilder zeigen den Zielzustand.
 
-**Textbausteine** (Teil `textSnippets`, [08](08-viewer.md)) sind wiederkehrende Hinweise und Schritttexte des Autors: je Baustein ein Name (1 bis 60 Zeichen, einzeilig) und ein Text (bis 4000 Zeichen), höchstens 200. Verwaltet werden sie unter Einstellungen › Allgemein › „Textbausteine verwalten …“; der Dialog speichert sofort. Der Export-Dialog zeigt ihre Anzahl und kreuzt den Teil nur an, wenn es Bausteine gibt. Beim Import werden Bausteine **ergänzt oder bei gleichem Namen ersetzt, nie gelöscht**; sie schwächen den Schutz nicht und brauchen deshalb kein eigenes Häkchen. Ein ungültiger Baustein lässt den ganzen Teil aus, der Rest der Datei gilt. Zurücksetzen lässt die eigenen Bausteine stehen.
+**Textbausteine** (Teil `textSnippets`, [08](08-viewer.md)) sind wiederkehrende Hinweise und Schritttexte des Autors: je Baustein ein Name (1 bis 60 Zeichen, einzeilig) und ein Text (bis 4000 Zeichen), höchstens 200. Verwaltet werden sie unter Einstellungen › Anleitungen › Textbausteine; der Dialog speichert sofort. Der Export-Dialog zeigt ihre Anzahl und kreuzt den Teil nur an, wenn es Bausteine gibt. Beim Import werden Bausteine **ergänzt oder bei gleichem Namen ersetzt, nie gelöscht**; sie schwächen den Schutz nicht und brauchen deshalb kein eigenes Häkchen. Ein ungültiger Baustein lässt den ganzen Teil aus, der Rest der Datei gilt. Zurücksetzen lässt die eigenen Bausteine stehen.
 
 **Exportieren**
 
@@ -1026,29 +1023,29 @@ Unter „Erweitert“ erzeugt „Diagnose-Paket …“ eine ZIP-Datei für eine 
 
 ## 14 Erststart
 
-Beim ersten Start erscheint einmalig ein einziges Fenster. Es lässt sich überspringen und später über die Hilfe erneut aufrufen.
+Beim ersten Start erscheint einmalig ein einziges Fenster. Es erklärt das Programm in drei Schritten, fragt nur Sprache und Darstellung und lässt sich mit der Eingabetaste schließen.
 
 ```
-┌─ Willkommen ───────────────────────────────────────────────────────────────┐
-│ Der StepRecorder zeichnet Klicks, Tasten und Bilder auf –                  │
-│ nur nach dem Start einer Aufnahme und immer sichtbar.                      │
+┌─ Willkommen! Einmal zeigen genügt. ────────────────────────────────────────┐
+│   ● Aufnehmen            ✎ Überarbeiten           ⇪ Weitergeben            │
+│   Ein Klick, dann        Jeder Klick steht als    Als PDF, Word, HTML      │
+│   arbeiten Sie wie       Schritt mit Bild und     oder in eine E-Mail      │
+│   immer.                 Text da.                 kopiert.                 │
 │                                                                            │
-│  • Alles bleibt auf diesem Rechner. Das Programm nutzt kein Netzwerk.      │
-│  • Eingaben in Passwortfelder werden nicht gespeichert.                    │
-│  • In Terminal-, Remote- und VM-Fenstern ist nicht erkennbar, ob ein       │
-│    Passwort getippt wird. Dort hilft die Privattaste: Strg+Umschalt+F8.    │
+│   Sprache  [Wie Windows v]          Darstellung  [Dunkel v]                │
 │                                                                            │
-│ Aufnahmen speichern in:  D:\Werkzeuge\StepRecorder\Sessions    [Ändern]    │
+│ ⛨ Alles bleibt auf diesem Computer. Passwortfelder werden maskiert,        │
+│   Passwortmanager nie aufgezeichnet.                                       │
 │                                                                            │
-│ Start/Pause Strg+Umschalt+F9 · Stopp Strg+Umschalt+F10                     │
-│                                                                            │
-│ [Hinweise zu Datenschutz und Recht]                        [Los geht's]    │
+│ [Weitere Einstellungen …]                                    [Los geht’s]  │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Der vorgeschlagene Aufnahmeordner wird auf Sync-Ordner geprüft, bevor er angeboten wird; liegt er in einem, wird ein lokaler Ordner vorgeschlagen ([Abschnitt 13](#13-einstellungen)).
-- Die Standardkürzel werden gegen belegte Kombinationen und die installierten Tastaturlayouts geprüft ([8.3](#83-konflikte)).
-- Bei der ersten Aufnahme erklärt ein einmaliger Hinweis an der Leiste: „Diese Leiste erscheint in keinem Bild.“
+- Sprache und Darstellung wirken sofort im Fenster selbst.
+- „Weitere Einstellungen …“ führt auf die Seite Einstellungen – dort stehen Aufnahmeordner, Schutzstufe und Tastenkürzel.
+- Der Aufnahmeordner wird nach der Regel aus [Abschnitt 13](#13-einstellungen) gewählt – nie in einem synchronisierten Ordner; gefragt wird danach nicht.
+- Die Standardkürzel werden gegen belegte Kombinationen geprüft; ein belegtes Kürzel nennt die Startseite ([8.3](#83-konflikte)).
+- Bei der ersten Aufnahme nennt die Leiste den Schutz und das Kürzel zum Beenden ([7.2](#72-verhalten)).
 
 ## 15 Bedienabläufe mit Höchstzahl
 
@@ -1057,9 +1054,10 @@ Gezählt werden Klicks, Tastenkürzel und Ziehbewegungen ab sichtbarem Startfens
 | Nr. | Ablauf | Weg | Höchstzahl |
 |---|---|---|---|
 | A1 | Mit den letzten Einstellungen aufnehmen | Sofortaufnahme-Kürzel, oder Eingabetaste im Startfenster | 1 |
-| A2 | Ganzen Bildschirm aufnehmen | Kachel | 1 |
-| A3 | Eine Anwendung aufnehmen | Kachel, Fenster anklicken | 2 |
-| A4 | Bereich aufnehmen | Kachel, Rechteck aufziehen | 2 |
+| A2 | Ganzen Bildschirm aufnehmen | Kachel „Ganzer Bildschirm“ | 1 |
+| A3 | Eine Anwendung aufnehmen | Kachel „Ein Programm“, Fenster anklicken | 2 |
+| A4 | Bereich aufnehmen | Kachel „Ausschnitt“, Rechteck aufziehen | 2 |
+| A4b | Nur ein Bildschirmfoto | „Nur ein Bildschirmfoto“ oder Kürzel, Rechteck aufziehen | 2 |
 | A5 | Pause oder Fortsetzen | Kürzel oder Schaltfläche | 1 |
 | A6 | Stoppen und Ergebnis sehen | Kürzel oder Schaltfläche; der Viewer öffnet sich von selbst | 1 |
 | A7 | Marker setzen | Kürzel oder Schaltfläche | 1 |
@@ -1072,9 +1070,9 @@ Gezählt werden Klicks, Tastenkürzel und Ziehbewegungen ab sichtbarem Startfens
 | A14 | Leiste aus dem Weg räumen | Kürzel | 1 |
 | A15 | Aufnahme stoppen, wenn Leiste und Kürzel nicht erreichbar sind | EXE erneut starten, „Stoppen“ | 2 |
 | A16 | Mit einem anderen Profil aufnehmen | Profilauswahl öffnen, Profil wählen, Kachel | 3 |
-| A17 | Ziel angeben und aufnehmen | „Ziel der Aufnahme“ aufklappen, Texte tippen, Kachel oder Eingabetaste | 2 |
+| A17 | Ziel angeben und aufnehmen | „Mehr Optionen“ aufklappen (bei Support-Fall, KI-Spur und Fehler nachstellen unnötig), Texte tippen, Kachel | 2 |
 | A18 | Marker mit Typ setzen | Kürzel – oder Rechtsklick auf „Marker“ und Typ | 1, mit der Maus 2 |
-| A19 | Support-Aufnahme beginnen | Kachel „Support-Paket“, Texte tippen, „Aufnahme starten“; mit dem Befehl `support` entfällt die Kachel | 2, mit `support` 1 |
+| A19 | Support-Aufnahme beginnen | „Support-Fall“, Texte tippen, „Ganzer Bildschirm“; mit dem Befehl `support` (Soll) entfällt die Wahl des Zwecks | 2, mit `support` 1 |
 | A20 | Einstellungen exportieren | Einstellungen, Gruppe „Erweitert“, „Exportieren …“, „Speichern unter …“ mit Bestätigung | 5 |
 | A21 | Einstellungen importieren | Einstellungen, „Erweitert“, „Importieren …“, Datei wählen, „Importieren“ | 5, zuzüglich 1 je schwächender Änderung |
 
@@ -1093,13 +1091,13 @@ Die Abläufe A16 bis A21 gehören zu Funktionen der Priorität Soll. A1 bis A4 g
 
 | ID | Anforderung | Priorität | Abnahmekriterium |
 |---|---|---|---|
-| BED-001 | Startfenster mit drei Start-Kacheln | Muss | Start ohne Argument zeigt als Startknöpfe genau die Kacheln „Ganzer Bildschirm“, „Eine Anwendung“, „Bereich“; jede beginnt per Klick ihre Aufnahmeart. Die Kachel „Support-Paket“ (BED-150) ist kein Startknopf. |
-| BED-002 | Vorbelegung der letzten Wahl | Muss | Die zuletzt gewählte Kachel ist hervorgehoben und per Eingabetaste auslösbar; nach dem Erststart ist es „Ganzer Bildschirm“. |
+| BED-001 | Startfenster mit drei Startknöpfen | Muss | Start ohne Argument zeigt als Startknöpfe genau „Ganzer Bildschirm“, „Ein Programm“ und „Ausschnitt“; jeder beginnt per Klick seine Aufnahmeart. Der Zweck „Support-Fall“ (BED-150) führt zum Support-Start. |
+| BED-002 | Eingabetaste startet | Muss | „Ganzer Bildschirm“ ist hervorgehoben und per Eingabetaste auslösbar; der zuletzt verwendete Zweck ist vorbelegt. |
 | BED-003 | Höchstens zwei Aktionen bis zur Aufnahme | Muss | Ab sichtbarem Startfenster: Ganzer Bildschirm 1 Aktion, Anwendung 2, Bereich 2 (Abläufe A2 bis A4). |
 | BED-004 | Sofortaufnahme | Muss | Das Kürzel startet bei laufendem Programm ohne Dialog mit den letzten Einstellungen und dem zuletzt verwendeten Aufnahmeprofil; ist das Gemerkte nicht verfügbar, erscheint die Auswahl nach der Tabelle in 4.3 statt einer Fehlermeldung. |
 | BED-005 | Kurze Startzeit | Muss | Ohne Countdown liegt zwischen auslösender Aktion und erstem aufgezeichneten Ereignis höchstens 1,5 s (95 % von 50 Starts auf dem Referenzsystem A nach [03](03-aufzeichnungskern.md#leistungsbudgets)). |
-| BED-006 | Optionen je Kachel | Soll | Der Pfeil jeder Kachel öffnet ihre Optionen, ohne zu starten; die Wahl ist beim nächsten Programmstart erhalten. |
-| BED-007 | Liste „Zuletzt verwendet“ | Soll | Bis zu fünf zuletzt aufgenommene oder geöffnete Sitzungen mit Vorschaubild, Name, Schrittzahl, Dauer; ein Klick öffnet den Viewer. |
+| BED-006 | Optionen, ohne zu starten | Soll | „Mehr Optionen“ klappt Countdown, Bildschirm, Ziel-Angaben, Titel und den Umfang der Aufzeichnung auf, ohne zu starten. |
+| BED-007 | „Zuletzt“ | Soll | Die vier jüngsten Aufnahmen mit Vorschaubild, Titel, Zeit und Schrittzahl; ein Klick öffnet den Editor, ein Rechtsklick bietet Exportieren, Umbenennen, Weitergeben und Löschen. |
 | BED-008 | Eine Instanz, Notausgang | Muss | Erneuter Programmstart während einer Aufnahme zeigt ein Fenster mit „Stoppen“, „Pause“, „Weiter aufnehmen“; ohne Aufnahme kommt das vorhandene Fenster nach vorn. |
 | BED-009 | Countdown | Soll | 0, 3 oder 5 s wählbar, Standard 0; Esc bricht während des Countdowns ab, ohne eine Sitzung anzulegen. |
 | BED-010 | Bereich „Ganzer Bildschirm“ mit Monitor mit Aktivität | Muss | Bei Eingaben auf wechselnden Monitoren zeigt jeder Schritt das Bild des Monitors, auf dem die Eingabe stattfand; die Aufnahme bricht nicht ab. |
@@ -1110,16 +1108,16 @@ Die Abläufe A16 bis A21 gehören zu Funktionen der Priorität Soll. A1 bis A4 g
 | BED-015 | Fremdinhalte werden nicht gespeichert | Muss | In keinem Bild einer Anwendungs-Aufnahme ist Inhalt einer anderen Anwendung zu sehen; verdeckte Stellen sind neutral gefüllt und gekennzeichnet. |
 | BED-016 | Option „nur dieses Fenster“ | Soll | Mit der Option erscheinen andere Hauptfenster derselben Anwendung nicht in den Bildern. |
 | BED-017 | Bereich aufziehen | Muss | Rechteck ab 64 × 64 Pixel; die Größe wird während des Ziehens angezeigt; Standard: Start beim Loslassen. |
-| BED-018 | Bereich anpassen und wiederverwenden | Soll | Umgesetzt: Anpassmodus mit Verschieben, acht Griffen und Pfeiltasten (1 Pixel, mit Umschalt 10), Start erst mit der Eingabetaste; der letzte Bereich ist über den Link „Letzter Bereich“ wählbar. Einrasten an Fensterkanten ist nicht umgesetzt. |
+| BED-018 | Bereich anpassen und wiederverwenden | Soll | Umgesetzt: Anpassmodus mit Verschieben, acht Griffen und Pfeiltasten (1 Pixel, mit Umschalt 10), Start erst mit der Eingabetaste; der letzte Bereich ist über „Letzter Ausschnitt“ wählbar. Einrasten an Fensterkanten ist nicht umgesetzt. |
 | BED-019 | Umschalten während der Aufnahme | Muss | Über Leiste oder Kürzel nach Ablauf A13; die Aufnahme läuft weiter; im Protokoll steht ein `scope.change`. |
 | BED-020 | Anzeige „außerhalb des Aufnahmebereichs“ | Muss | Liegt das Eingabeziel außerhalb, zeigt die Leiste den Hinweis binnen 0,5 s; im Viewer steht eine Lücke dieses Grundes und kein Inhalt der Eingabe. |
 | BED-021 | Beendete Anwendung | Soll | Die Leiste meldet das Ende und bietet „Bereich wechseln“ und „Stopp“ an; startet dieselbe Anwendung erneut, wird sie ohne Zutun wieder aufgenommen. |
 | BED-022 | Hinweis auf die Trennung von Aufnehmen und Zeigen | Muss | Bei gewählter Anwendung oder gewähltem Bereich zeigt das Startfenster den Hinweis aus 5.5. |
 | BED-023 | Kennzeichnung nicht aufzeichenbarer Anwendungen | Soll | In Fensterwahl und Liste tragen Anwendungen mit Adminrechten ein Schildsymbol mit Erklärung; ausgeschlossene Anwendungen sind nicht wählbar. |
-| BED-030 | Elemente der Leiste | Muss | Die ausführliche Leiste enthält alle 13 Elemente der Tabelle in 7.1. |
+| BED-030 | Elemente der Leiste | Muss | Die Leiste enthält die Elemente der Tabelle in 7.1; Auge und Diktat erscheinen nur, solange sie etwas anzeigen; alles Übrige steht im Menü „⋯“. |
 | BED-031 | Leiste nimmt keinen Fokus | Muss | Ein Klick auf jedes Element der Leiste lässt Vordergrundfenster und Tastaturfokus unverändert; geprüft mit einer Schreibmarke in einem Textfeld und einem markierten Listeneintrag einer Testanwendung. |
 | BED-032 | Immer im Vordergrund, verschiebbar | Muss | Die Leiste liegt über allen Fenstern, lässt sich am Anfasser verschieben und erscheint beim nächsten Start an derselben Stelle. |
-| BED-033 | Kompaktform | Soll | Umschaltbar über das Menü; im Modus „automatisch“ schrumpft die Leiste nach 5 s ohne Mauskontakt. |
+| BED-033 | Kompaktform | entfallen | Gestrichen (Paket 39): Die Leiste hat nur noch eine, von vornherein schlanke Form; Seltenes steht im Menü „⋯“. |
 | BED-034 | Zustände eindeutig, nicht nur farblich | Muss | Aufnahme, Pause, Privatmodus sind in einer Graustufen-Darstellung von Leiste und Rahmen unterscheidbar. |
 | BED-035 | Rückmeldung zum letzten Schritt | Muss | Höchstens 1 s nach einer Eingabe zeigt die Meldezeile deren Kurzform nach 7.3; getippter Text erscheint nie im Wortlaut. |
 | BED-036 | Klartext-Hinweis | Muss | Erhält ein Klartext-Fenster den Fokus, erscheint der Hinweis mit dem Kürzel der Privattaste binnen 0,5 s und bleibt bis zum Fokuswechsel; bei ausgeblendeter Leiste erscheint er am Rahmen. In der Schutzstufe „Schutznetz“ nicht abschaltbar. |
@@ -1161,12 +1159,12 @@ Die Abläufe A16 bis A21 gehören zu Funktionen der Priorität Soll. A1 bis A4 g
 | BED-091 | Verhalten nach Stopp einstellbar | Soll | Die drei Varianten aus Abschnitt 13 wirken wie beschrieben. |
 | BED-092 | Aufnahme verwerfen | Soll | Nach Rückfrage endet die Aufnahme und der Aufnahmeordner liegt im Papierkorb; ohne Papierkorb nennt die Rückfrage das endgültige Löschen ausdrücklich, nie geschieht es still. Läuft die Aufnahme als weiterer Abschnitt einer bestehenden Sitzung, ist danach nur dieser Abschnitt verworfen: Er erscheint in keiner Ausgabe, das Journal ist nicht gekürzt, und die Sitzung mit ihren früheren Abschnitten ist unverändert vorhanden. |
 | BED-093 | Wiederherstellung nach Absturz | Muss | Nach hartem Beenden des Programms bietet der nächste Start die unvollständige Sitzung an; sie öffnet sich im Viewer bis zum letzten Schreibvorgang. |
-| BED-100 | Einstellungen | Muss | Das Einstellungsfenster enthält die Gruppen und Einstellungen der Tabelle in Abschnitt 13, ausgenommen die als Soll oder Kann gekennzeichneten; Änderungen wirken ohne Neustart. |
+| BED-100 | Einstellungen | Muss | Das Einstellungsfenster enthält die Gruppen und Einstellungen der Tabelle in Abschnitt 13, ausgenommen die als Soll oder Kann gekennzeichneten; Änderungen gelten sofort; für Darstellung und Sprache des Programms bietet die Seite „Jetzt neu starten“ an und kehrt danach dorthin zurück. |
 | BED-101 | Speicherort mit Sync-Warnung | Muss | Ein Aufnahmeordner unterhalb eines OneDrive-, Nextcloud-, Dropbox- oder Google-Drive-Ordners löst vor der Aufnahme die Warnung mit den drei Wahlmöglichkeiten aus. Der Standardordner ist `Sessions` neben der EXE, sofern beschreibbar und in keinem erkannten Sync-Ordner, sonst `%LOCALAPPDATA%\StepRecorder\Sessions`. |
 | BED-102 | Schutzstufe wählbar und sichtbar | Muss | Das Startfenster zeigt die Schutzstufe und nennt für „Schutznetz“ in einem Satz die Grenze bei Klartext-Fenstern; die Stufe ist dort und in den Einstellungen umschaltbar. |
 | BED-103 | Einstellungen portabel | Muss | Nach Nutzung aller Einstellungen enthält die Registry keinen Eintrag des Programms. |
 | BED-104 | Oberfläche auf Deutsch | Muss | Alle Texte der Aufnahme-Oberfläche liegen auf Deutsch vor. |
-| BED-105 | Oberfläche auf Englisch | Soll | Alle Texte liegen auch auf Englisch vor (Fenster, Meldungen, Kommandozeilen-Hilfe, MCP-Startmeldungen); die Sprache folgt Windows oder ist in den Einstellungen wählbar und gilt ab dem nächsten Start. Ein Test findet unübersetzte Texte; die Pseudo-Sprache `qps` macht sie sichtbar. |
+| BED-105 | Oberfläche auf Englisch | Soll | Alle Texte liegen auch auf Englisch vor (Fenster, Meldungen, Kommandozeilen-Hilfe, MCP-Startmeldungen); die Sprache folgt Windows oder ist in den Einstellungen wählbar und gilt nach einem Neustart, den die Einstellungen gleich anbieten. Ein Test findet unübersetzte Texte; die Pseudo-Sprache `qps` macht sie sichtbar. |
 | BED-106 | Einstellungen zurücksetzen | Kann | Umgesetzt (Einstellungen und `settings reset`): Der Auslieferungszustand wird hergestellt; Aufnahmeordner und „Zuletzt“-Liste bleiben; „Letzten Import zurücknehmen“ stellt den vorigen Stand her. Sichern und Laden leisten Export und Import (BED-160 bis BED-163). |
 | BED-110 | Erststart in einem Fenster | Soll | Der Erststart besteht aus einem Fenster, ist überspringbar und über die Hilfe erneut aufrufbar. |
 | BED-111 | Tastaturbedienung | Muss | Startfenster, Fensterliste, Bereichswahl, Kommentarfeld und Einstellungen sind ohne Maus vollständig bedienbar. |
@@ -1174,7 +1172,7 @@ Die Abläufe A16 bis A21 gehören zu Funktionen der Priorität Soll. A1 bis A4 g
 | BED-120 | Aufnahme über die Kommandozeile | Muss | `record` startet mit `--scope`, `--monitor`, `--app`, `--region` und `--out` die jeweilige Aufnahme; nach dem Ende steht der Pfad der Sitzung auf der Standardausgabe; `record --stop` beendet eine laufende Aufnahme. |
 | BED-121 | Anzeige auch bei Kommandozeilen-Aufnahme | Muss | Bei jeder mit `record` gestarteten Aufnahme sind Leiste und Rahmen sichtbar; es gibt keine Option, die das ändert. |
 | BED-122 | Weitere Optionen von `record` | Soll | `--region last`, `--window`, `--append`, `--title`, `--countdown`, `--protection`, `--fallback` und `--after-stop` wirken wie in 3.1 beschrieben; die Exit-Codes 5, 6 und 7 treten in den genannten Fällen auf. |
-| BED-130 | Ziel-Felder im Startfenster | Soll | Der aufklappbare Bereich bietet „Was wird gezeigt?“, „Erwartetes Ergebnis“ und „Bezug“; ausgefüllte Texte stehen nach der Aufnahme in `manifest.goal`, leere Felder fehlen dort. Nach dem Start sind die Felder leer. |
+| BED-130 | Ziel-Felder im Startfenster | Soll | „Worum geht es?“, „Erwartetes Ergebnis“ und „Bezug“ sind vorhanden – bei Support-Fall, KI-Spur und Fehler nachstellen stehen „Worum geht es?“ und „Bezug“ offen da, sonst alle unter „Mehr Optionen“; ausgefüllte Texte stehen nach der Aufnahme in `manifest.goal`, leere Felder fehlen dort. Nach dem Start sind die Felder leer. |
 | BED-131 | Ziel ist nie Pflicht | Soll | Mit leeren Feldern starten Kachel, Eingabetaste, Sofortaufnahme und `record` ohne Rückfrage; die Höchstzahlen der Abläufe A1 bis A4 sind unverändert erfüllt. |
 | BED-132 | Ziel über die Kommandozeile | Soll | `record --goal`, `--expected` und `--reference` ergeben dieselben Einträge in `manifest.goal` wie die Felder des Startfensters. |
 | BED-133 | Marker mit Typ | Soll | Die vier Typen `note`, `error`, `expected`, `important` lassen sich je über eine eigene Kürzel-Funktion ohne Oberfläche setzen (vorbelegt: F7, F1, F2 mit `Strg+Umschalt`); der Typ steht im `marker`-Ereignis und in der Meldezeile; ein offenes Menü der Testanwendung bleibt offen. |
@@ -1185,7 +1183,7 @@ Die Abläufe A16 bis A21 gehören zu Funktionen der Priorität Soll. A1 bis A4 g
 | BED-143 | Schwächerer Schutz wird angezeigt | Soll | Beginnt eine Aufnahme mit niedrigerer Schutzstufe oder eingeschaltetem Zwischenablage-Inhalt gegenüber den Einstellungen, zeigen Statuszeile des Startfensters, Profil-Editor und die Startmeldung der Leiste die Abweichung; bei ausgeblendeter Leiste erscheint sie am Rahmen. Sie lässt sich nicht abschalten. |
 | BED-144 | Profil in der Sitzung festgehalten | Soll | `manifest.profile` nennt den Profilnamen und die wirksamen Einstellungen; eine spätere Änderung des Profils ändert die Sitzung nicht. |
 | BED-145 | `record --profile` | Soll | Der Aufruf nimmt mit dem genannten Profil auf; Einzeloptionen gehen dem Profil vor; ein unbekannter Name endet mit Exit-Code 2; eine Abweichung nach BED-143 steht zusätzlich auf der Fehlerausgabe. |
-| BED-150 | Kachel „Support-Paket“ und Support-Start | Soll | Die Kachel öffnet den Support-Start mit Erklärung, den drei Ziel-Feldern und „Aufnahme starten“; es gilt das Profil „Support-Fall“; Ablauf A19. |
+| BED-150 | Zweck „Support-Fall“ und Support-Start | Soll | „Support-Fall“ zeigt auf der Startseite die Felder „Worum geht es?“ und „Bezug“ und führt nach dem Stopp über die Durchsicht zum ZIP-Paket; Ablauf A19. Der eigene Support-Start mit Erklärung und „Aufnahme starten“ ist noch nicht umgesetzt. |
 | BED-151 | Befehl `support` | Soll | `SebastiansStepRecorder.exe support` öffnet den Support-Start, ohne aufzunehmen; `--reference` belegt „Bezug“ vor, `--recipient-note` den Hinweis für den Empfänger; der Aufruf kehrt zurück, wenn der Ablauf endet, und nennt mit Exit-Code 0 den Pfad des Pakets, sonst endet er mit Exit-Code 5. |
 | BED-152 | Hinweise während der Support-Aufnahme | Soll | Die Meldezeile nennt einmal die Kürzel für die Marker „Fehler“ und „Erwartet“ und für Stopp; nach dem Stopp öffnet sich der geführte Ablauf aus [08](08-viewer.md#122-support-paket-geführter-ablauf). |
 | BED-160 | Einstellungen exportieren | Soll | Die Datei `StepRecorder-Einstellungen.json` enthält genau die angekreuzten Teile; eine Suche nach Benutzername, Rechnername und Benutzerprofilpfad des Testrechners sowie nach Sitzungs- und Zielpfaden ergibt keinen Treffer. |
@@ -1194,8 +1192,10 @@ Die Abläufe A16 bis A21 gehören zu Funktionen der Priorität Soll. A1 bis A4 g
 | BED-163 | Import prüft und sichert | Soll | Eine Datei mit ungültigen Werten, mit ausführbarem Inhalt in einer Vorlage oder mit höherer Hauptversion ändert nichts; unbekannte Teile werden übergangen und genannt; eine Belegung ohne Stopp-Kürzel wird nicht übernommen; „Letzten Import zurücknehmen“ stellt den vorigen Stand her. |
 | BED-164 | Diagnose-Paket | Soll | Die ZIP-Datei enthält Protokoll, Systemangaben und bereinigte Einstellungen; eine Suche nach Benutzername, Rechnername, Sitzungspfaden und Texten einer Testaufnahme ergibt keinen Treffer; Aufnahmen sind nie enthalten. |
 | BED-165 | Erinnerung „Aufnahme läuft noch“ | Soll | Nach der eingestellten Zeit ohne jede Eingabe erscheint der Text in der Meldezeile, das Symbol im Infobereich blinkt, bei ausgeblendeter Leiste ertönt ein Ton; höchstens dreimal je Leerlaufphase; in Pause, Sperre und Lücke nie; die Aufnahme läuft weiter. |
-| BED-166 | Letzter Bereich | Soll | Nach einer Bereichsaufnahme bietet das Startfenster „Letzter Bereich · B × H“, solange er auf den Monitoren passt; `record --scope region` ohne Rechteck öffnet die Bereichswahl, nie den ganzen Bildschirm; `--region last` nimmt einen unverändert passenden Bereich sofort, einen beschnittenen im Anpassmodus. |
-| BED-167 | Bibliothek im Startfenster | Soll | Knopf „Bibliothek“ und `Strg+L` öffnen die Sitzungsbibliothek; Vorschaubilder zeigen geschwärzte Stände (Leseschicht), nie Rohbilder. |
+| BED-166 | Letzter Bereich | Soll | Nach einer Bereichsaufnahme bietet das Startfenster „Letzter Ausschnitt · B × H“, solange er auf den Monitoren passt; `record --scope region` ohne Rechteck öffnet die Bereichswahl, nie den ganzen Bildschirm; `--region last` nimmt einen unverändert passenden Bereich sofort, einen beschnittenen im Anpassmodus. |
+| BED-167 | Bibliothek im Startfenster | Soll | „Aufnahmen“ in der Navigation, „Alle Aufnahmen“ und `Strg+L` öffnen die Sitzungsbibliothek; Vorschaubilder zeigen geschwärzte Stände (Leseschicht), nie Rohbilder. |
+| BED-168 | Nur ein Bildschirmfoto | Soll | „Nur ein Bildschirmfoto“ auf der Startseite und `Strg+Umschalt+F3` lassen ein Rechteck aufziehen und öffnen das Bild sofort im Editor, ohne dass eine Aufnahme läuft. |
+| BED-169 | Zweck in einem Satz | Soll | Unter der Zweckzeile steht, was aufgezeichnet wird und was nach dem Stopp geschieht; „Anpassen …“ übernimmt genau diesen Umfang nach „Eigene“. |
 
 ## 18 Offene Punkte
 

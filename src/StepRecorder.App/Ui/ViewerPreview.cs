@@ -66,10 +66,10 @@ sealed partial class ViewerWindow
             _imgModeBtn?.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
             return;
         }
-        InlineCommit(now: true);
+        InlineCommit();
         _pageMode = on;
         (on ? _pageModeBtn : _imgModeBtn)?.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
-        if (on) _tool = "select";
+        if (on) SelectTool("select");
         ShowStep();
         _status.Text = on ? Loc.L("Seitenansicht: so sieht die Anleitung als PDF aus – Klick auf einen Schritt wählt ihn, Doppelklick öffnet sein Bild.", "Page view: this is how the guide looks as a PDF – click a step to select it, double-click to open its image.") : _status.Text;
     }
@@ -82,7 +82,8 @@ sealed partial class ViewerWindow
         if (_pageView == null) return false;
         bool pages = (_pageMode || _cover) && PdfRaster.Available;
         _pageView.Visibility = pages ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var e in new FrameworkElement[] { _zoom, _paletteEl, _zoomBarEl, _imgCaptionPill }) if (pages) e.Visibility = Visibility.Collapsed; else if (!_cover) e.Visibility = Visibility.Visible;
+        if (pages || !_cover) StageParts(image: !pages, tools: !pages);
+        if (pages) _baTrack.Visibility = Visibility.Collapsed;
         foreach (var e in _imageOnly) e.Visibility = pages ? Visibility.Collapsed : Visibility.Visible;
         if (pages)
         {
@@ -98,6 +99,7 @@ sealed partial class ViewerWindow
     {
         _previewStale = true;
         if (PageViewShown) RequestPreview();
+        UpdateHint();
     }
 
     void RequestPreview(bool now = false)
@@ -114,6 +116,7 @@ sealed partial class ViewerWindow
         var cts = new CancellationTokenSource(); _previewCts = cts;
         int gen = ++_previewGen;
         string path = _path, lang = _view.Language;
+        var settings = AppSettings.Load();
         var cache = _previewCache;
         _previewBusy = true; _previewStale = false;
         if (_pageView.Document == null) _pageView.Message(Loc.L("Seiten werden aufgebaut …", "Building pages …"));
@@ -123,7 +126,7 @@ sealed partial class ViewerWindow
             var result = await Task.Run(() =>
             {
                 using var job = ExportJob.Begin(null, cts.Token);
-                using var v = SessionView.Open(path, headless: true, lang: lang);
+                using var v = FirstOpen.View(path, settings, headless: true, lang);
                 v.AuthorTextFallback = true;
                 var p = GuideExport.RenderPdf(v, new GuideOptions { Language = lang, ImageCache = cache, MissingTranslation = "other" });
                 cts.Token.ThrowIfCancellationRequested();
@@ -132,9 +135,9 @@ sealed partial class ViewerWindow
             });
             if (gen != _previewGen || _closed) { result.raster.Dispose(); return; }
             _pageView.SetDocument(result.p, result.raster);
-            _pageView.Banner(result.p.Unreviewed > 0 ? Loc.N(result.p.Unreviewed, "1 auffällige Eingabe ist ungeprüft – sie erscheint hier als Platzhalter; Export und Druck warten auf die Durchsicht.", "{0} auffällige Eingaben sind ungeprüft – sie erscheinen hier als Platzhalter; Export und Druck warten auf die Durchsicht.",
-                "1 flagged input is unreviewed – it appears as a placeholder here; export and printing wait for the review.", "{0} flagged inputs are unreviewed – they appear as placeholders here; export and printing wait for the review.") : null, result.p.Unreviewed > 0);
-            if (!_cover && Sel is { } s && !_pageView.IsVisible("s:" + s.Anchor)) _pageView.ScrollToKey("s:" + s.Anchor, false);
+            _pageView.Banner(result.p.Unreviewed > 0 ? Loc.N(result.p.Unreviewed, "1 ungeprüfte Eingabe steht hier als Platzhalter.", "{0} ungeprüfte Eingaben stehen hier als Platzhalter.",
+                "1 unreviewed input is shown as a placeholder here.", "{0} unreviewed inputs are shown as placeholders here.") : null, result.p.Unreviewed > 0);
+            if (!_cover && Sel is { } s && !_pageView.Shows("s:" + s.Anchor)) _pageView.ScrollToKey("s:" + s.Anchor, false);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -174,16 +177,17 @@ sealed partial class ViewerWindow
 
     async void PrintGuide()
     {
-        InlineCommit(now: true);
+        InlineCommit();
         if (!PdfRaster.Available) { Msg.Show(Loc.L("Zum Drucken fehlt der PDF-Renderer von Windows. Exportieren Sie ein PDF und drucken Sie es von dort.", "The Windows PDF renderer needed for printing is missing. Export a PDF and print it from there.")); return; }
         if (_view.UnreviewedCount > 0)
         {
-            if (Msg.Show(Loc.F("Drucken erst nach der Durchsicht\n\n{0} auffällige Eingaben sind noch nicht durchgesehen. Jetzt durchsehen?", "Printing only after the review\n\n{0} conspicuous inputs have not been reviewed yet. Review them now?", _view.UnreviewedCount), Loc.L("Drucken", "Print"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes) ShowReview();
+            if (Msg.Show(Loc.F("Drucken erst nach der Durchsicht\n\n{0} auffällige Eingaben sind noch nicht durchgesehen. Jetzt durchsehen?", "Printing only after the review\n\n{0} conspicuous inputs have not been reviewed yet. Review them now?", _view.UnreviewedCount), Loc.L("Drucken", "Print"), MessageBoxButton.YesNo, MessageBoxImage.Question, yes: Loc.L("Jetzt ansehen", "Review now"), no: Loc.L("Abbrechen", "Cancel")) == MessageBoxResult.Yes) ShowReview();
             return;
         }
         var dlg = new PrintDialog { UserPageRangeEnabled = true };
         if (dlg.ShowDialog() != true) return;
         string path = _path, lang = _view.Language;
+        var settings = AppSettings.Load();
         var cache = _previewCache;
         int dpi = 200;
         try
@@ -191,7 +195,7 @@ sealed partial class ViewerWindow
             var pages = await ExportProgressWindow.Run(this, Loc.L("Seiten werden für den Druck vorbereitet …", "Preparing pages for printing …"), (progress, ct) =>
             {
                 using var job = ExportJob.Begin(progress, ct);
-                using var v = SessionView.Open(path, headless: false, lang: lang);
+                using var v = FirstOpen.View(path, settings, headless: false, lang);
                 var p = GuideExport.RenderPdf(v, new GuideOptions { Language = lang, ImageCache = cache });
                 using var raster = PdfRaster.Open(p.Pdf);
                 var list = new List<byte[]>();

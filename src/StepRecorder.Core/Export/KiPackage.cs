@@ -560,6 +560,7 @@ public static class KiPackage
         if (view.MergeOf(st.Anchor) is { } mg)
             L(de ? $"- Anleitung: in der Anleitung zusammengefasst mit Schritt {mg.numbers.First()}–{mg.numbers.Last()} (Darstellung des Autors; hier stehen die einzelnen Schritte)"
                  : $"- Guide: combined in the guide with steps {mg.numbers.First()}–{mg.numbers.Last()} (author's presentation; the individual steps are listed here)");
+        else if (view.GuideNumber(st) is { Length: > 0 } gn && gn != st.Number.ToString()) L(de ? $"- Anleitung: dort Schritt {gn}" : $"- Guide: step {gn} there");
         if (j.Obj("input")?.Str("markerKind") is { } mk) { L((de ? "- Marker-Typ: " : "- Marker type: ") + mk); if (j.Obj("input")!.Str("label") is { } ml) L((de ? "- Marker-Text: " : "- Marker text: ") + Fmt.Quote(ml, lang, 200)); }
         if (j.Obj("ctx") is { } ctx) L((de ? "- Fenster: " : "- Window: ") + $"{Fmt.Quote(ctx.Str("title") ?? "", lang, 120)} ({ctx.Str("process")}){(j.Obj("frames").Str("m") is { } fm ? " · " + fm : "")}");
         if (compactSecondary) { L((de ? "- Beleg: " : "- Evidence: ") + Lvl(st.EvidenceLevel, lang)); L(); return; }

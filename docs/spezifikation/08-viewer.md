@@ -1,6 +1,6 @@
 # 08 – Viewer
 
-Status: Entwurf 0.1 · Stand: 2026-11-11
+Status: Entwurf 0.1 · Stand: 2026-12-22
 
 Der Viewer ist das Fenster, in dem der Autor eine Aufzeichnung ansieht, abspielt, bearbeitet, kommentiert und Teile daraus in andere Programme übernimmt. Er öffnet sich nach jeder Aufnahme von selbst. Dieses Dokument legt Aufbau, Funktionen, Kopierwege, Tastenkürzel und Geschwindigkeitsziele fest – dazu den Vergleich zweier Aufnahmen, das Ersetzen einzelner Abschnitte, das Verallgemeinern persönlicher Werte, die Qualitätshinweise, die Suche über alle Sitzungen und den geführten Weg zum Support-Paket. Wie Anleitungen als Datei ausgegeben werden, steht im [Anleitungs-Export](09-anleitungs-export.md).
 
@@ -83,12 +83,12 @@ Gezählt werden Klicks, Tastenkürzel und Ziehbewegungen bei geöffneter Sitzung
 | V10 | Kommentar zum Schritt | `K`, Text, `Strg+Eingabe` | 2 |
 | V11 | Schritt ausblenden | `Entf` | 1 |
 | V12 | Ablauf abspielen | `F5` | 1 |
-| V13 | Anleitung exportieren | `Strg+E`, Eingabetaste – oder `Strg+Umschalt+E` | 2 bzw. 1 |
+| V13 | Anleitung exportieren | „Exportieren“, Format – oder `Strg+Umschalt+E` (letzter Export noch einmal) | 2 bzw. 1 |
 | V14 | Zwei Aufnahmen vergleichen | `F7`, zweite Sitzung wählen | 2 |
 | V15 | Schritte neu aufnehmen und ersetzen | Schritte wählen, `Strg+R`, „Aufnahme starten“, nach der neuen Aufnahme Stopp | 4 |
 | V16 | Eigene Werte überall verallgemeinern | `Strg+Umschalt+G`, „Anwenden“ | 2 |
 | V17 | Qualitätshinweise durchgehen | `F8`, dann je Fundstelle `F4` | 1, zuzüglich 1 je Fundstelle |
-| V18 | Ziel der Aufnahme ändern | „Ändern“ in der Zielzeile, Text, `Strg+Eingabe` | 2 |
+| V18 | Ziel der Aufnahme ändern | Titelseite in der Schrittliste, Feld „Ziel“ anklicken, Text | 2 |
 | V19 | In allen Sitzungen suchen und die Fundstelle öffnen | `Strg+Umschalt+F`, Suchtext, Treffer anklicken | 2 |
 | V20 | Support-Paket nach der Aufnahme erstellen | „Weiter“, Eingaben prüfen, „Weiter“, „Paket erstellen“ | 4, zuzüglich 1 je auffälliger Eingabe |
 
@@ -116,7 +116,7 @@ V14 bis V20 und Kernablauf 3 gehören zu Funktionen der Priorität Soll. In V20 
 Weitere Festlegungen:
 
 - **Keine Dateizuordnung:** Ein Doppelklick auf eine `.steprec`-Datei öffnet den Viewer nicht von selbst. Dafür müsste das Programm die Registry ändern, und das tut es ohne Ausnahme nicht. Geöffnet wird per Drag & Drop, über „Zuletzt verwendet“ und über die Kommandozeile.
-- **Gepackte Sitzungen** (`.steprec`) öffnen sich direkt, aber nur zum Lesen: Eine Leiste „Schreibgeschützt (.steprec) – zum Bearbeiten bitte entpacken.“ mit der Schaltfläche „Entpacken …“ steht unter der Kopfleiste. Ansehen, Abspielen, Kopieren und Export funktionieren; Bearbeitungsstände gibt es nicht ([7.10](#710-bearbeitungsstände)). „Entpacken …“ legt eine bearbeitbare Aufnahme im Aufnahmeordner an (bei gleicher Aufnahme fragt das Programm nach) und öffnet sie anstelle des Archivs ([11](#11-sitzungen-verwalten)). Wie das Archiv aufgebaut ist und geprüft wird, regelt [04](04-datenformat.md).
+- **Gepackte Sitzungen** (`.steprec`) öffnen sich direkt, aber nur zum Lesen: Eine Leiste „Weitergegebene Datei (.steprec) – nur zum Lesen geöffnet.“ mit der Schaltfläche „Zum Bearbeiten übernehmen“ steht unter der Kopfleiste. Ansehen, Abspielen, Kopieren und Export funktionieren; Bearbeitungsstände gibt es nicht ([7.10](#710-bearbeitungsstände)). „Entpacken …“ legt eine bearbeitbare Aufnahme im Aufnahmeordner an (bei gleicher Aufnahme fragt das Programm nach) und öffnet sie anstelle des Archivs ([11](#11-sitzungen-verwalten)). Wie das Archiv aufgebaut ist und geprüft wird, regelt [04](04-datenformat.md).
 - **Nur lesen:** Liegt die Sitzung auf einem schreibgeschützten Datenträger oder stammt sie aus einer neueren Formatversion, öffnet sie sich mit einem Hinweisbalken; Ansehen, Abspielen und Kopieren funktionieren, Bearbeiten nicht. „Kopie zum Bearbeiten anlegen“ steht im Balken.
 - **Mehrere Sitzungen** öffnen sich in eigenen Fenstern. Wird eine bereits geöffnete Sitzung erneut geöffnet – etwa aus der Bibliothek –, kommt ihr Fenster nach vorn, auf Wunsch mit Sprung zu einem Schritt.
 - **Schließen** fragt nichts: Alles ist gespeichert. „Neue Aufnahme“ führt zurück zum Startfenster.
@@ -127,83 +127,97 @@ Weitere Festlegungen:
 ### 4.1 Überblick
 
 ```
-┌─ Datei im Editor speichern – Sebastians Step Recorder ─────────────────────────────────────────── – □ × ┐
-│ Datei Bearbeiten Schritt Bild Ansicht Prüfen Hilfe        ↶ ↷ │ ▷ Abspielen 👁 Vorschau ☑ Durchsicht │ ⧉ Kopieren v [Exportieren …] │
-├───────────────────────────┬──────────────────────────────────────────────────┬───────────────────────────┤
-│ [Schritte suchen] ⏱ ★     │ [Vorher|Nachher] [Ganzer Bildschirm v] 🖱 Mausmarken v   ‹ 2/4 › │ [Schritt|Technik]         │
-│ [Schritte|Mit Spur] [DE|EN]│ ┌──────────────────────────────────────────────┐ │ Text                      │
-│ 🗎 Titelseite und Einleitung│ │                                              │ │ ┌ Überschrift ──────────┐ │
-│ 1 [Bild] Menüpunkt „Datei“ │ │               Bild des Schritts              │ │ │ Anleitungstext        │ │
-│ 2 [Bild] „notiz.txt“ …     │ │                                              │ │ └───────────────────────┘ │
-│ 3  ⚠  Lücke: Pause         │ └──────────────────────────────────────────────┘ │ Hinweise · Einordnung ·   │
-│ 4 [Bild] Soll-Zustand      │                           [− 100 % + Einpassen] │ Bild in der Anleitung     │
-├───────────────────────────┴──────────────────────────────────────────────────┴───────────────────────────┤
-│ Schritt 2 von 4 · Automatisch gespeichert · Eingaben geprüft · Deutsch          11.11.2026 · 4 Hauptschritte │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Datei im Editor speichern – Sebastians Step Recorder ──────────────────────────────────────────────────────────┐
+│ Datei Bearbeiten Ansicht Hilfe   [Was möchten Sie tun?]   [<] [>] │ Prüfen (1) v │ Kopieren v │ [Exportieren v] │
+├─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ 1 Eingabe könnte vertraulich sein. Kurz ansehen, bevor Sie die Anleitung weitergeben.  [Jetzt ansehen]      [×] │
+├──────────────────────────────┬──────────────────────────────────────────────────┬───────────────────────────────┤
+│ [Schritte suchen]        [▽] │ [Bild|Seite] [Vorher|Nachher]    < 2 / 4 >   [⋯] │ Schritt 2 · Eingabe   [☆] [⋯] │
+│ Datei im Editor speichern    │    ┌───────────────────────────────────────────┐ │ ┌ Überschrift ─────────────┐  │
+│ 1 [Bild] Menüpunkt „Datei“   │[▲] │                                           │ │ │ Anleitungstext           │  │
+│ 2 [Bild] „notiz.txt“ …       │[↗] │             Bild des Schritts             │ │ └──────────────────────────┘  │
+│   ─── Pause · 3 Min. ───     │[▭] │                                           │ │ + Hinweis                     │
+│ 3 [Bild] „Speichern“ …       │[⋯] │                                           │ │ > Kapitel und Wichtigkeit     │
+│ 4 [Bild] Soll-Zustand        │    └───────────────────────────────────────────┘ │ > Bild in der Anleitung       │
+│                  [+ Einfügen]│                               [– 100 % +] [⤢]    │ > Technische Angaben          │
+├──────────────────────────────┴──────────────────────────────────────────────────┴───────────────────────────────┤
+│ Automatisch gespeichert                                                           4 Schritte · 3:41 · 1 Warnung │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Bereich | Inhalt | Ein- und ausblenden |
+| Bereich | Inhalt | Sichtbar |
 |---|---|---|
-| Kopfleiste | Menüleiste (Datei · Bearbeiten · Schritt · Bild · Ansicht · Prüfen · Hilfe) und rechts die häufigsten Befehle: Rückgängig, Wiederholen, Abspielen, Vorschau, Durchsicht, Kopieren, Exportieren | immer sichtbar |
-| Zielzeile (Soll) | Ziel der Aufnahme, erwartetes Ergebnis und Bezug ([4.4](#44-ziel-der-aufnahme-und-marker-typen)) | nur vorhanden, wenn ein Ziel angegeben ist; einklappbar |
-| Schrittliste (links) | Vorschaubild, Nummer, Schrittart, Kurztext, Kennzeichen; Lücken als eigene Zeilen | `Strg+B` |
-| Bildbereich (Mitte) | Werkzeugleiste, Bild, Umschalter für Vorher/Nachher/Änderung, Darstellung, Zoom | immer sichtbar |
-| Detailbereich (rechts) | Schritttext, Kommentare, Ziel, Eingabe, Wirkung, Belegstufe, technische Details | `Strg+I` |
-| Zeitleiste (unten) | Schritte, Lücken, Marker, Pausen auf der Zeitachse | `Strg+T` |
-| Statusleiste | Position, Speicherstatus, aktive Schwärzungen, Stand der Eingaben-Durchsicht, Sprache der Texte | immer sichtbar |
+| Kopfleiste | vier Menüs (Datei · Bearbeiten · Ansicht · Hilfe), das Suchfeld „Was möchten Sie tun?“, Rückgängig und Wiederholen, dazu die drei Tätigkeiten nach der Aufnahme: **Prüfen** (mit der Zahl ungeprüfter Eingaben), **Kopieren**, **Exportieren** | immer |
+| Vorschlagsleiste | höchstens **ein** Vorschlag, der gerade zur Aufnahme passt ([4.1b](#41b-hilfe-im-richtigen-moment)) | nur, wenn es etwas vorzuschlagen gibt |
+| Schrittliste (links) | Vorschaubild, Nummer, Kurztext, Kennzeichen nur bei Besonderheiten; Pausen als schmale Trennzeile | immer |
+| Bildbereich (Mitte) | Umschalter Bild/Seite und Vorher/Nachher, Blättern mit „3 / 11“, Menü „⋯“ mit Bildausschnitt, Mausmarken und Bildbefehlen; auf dem Bild Zeichenwerkzeuge und Zoom | immer |
+| Detailbereich (rechts) | Überschrift, Anleitungstext und Hinweise offen; „Kapitel und Wichtigkeit“, „Bild in der Anleitung“ und „Technische Angaben“ zugeklappt mit Zusammenfassung | immer |
+| Statusleiste | links die letzte Rückmeldung und der Speicherstand, rechts Zahl der Schritte, Dauer und offene Befunde der Qualitätsprüfung | immer |
 
-Die Trennlinien sind verschiebbar; was das Programm sich merkt, steht in [4.5](#45-fensterlage-und-gemerkter-zustand). Bei schmalem Fenster klappt zuerst der Detailbereich ein. `F11` zeigt nur das Bild.
+Die Trennlinien sind verschiebbar; was das Programm sich merkt, steht in [4.5](#45-fensterlage-und-gemerkter-zustand). Bei schmalem Fenster schrumpft das Suchfeld zuerst zum Symbol. `F11` zeigt nur das Bild. Eine Zeitleiste und eine eigene Zielzeile gibt es noch nicht (Soll); Ziel und Unterbrechungen stehen in „Über diese Aufnahme“ ([4.3](#43-über-diese-aufnahme)).
 
 ### 4.1a Menüführung
 
-- **Eine Heimat je Funktion:** Jede Funktion des Editors steht genau einmal in der Menüleiste. Befehlsknöpfe, Rechtsklick-Menüs und Tastenkürzel sind Abkürzungen dorthin und tragen denselben Namen, dasselbe Symbol und dasselbe Kürzel. Grundlage ist ein Befehlskatalog im Programm, aus dem auch die Kürzelübersicht (Hilfe › Tastenkürzel, `F1`) entsteht.
-- **Kurze Menüs:** höchstens etwa zehn Einträge, Gruppen durch Trennlinien, Tastenkürzel rechtsbündig in einer Spalte, „…“ bei Einträgen mit Dialog, Unumkehrbares (Endgültig schwärzen, Aufnahme verwerfen) zuletzt. Das Rechtsklick-Menü am Schritt folgt dem Menü „Schritt“ und fasst Kopieren, Bild und Einfügen in Untermenüs.
-- **Auswahl links, Eigenschaften rechts:** Ganz oben in der Schrittliste steht „Titelseite und Einleitung“. Ausgewählt zeigt die Mitte eine Vorschau der Titelseite mit der Gliederung; rechts stehen die Einstellungen der Anleitung (Titelseite, Einleitung und Texte, Aufbau, Bilder, Gestaltung, Seite (Word und PDF), Vorlage, weitere Aufnahmen). „Seite“ wählt das Seitenformat (A4 oder Letter, hoch oder quer) und eine eigene Word-Vorlage (`.dotx`/`.docx`; „Word-Vorlage wählen …“, „Entfernen“; Makrovorlagen werden mit einer Meldung abgelehnt) – Einzelheiten in [09 §4.4](09-anleitungs-export.md#44-dokumentrahmen) und [§7.3](09-anleitungs-export.md#73-eigene-formatvorlage). Bei einem Schritt zeigt der Reiter „Schritt“ die Karten Text · Hinweise · Einordnung · Bild in der Anleitung, der Reiter „Technik“ die technischen Angaben.
+- **Wenig auf einmal:** Dauerhaft sichtbar ist nur, was fast jeder braucht. Alles andere erscheint dort, wo es gerade gilt: Farben und Strichstärken erst mit einem Zeichenwerkzeug oder einer gewählten Zeichnung, die Formatleiste erst mit der Schreibmarke im Text, Sammelaktionen erst bei mehreren gewählten Schritten, „Zuschnitt entfernen“ erst nach einem Zuschnitt.
+- **Vier Menüs, drei Tätigkeiten:** Das Menü „Datei“ verwaltet die Aufnahme, „Bearbeiten“ enthält Untermenüs für Schritt, Bild, Kopieren und Prüfen, „Ansicht“ Seitenansicht, Bildausschnitt, Mausmarken, Filter, Textsprache und Vergleich, „Hilfe“ Befehlssuche und Kürzel. Rechts daneben öffnen **Prüfen**, **Kopieren** und **Exportieren** je eine kurze Liste. Rechtsklick-Menüs, Knöpfe und Tastenkürzel tragen überall denselben Namen, dasselbe Symbol und dasselbe Kürzel; Grundlage ist ein Befehlskatalog im Programm, aus dem auch die Kürzelübersicht (Hilfe › Alle Tastenkürzel, `F1`) entsteht.
+- **Befehlssuche** (`Strg+Umschalt+P` oder das Feld in der Kopfleiste): findet jeden Befehl nach Namen oder verwandten Wörtern, jedes Exportformat, einen Schritt nach seiner Nummer und Schritte nach ihrem Text. Leer zeigt sie, was zum gewählten Schritt passt, und zuletzt Benutztes.
+- **Kurze Menüs:** höchstens etwa zehn Einträge, Gruppen durch Trennlinien, Tastenkürzel rechtsbündig in einer Spalte, „…“ bei Einträgen mit Dialog, Unumkehrbares (Endgültig schwärzen, Aufnahme verwerfen) zuletzt. Ein Menü ist immer ganz zu sehen: Reicht der Platz unter und über dem Knopf nicht, rückt es auf den Bildschirm; ist es höher als der Bildschirm, lässt es sich rollen. Das Rechtsklick-Menü am Schritt beginnt mit Text und Hinweis und fasst Wichtigkeit, Verschieben, Kopieren, Bild, Einfügen, Teilen und Neu aufnehmen in Untermenüs.
+- **Auswahl links, Eigenschaften rechts:** Ganz oben in der Schrittliste steht die Anleitung selbst mit ihrem Titel („Titelseite, Einleitung, Gestaltung“). Ausgewählt zeigt die Mitte die Seiten der Anleitung; rechts stehen die Einstellungen als Abschnitte (Titelseite, Einleitung und Texte, Aufbau, Bilder, Gestaltung, Seite (Word und PDF), Weitere Bausteine, Status und Freigabe, Vorlage, Weitere Aufnahmen). Offen ist zunächst nur „Titelseite“; jeder zugeklappte Abschnitt nennt in einer Zeile, was eingestellt ist, und bleibt so, wie der Autor ihn verlässt. „Seite“ wählt das Seitenformat (A4 oder Letter, hoch oder quer) und eine eigene Word-Vorlage (`.dotx`/`.docx`; „Word-Vorlage wählen …“, „Entfernen“; Makrovorlagen werden mit einer Meldung abgelehnt) – Einzelheiten in [09 §4.4](09-anleitungs-export.md#44-dokumentrahmen) und [§7.3](09-anleitungs-export.md#73-eigene-formatvorlage).
+- **Mehrere Schritte gewählt:** Der Detailbereich zeigt dann statt der Felder die Sammelaktionen: zusammenfassen, ausblenden, Kapitel davor beginnen, Hinweis, Bilder, Wichtigkeit, neu aufnehmen.
+- **Tastatur in Dialogen:** `Esc` schließt jeden Dialog ohne Wirkung, `Eingabe` bestätigt; einzeilige Fragen (Name, Schrittnummer) haben ein einzeiliges Feld.
 - **Ein Begriff je Sache:** Hinweis (Kasten in der Anleitung; Arten Hinweis, Tipp, Achtung, Wichtig, Ergebnis, Intern), Kommentar (Bemerkung während der Aufnahme), Marker, Mausmarken (automatische Klick- und Tastenmarken), Zeichnungen (selbst gezeichnet), Bildausschnitt, Zuschnitt, Titelseite, Einleitung.
+
+### 4.1b Hilfe im richtigen Moment
+
+Statt alle Funktionen dauerhaft auszubreiten, nennt die Vorschlagsleiste unter der Kopfleiste höchstens einen nächsten Schritt (`NextSteps` im Kern). Die Reihenfolge ist die Dringlichkeit:
+
+| Vorschlag | Erscheint, wenn | Knöpfe |
+|---|---|---|
+| Eingaben ansehen | auffällige Eingaben noch nicht durchgesehen sind | „Jetzt ansehen“ |
+| Export aktualisieren | seit dem letzten Export etwas geändert wurde, das in der Datei fehlt | „Aktualisieren“ – dasselbe Format, dieselben Optionen, dieselbe Datei |
+| Gleich weitergeben | eine Aufnahme noch unbearbeitet und nicht exportiert ist | „PDF“, „Word“, „HTML“, „Kopieren“; wurde beim Öffnen aufgeräumt, auch „Ausgeblendete ansehen“ |
+| Aufräumen | überflüssige Schritte gefunden, aber noch nicht ausgeblendet sind | „Ansehen und ausblenden …“ |
+| Kapitel | ab 12 Schritten ohne Kapitel mehrere Programme beteiligt sind | „Vorschläge ansehen …“ |
+
+- „×“ blendet einen Vorschlag für diese Aufnahme dauerhaft aus. Die Einstellung „Vorschläge im Editor“ (Allgemein) schaltet die Leiste ganz ab; der Hinweis auf ungeprüfte Eingaben bleibt am Knopf „Prüfen“ sichtbar.
+- Schreibgeschützte Aufnahmen (`.steprec`) nennen hier stattdessen den Grund und den Ausweg („Zum Bearbeiten übernehmen“). Befehle, die etwas ändern würden, sagen dasselbe, statt still nichts zu tun.
 
 ### 4.2 Schrittliste
 
-- Jede Zeile zeigt Vorschaubild (drei Größen wählbar), Nummer in der Anleitung, Symbol der Schrittart und den Kurztitel des Schritts.
-- Kennzeichen an der Zeile: Kommentar vorhanden, Schwärzung vorhanden, Text geändert, Belegstufe „nur Eingabe“ oder „unbekannt“, ausgeblendet, verworfen, Marker.
-- **Lücken**, die Eingaben betreffen können, stehen als eigene, schraffierte Zeilen an ihrer zeitlichen Stelle, mit Ursache und Dauer (Schrittart „Lücke“, [05](05-schritterkennung.md#schrittarten)). Die übrigen – etwa ein einzelnes ausgelassenes Bild oder die Bedienung des Recorders – stehen in Zeitleiste und Lückenliste.
-- Der Umschalter **Haupt | Alle** zeigt nur Hauptschritte oder alle Schritte einschließlich Nebenschritten und Spurdaten ([05](05-schritterkennung.md#wichtigkeitsstufen)). Marker sind zusätzlich als Fähnchen sichtbar; das Fähnchen zeigt den Typ des Markers ([4.4](#44-ziel-der-aufnahme-und-marker-typen)). Ein Marker „Notiz“ ist ein Nebenschritt, die Typen „Fehler“, „Erwartet“ und „Wichtig“ sind Hauptschritte.
-- Kapitel erscheinen als einklappbare Überschriften.
-- **Reihenfolge:** Die Liste folgt der Reihenfolge der Anleitung, auch nach dem Umsortieren ([9.2](#92-aktionen)). Ausgeblendete Schritte behalten ihren Platz und erscheinen grau; „Nach oben“ und „Nach unten“ rechnen auf derselben Folge.
+- Jede Zeile zeigt Vorschaubild, Kurztitel und die **Nummer, die auch in der fertigen Anleitung steht** (`1`, `2` … oder mit Kapiteln `1.1`, `1.2` …). Schritte, die nicht in der Anleitung stehen – ausgeblendet, nebensächlich, in einem anderen aufgegangen –, haben keine Nummer. Über dem Bild steht dieselbe Nummer („3 / 11“); `Strg+G` springt zu ihr.
+- Kennzeichen erscheinen nur bei Besonderheiten: Hinweise mit Anzahl, „prüfen“ bei einer Warnung der Qualitätsprüfung ([12.1](#121-qualitätshinweise)), „ungeprüft“ bei einer auffälligen Eingabe, die noch niemand durchgesehen hat, Lesezeichen, lange Reaktionszeit (ab 2 s), ausgeblendet, zusammengefasst, ersetzt. Schrittart und Zeit stehen im Kurzhinweis beim Überfahren.
+- **Unterbrechungen** – Pause, Privatmodus, Arbeit außerhalb des Aufnahmebereichs, gesperrter Bildschirm – stehen als schmale Trennzeile mit Symbol und Dauer an ihrer zeitlichen Stelle („⏸ Pause · 3 Min.“, Schrittart „Lücke“, [05](05-schritterkennung.md#schrittarten)). Sie sind keine Schritte, tragen keine Nummer und fehlen in der Anleitung ([09 §4.1](09-anleitungs-export.md)). Ausgewählt nennt der Detailbereich Grund und Dauer und bietet an, an dieser Stelle einen Hinweis einzufügen. Hat die Aufzeichnung dagegen ungewollt etwas verpasst, meldet das zusätzlich die Qualitätsprüfung.
+- **Nebensächliches** (Nebenschritte und Spurdaten, [05](05-schritterkennung.md#wichtigkeitsstufen)) ist ausgeblendet; „Nebensächliches einblenden (n)“ im Filtermenü zeigt es, ebenso Ansicht › Liste filtern. Ein nebensächlicher Schritt sagt im Detailbereich, dass er in der Anleitung fehlt, und bietet „In die Anleitung aufnehmen“ an. Ein Marker „Notiz“ ist ein Nebenschritt, die Typen „Fehler“, „Erwartet“ und „Wichtig“ sind Hauptschritte ([4.4](#44-ziel-der-aufnahme-und-marker-typen)).
+- Kapitel erscheinen als Überschriften in der Liste.
+- **Reihenfolge:** Die Liste folgt der Reihenfolge der Anleitung, auch nach dem Umsortieren ([9.2](#92-aktionen)). Ziehen zeigt mit einer Linie, wo der Schritt landet, und nimmt bei Mehrfachauswahl alle gewählten mit. Ausgeblendete Schritte behalten ihren Platz und erscheinen grau; „Nach oben“ und „Nach unten“ rechnen auf derselben Folge.
 - **Zusammengefasste Schritte** ([9.2](#92-aktionen)): Der führende Schritt trägt das Kennzeichen „N zusammengefasst“, die übrigen Mitglieder „→ Schritt N“.
-- **Qualität:** Ein Schritt mit einer Warnung der Qualitätsprüfung trägt ein Kennzeichen mit der Regelnummer ([12.1](#121-qualitätshinweise)).
-- Nummeriert sind die sichtbaren Hauptschritte in der Reihenfolge der Anleitung. Die Kennung des Schritts (etwa `s1734`) ändert sich nie und steht in den technischen Details; über sie lassen sich Anleitung und KI-Protokoll einander zuordnen.
+- **Bilder in die Liste:** Bilddateien aus dem Explorer, Bilder aus dem Browser oder ein kopiertes Bild (`Strg+V`) werden an der Einfügestelle zu eigenen Schritten – je Bild einer.
+- Die Kennung des Schritts (etwa `s1734`) ändert sich nie und steht in den technischen Angaben; über sie lassen sich Anleitung und KI-Protokoll einander zuordnen. Das KI-Paket und der MCP-Server zählen weiter in der Reihenfolge der Aufnahme und nennen die Nummer der Anleitung zusätzlich ([06](06-ki-export-und-mcp.md)).
 
-### 4.3 Sitzungsübersicht
+### 4.3 Über diese Aufnahme
 
-Ein Klick auf das Info-Symbol neben dem Titel öffnet die Übersicht der Sitzung:
+„Prüfen › Über diese Aufnahme …“ (früher „Übersicht und Vollständigkeit“) beantwortet in einem kleinen Fenster, was man über die Aufnahme wissen will – in ganzen Worten, nur mit Zeilen, die etwas zu sagen haben:
 
-- Dauer, Zahl der Schritte (Haupt/alle), beteiligte Anwendungen, Aufnahmebereich, Monitore.
-- **Vollständigkeitsbericht** mit beiden Aussagen: Buchführung und Belegqualität ([05](05-schritterkennung.md)).
-- Liste aller Lücken mit Grund und Dauer; ein Klick springt zur Stelle.
-- Datenschutz: Zahl maskierter Eingaben, Schwärzungen, Stand der Eingaben-Durchsicht; Vermerk, falls im Ausweichmodus aufgenommen wurde.
-- Speichergröße der Sitzung.
-- Schaltflächen: Export, KI-Paket erzeugen ([06](06-ki-export-und-mcp.md#31-erzeugen-viewer-und-kommandozeile)), Im Explorer zeigen.
-- Aufnahmeprofil der Sitzung und – falls die Aufnahme schwächer schützte als die Einstellungen – worin ([07](07-aufnahme-bedienung.md#47-aufnahmeprofile)); Ziel der Aufnahme mit „Ziel hinzufügen“ bzw. „Ändern“ (Soll).
-- Aufnahmeabschnitte der Sitzung: Fortsetzungen, Neuaufnahmen mit dem, was sie ersetzen, nicht verwendete Neuaufnahmen und verworfene Abschnitte – diese nur mit Zeitpunkt und der Aktion „Wieder aufnehmen“, nie mit Inhalt ([9.3](#93-abschnitt-neu-aufnehmen-und-ersetzen)) (Soll).
+| Zeile | Inhalt |
+|---|---|
+| Aufgenommen | Datum, Uhrzeit, Dauer und Zweck der Aufnahme |
+| Anleitung | Zahl der Schritte; was nicht darin steht (ausgeblendet, nebensächlich, Unterbrechungen) |
+| Programme | beteiligte Programme mit ihrem sichtbaren Namen, häufigste zuerst |
+| Ziel, Erwartet, Bezug | Angaben des Autors mit „Ändern“ ([4.4](#44-ziel-der-aufnahme-und-marker-typen)) |
+| Datenschutz | nicht aufgezeichnete geschützte Eingaben, Schwärzungen, verallgemeinerte Werte; „n Eingaben durchsehen“ öffnet die Durchsicht |
+| Unterbrochen | jede Unterbrechung mit Grund, Dauer und Stelle („Pause · 3 Min. · nach Schritt 2“); ein Klick springt dorthin |
+| Speicher | Größe auf der Festplatte |
+
+- Zugeklappt darunter: **Technische Einzelheiten** mit dem Vollständigkeitsbericht – Buchführung und Belegqualität ([05](05-schritterkennung.md)) –, Bildern, Wartezeiten, der Angabe, ob die Aufnahme regulär endete, Programmversion, Schutzstufe und Ort.
+- Schaltfläche „Ordner öffnen“, bei Archiven „Datei zeigen“.
+- Noch nicht vorhanden (Soll): Aufnahmebereich und Monitore und – falls die Aufnahme schwächer schützte als die Einstellungen – worin ([07](07-aufnahme-bedienung.md#47-aufnahmeprofile)); Aufnahmeabschnitte mit „Wieder aufnehmen“ ([9.3](#93-abschnitt-neu-aufnehmen-und-ersetzen)).
 
 ### 4.4 Ziel der Aufnahme und Marker-Typen
 
-**Ziel im Sitzungskopf (Soll).** Hat der Autor ein Ziel angegeben ([07](07-aufnahme-bedienung.md#48-ziel-der-aufnahme)), steht es als Zielzeile unter der Kopfleiste:
+**Ziel der Aufnahme.** Ziel, erwartetes Ergebnis und Bezug ([07](07-aufnahme-bedienung.md#48-ziel-der-aufnahme)) stehen auf der Titelseite im Detailbereich unter „Einleitung und Texte“ und lassen sich dort jederzeit eintragen, ändern oder leeren – auch wenn beim Aufnehmen nichts angegeben war (dann hinter dem Knopf „Ziel und erwartetes Ergebnis“, damit drei leere Felder nicht stören). „Über diese Aufnahme“ zeigt sie mit „Ändern“.
 
-```
-┌─ 2026-11-11 14.30 – Editor – notiz.txt ──────────────────────────────────────────────┐
-│ [Neue Aufnahme] [Abspielen]  Suche: [__________] [Filter v]  [Kopieren v] [Export v] │
-├──────────────────────────────────────────────────────────────────────────────────────┤
-│ Ziel: Rechnung als PDF speichern · Erwartet: Die PDF-Datei liegt im Ordner           │
-│ „Rechnungen“ · Bezug: Ticket 4711                                           [Ändern] │
-├──────────────────────────────────────────────────────────────────────────────────────┤
-│ SCHRITTE  23  ...                                                                    │
-└──────────────────────────────────────────────────────────────────────────────────────┘
-```
-
-- Die Zielzeile zeigt, was vorhanden ist: „Ziel“, „Erwartet“, „Bezug“. Lange Texte sind gekürzt; ein Klick klappt sie auf.
-- **Ändern** macht die drei Felder bearbeitbar; `Strg+Eingabe` schließt ab, `Esc` verwirft. Hat die Sitzung noch kein Ziel, legt „Ziel hinzufügen“ in der [Sitzungsübersicht](#43-sitzungsübersicht) eines an.
-- Die Änderung steht im Overlay: `edits.goal` überlagert `manifest.goal` Feld für Feld ([04](04-datenformat.md#edits-goal)). Die Aufnahme bleibt unverändert. Ein geleertes Feld nimmt die Angabe aus allen Ausgaben; „Auf den Stand der Aufnahme zurücksetzen“ entfernt die Änderung.
+- Die Änderung steht im Overlay: `edits.goal` überlagert `manifest.goal` Feld für Feld ([04](04-datenformat.md#edits-goal)). Die Aufnahme bleibt unverändert; wird ein Feld wieder wie aufgenommen, verschwindet die Überlagerung. Ein geleertes Feld nimmt die Angabe aus allen Ausgaben. `Strg+Z` nimmt die Änderung zurück.
+- Ein geänderter Text gilt als ungeprüft und erscheint wieder in der Durchsicht, falls er auffällig ist.
 - Ziel, erwartetes Ergebnis und Bezug sind **Texte des Autors**: Sie stehen in der [Durchsicht der Eingaben](#13-durchsicht-der-eingaben), lassen sich schwärzen und verallgemeinern und sind über die Suche auffindbar. Ein KI-Agent kann sie nicht schreiben.
 - In den Ausgaben erscheinen sie stets als Angabe des Autors, nie als Beobachtung: im Kopf des KI-Pakets ([06](06-ki-export-und-mcp.md#76-angaben-des-autors-ziel-der-aufnahme-und-marker)) und – wenn die Option gesetzt ist – am Anfang der Anleitung ([09](09-anleitungs-export.md#46-ziel-marker-neuaufnahmen-und-platzhalter)).
 
@@ -231,9 +245,10 @@ Das Programm merkt sich, wie der Autor arbeitet, damit er an der Stelle weiterma
 | Was | Gilt für | Verhalten |
 |---|---|---|
 | Fensterlage und -größe, Maximierung | Startfenster, Editor, „Alle Aufnahmen“ (je Fenster) | Das Fenster öffnet dort, wo es geschlossen wurde. Die Lage wird an die heutigen Monitore und ihre Skalierung angepasst: Fehlt der Monitor oder ist die Fläche kleiner, rückt das Fenster in den sichtbaren Bereich. |
-| Breite der Schrittliste und des Detailbereichs, gewählter Reiter im Detailbereich | alle Aufnahmen | Wie zuletzt eingestellt, soweit die Mindestbreiten es erlauben. |
+| Breite der Schrittliste und des Detailbereichs, auf- und zugeklappte Abschnitte im Detailbereich | alle Aufnahmen | Wie zuletzt eingestellt, soweit die Mindestbreiten es erlauben. |
+| Weggeklickte Vorschläge, letzter Export (Format, Optionen, Datei) | je Aufnahme | Ein weggeklickter Vorschlag kommt nicht wieder; „Aktualisieren“ schreibt dieselbe Datei neu. |
 | Zuletzt gewählter Schritt | je Aufnahme | Eine Aufnahme öffnet am zuletzt gewählten Schritt. |
-| Filter „Alle“ (statt „Haupt“) und Bildansicht (Darstellung) | je Aufnahme | Wie zuletzt eingestellt. |
+| Filter „Nebensächliches einblenden“ und Bildansicht (Darstellung) | je Aufnahme | Wie zuletzt eingestellt. |
 
 - Der Zustand der letzten 50 Aufnahmen bleibt erhalten, ältere fallen weg.
 - Beim Öffnen aus der Bibliothek oder aus einem Suchtreffer hat der gewünschte Schritt Vorrang vor dem gemerkten.
@@ -323,7 +338,9 @@ Die Galerie zeigt die Bilder aller Schritte als Raster – für den schnellen Ü
 
 ### 5.6 Suche und Filter
 
-*Reaktionszeiten (Paket 9 aus [12](12-entwickler-fahrplan.md)):* Schritte, nach denen die Anwendung mindestens 0,5 s brauchte, tragen in der Schrittliste ein Abzeichen mit der Wartezeit (ab 2 s hervorgehoben, Tooltip mit erster Reaktion und „bereit nach“). Der Umschalter mit der Stoppuhr neben der Suche (auch Ansicht › Nur langsame Schritte) zeigt nur Schritte ab 2 s. Der Detailbereich nennt unter „Warten“ zusätzlich die erste Reaktion; die Sitzungsübersicht die Summe aus Wartezeit der Anwendung und Denkzeit sowie die Zahl langsamer Schritte. Der Vergleich (5.9) meldet deutlich verschiedene Reaktionszeiten als Unterschied „Reaktion a → b“.
+*Reaktionszeiten (Paket 9 aus [12](12-entwickler-fahrplan.md)):* Wie lange die Anwendung nach einem Schritt brauchte, steht in „Technische Angaben“ (erste Reaktion, bereit nach) und im Kurzhinweis der Liste; ab 2 s trägt die Zeile ein Abzeichen mit der Wartezeit. „Nur langsame Schritte“ im Filtermenü zeigt nur diese. „Über diese Aufnahme“ nennt unter den technischen Einzelheiten die Summe aus Wartezeit der Anwendung und Denkzeit sowie die Zahl langsamer Schritte. Der Vergleich (5.9) meldet deutlich verschiedene Reaktionszeiten als Unterschied „Reaktion a → b“.
+
+*Filtermenü:* Der Trichter neben der Suche bietet „Nebensächliches einblenden“, „Nur Lesezeichen“, „Nur ungeprüfte Eingaben“ und „Nur langsame Schritte“ – jeweils mit der Zahl der Schritte, die sich ergeben. Ein aktiver Filter färbt den Trichter und steht als kleine Schaltfläche mit „×“ über der Liste; ist die Liste leer, sagt sie warum und bietet „Alle Schritte zeigen“ an. Der Umschalter „DE | EN“ für die Textsprache steht nur dort, wenn die zweite Sprache im Spiel ist (gerade gewählt oder mit eigenen Texten); sonst wählt „Ansicht › Textsprache“ die Sprache.
 
 - **Suche** (`Strg+F`) durchsucht Überschrift und Text der Schritte (Anleitungs- und Protokolltext, eigene Texte), die Titel und Texte der Kapitel, Elementnamen, getippten Text, Fenstertitel, Kommentare einschließlich interner Notizen und die Text-Schnappschüsse neuer Fenster. Treffer sind in der Schrittliste hervorgehoben; `F3` und `Umschalt+F3` springen weiter.
 - **Suchregeln:** Ohne Beachtung der Groß- und Kleinschreibung. Mehrere durch Leerzeichen getrennte Wörter müssen **alle** vorkommen (UND); Wörter in Anführungszeichen („…“ oder "…") suchen die genaue **Wortfolge**. Mehrfache Leerzeichen und Zeilenumbrüche zählen als ein Leerzeichen. Dieselben Regeln gelten in der Kürzelübersicht (`F1`) und in der Bibliothek ([11.2](#112-volltextsuche-über-alle-sitzungen)).
@@ -333,15 +350,15 @@ Die Galerie zeigt die Bilder aller Schritte als Raster – für den schnellen Ü
 ### 5.7 Lücken und Unsicherheit
 
 - Lücken stehen in Zeitleiste und Lückenliste, die meisten auch in der Schrittliste ([4.2](#42-schrittliste)) – jeweils mit dem Ursachentext aus [05](05-schritterkennung.md#textvorlagen), etwa „Arbeit außerhalb des Aufnahmebereichs; nicht aufgezeichnet“.
-- Die Belegstufe (belegt, nur Eingabe, unbekannt) steht im Detailbereich und als Kennzeichen an der Zeile, wenn sie nicht „belegt“ ist. Überfahren zeigt die Begründung aus der Belegzeile ([05](05-schritterkennung.md#belegstufen)), etwa „Ziel nicht bestätigt“.
+- Die Belegstufe (belegt, nur Eingabe, unbekannt) steht im Detailbereich unter „Technische Angaben“ und als Kennzeichen an der Zeile, wenn sie nicht „belegt“ ist. Überfahren zeigt die Begründung aus der Belegzeile ([05](05-schritterkennung.md#belegstufen)), etwa „Ziel nicht bestätigt“.
 - Maskierte Eingaben erscheinen als „Eingabe maskiert (8 Tastenanschläge)“.
-- Der Filter „zu prüfen“ führt den Autor zu allen Stellen, an denen er genauer hinsehen sollte.
+- Der Filter „Nur ungeprüfte Eingaben“ und die Qualitätsprüfung (`F8`, [12.1](#121-qualitätshinweise)) führen den Autor zu allen Stellen, an denen er genauer hinsehen sollte.
 
 ### 5.8 Technische Details
 
-Eingeklappt im Detailbereich; für Autoren, die es genau wissen wollen:
+Eingeklappt im Detailbereich als „Technische Angaben“; für Autoren, die es genau wissen wollen. Die zugeklappte Zeile nennt nur Uhrzeit und Programm:
 
-- Kennung des Schritts und seine Beschreibung im Protokollstil mit Belegzeile – so, wie er im KI-Protokoll steht –, dazu die neutrale Kurzform der Aktion ([05](05-schritterkennung.md#aktionsvokabular)).
+- Kennung des Schritts – seine Nummer in der Aufnahme, wie KI-Paket, MCP und Kommandozeile ihn nennen – und seine Beschreibung im Protokollstil mit Belegzeile – so, wie er im KI-Protokoll steht –, dazu die neutrale Kurzform der Aktion ([05](05-schritterkennung.md#aktionsvokabular)).
 - Rohereignisse des Schritts als Tabelle (Nummer, Zeit, Art, Kurzfassung).
 - Alle Eigenschaften des Zielelements und des Fensters.
 - Bilder des Schritts mit Kennung, Zeit und Rolle.
@@ -403,12 +420,12 @@ Der Vergleich stellt zwei Sitzungen desselben Ablaufs nebeneinander und zeigt, w
 
 Die Mitte zeigt wahlweise das Bild des Schritts oder die **Seiten der fertigen Anleitung** – so, wie das PDF sie enthält ([13](13-handbuch-fahrplan.md), Paket 20).
 
-- **Umschalten:** „Bild | Seite“ über dem Bild, `Strg+F2`, Knopf „Seitenansicht“ in der Kopfleiste oder „Ansicht → Seitenansicht“. Der Eintrag „Titelseite und Einleitung“ zeigt immer die Seiten von vorn.
+- **Umschalten:** „Bild | Seite“ über dem Bild, `Strg+F2` oder „Ansicht › Seitenansicht“. Der oberste Eintrag der Schrittliste (Titelseite) zeigt immer die Seiten von vorn.
 - **Aktualität:** Nach jedem Speichern wird das PDF nach einer kurzen Pause neu aufgebaut, im Hintergrund und abbrechbar. Gerenderte Schrittbilder bleiben im Arbeitsspeicher, solange sich weder das Bild noch Schwärzungen, Verallgemeinerungen oder die Durchsicht ändern; auf die Platte kommt nichts. Die Lage im Dokument bleibt beim Aktualisieren erhalten.
 - **Auswahl in beide Richtungen:** Ein Klick auf einen Schritt in den Seiten wählt ihn in der Liste, ein Doppelklick wechselt zu seinem Bild. Wird ein Schritt gewählt, springt die Seitenansicht zu ihm und umrandet ihn kurz. Schritte angehängter Aufnahmen sind sichtbar, aber nur in ihrer eigenen Aufnahme bearbeitbar.
 - **Ungeprüfte Eingaben** erscheinen in der Seitenansicht als Platzhalter; ein Hinweisband sagt das. Export und Druck warten weiter auf die Durchsicht.
 - **Zoom:** Seitenbreite (Standard), `Strg+Mausrad`, `Strg+Plus`/`Strg+Minus`, `Strg+0` ganze Seite, `Strg+1` Seitenbreite. Seiten werden erst gerastert, wenn sie sichtbar werden.
-- **Drucken** (`Strg+P`, „Datei → Drucken …“): nach der Durchsicht; Windows-Druckdialog mit Seitenbereich; die Seiten werden mit 200 dpi im Hintergrund vorbereitet, mit Fortschritt und Abbrechen.
+- **Drucken** (`Strg+P`, „Datei › Drucken …“ oder „Exportieren › Drucken …“): nach der Durchsicht; Windows-Druckdialog mit Seitenbereich; die Seiten werden mit 200 dpi im Hintergrund vorbereitet, mit Fortschritt und Abbrechen.
 - **Rückfall:** Fehlt der PDF-Renderer von Windows (`Windows.Data.Pdf`, etwa auf Windows Server ohne Desktopdarstellung), bleibt die nachgebaute Titelseite; „Vorschau im Browser“ und der PDF-Export funktionieren weiter.
 
 ## 6 Abspielen
@@ -487,7 +504,7 @@ Die Ausgabe der Wiedergabe als GIF oder Video ist Kann.
 | Spotlight | `U` | Alles außer einem Bereich abdunkeln | Die Strichstärke bestimmt die Abdunklung: dünn 0,4, mittel 0,55, dick 0,7 | Kann |
 | Freihand | `F` | Freie Linie; beim Loslassen wird sie geglättet | Farbe, Stärke | Kann |
 
-Die Werkzeugleiste ordnet die Werkzeuge in drei Spalten, darunter die Farbpalette. Umgesetzt sind alle Werkzeuge der Tabelle bis auf den Kommentar-Pin; die Tasten stehen auch in der Kürzelübersicht (`F1`, [15](#15-tastenkürzel)). Beim Anklicken wird ein Spotlight zuletzt geprüft, weil es große Flächen deckt; Markierungen darunter bleiben erreichbar.
+Die Werkzeugleiste ist eine schmale Spalte am linken Bildrand mit den häufigsten Werkzeugen – Auswahl, Pfeil, Rechteck, Markierstift, Text, Nummer, Schwärzen, Zuschneiden; die übrigen stehen unter „⋯“, und das zuletzt daraus gewählte bleibt sichtbar. Farben, Strichstärke, Stil und Löschen erscheinen erst mit einem Zeichenwerkzeug oder einer gewählten Zeichnung als kleine Leiste unter dem Bild; einfarbige Werkzeuge wie Schwärzen zeigen keine Farben. Umgesetzt sind alle Werkzeuge der Tabelle bis auf den Kommentar-Pin; die Tasten stehen auch in der Kürzelübersicht (`F1`, [15](#15-tastenkürzel)). Beim Anklicken wird ein Spotlight zuletzt geprüft, weil es große Flächen deckt; Markierungen darunter bleiben erreichbar.
 
 Automatische Markierungen sind keine Werkzeuge, sondern Schalter:
 
@@ -496,30 +513,30 @@ Automatische Markierungen sind keine Werkzeuge, sondern Schalter:
 | Klickmarke | `I` | Zeigt die aufgezeichnete Klickstelle. Ein- und ausblendbar, im Stil änderbar, aber nicht verschiebbar – sie soll zeigen, wo wirklich geklickt wurde. |
 | Elementrahmen | `E` | Rahmen um das erkannte Zielelement. Ein- und ausblendbar; fehlt, wenn kein zuverlässiges Rechteck vorliegt. |
 | Mauszeiger | – (Menü) | Zeigt den aufgezeichneten Zeiger in seiner Form. Ein- und ausblendbar, Größe wählbar. |
-| Schrittnummer | – (Menü) | Setzt die Nummer des Schritts, wie sie in der Anleitung steht (z. B. „2.3“), als Marke an die Stelle der Aktion. Ein- und ausblendbar (Ansicht → Mausmarken), Standard aus. Im KI-Paket nie. |
+| Schrittnummer | – (Menü) | Setzt die Nummer des Schritts, wie sie in der Anleitung steht (z. B. „2.3“), als Marke an die Stelle der Aktion. Ein- und ausblendbar (Ansicht › Mausmarken), Standard aus. Im KI-Paket nie. |
 
 Bedienung der Werkzeuge:
 
 - Zeichnen durch Ziehen. `Umschalt` erzwingt Quadrat, Kreis und Winkel in 45-Grad-Schritten.
-- Ein Werkzeug bleibt gewählt, bis ein anderes gewählt oder `Esc` gedrückt wird. Über einem vorhandenen Objekt greift die Maus dieses Objekt; auf freier Fläche entsteht ein neues.
-- Gewählte Objekte: verschieben, Größe ändern, `Entf` löscht, `Strg+D` verdoppelt, Pfeiltasten verschieben um 1 Pixel (mit `Umschalt` um 10).
+- Ein Werkzeug bleibt gewählt, bis ein anderes gewählt oder `Esc` gedrückt wird; `Esc` hebt zuerst die Auswahl auf, dann legt es das Werkzeug weg. Über einem vorhandenen Objekt greift die Maus dieses Objekt; auf freier Fläche entsteht ein neues.
+- Gewählte Objekte: verschieben, Größe ändern, `Entf` löscht (auch Freihandstriche), `Strg+D` verdoppelt, Pfeiltasten verschieben um 1 Pixel (mit `Umschalt` um 10).
 - Text: Klick setzt die Schreibmarke; `Esc` oder ein Klick daneben beendet die Eingabe.
 
 **Bearbeiten von Zeichnungen** (Paket 28): `Strg+C`/`Strg+V` kopiert eine ausgewählte Zeichnung und fügt sie in diesem oder einem anderen Schritt ein (bei anderer Bildgröße an die gleiche relative Stelle), `Strg+D` verdoppelt, Pfeiltasten verschieben um 1 Bildpunkt, mit `Umschalt` um 10. `Umschalt` beim Zeichnen: Linien in 45°-Schritten, Rahmen und Ellipsen quadratisch.
 
-**Farben und Stil** ([13](13-handbuch-fahrplan.md), Paket 22): Die Palette hat zwölf Farben (Rot, Orange, Grün, Blau, Schwarz, Weiß, Gelb, Türkis, Violett, Pink, Braun, Grau), dazu „Weitere Farbe …“ (freie Farbwahl), die Pipette (nächster Klick ins Bild nimmt die Farbe auf) und ein Feld mit der zuletzt gewählten eigenen Farbe. Jedes Werkzeug merkt sich seine Farbe. Der Knopf **Stil** öffnet je nach Art: Linienart, Spitzen, Füllung, Hintergrund des Textes, Form und Zählweise von Nummern, Deckkraft – für die ausgewählte Zeichnung oder, ohne Auswahl, für neue Zeichnungen des Werkzeugs; dazu „Stil auf alle Zeichnungen dieser Art übertragen“. **Bild → Ziel markieren** legt aus dem erkannten Zielrahmen bearbeitbare Zeichnungen an (Rahmen und Nummer), auch für mehrere gewählte Schritte.
+**Farben und Stil** ([13](13-handbuch-fahrplan.md), Paket 22): Die Palette hat zwölf Farben (Rot, Orange, Grün, Blau, Schwarz, Weiß, Gelb, Türkis, Violett, Pink, Braun, Grau), dazu „Weitere Farbe …“ (freie Farbwahl), die Pipette (nächster Klick ins Bild nimmt die Farbe auf) und ein Feld mit der zuletzt gewählten eigenen Farbe. Jedes Werkzeug merkt sich seine Farbe. Der Knopf **Stil** öffnet je nach Art: Linienart, Spitzen, Füllung, Hintergrund des Textes, Form und Zählweise von Nummern, Deckkraft – für die ausgewählte Zeichnung oder, ohne Auswahl, für neue Zeichnungen des Werkzeugs; dazu „Stil auf alle Zeichnungen dieser Art übertragen“. **Bild › Ziel markieren** (auch im Rechtsklick-Menü des Bildes) legt aus dem erkannten Zielrahmen bearbeitbare Zeichnungen an (Rahmen und Nummer), auch für mehrere gewählte Schritte.
 
-**Rückgängig über Neustart, Behalten oder Verwerfen** (0.14.0): Die Stapel für Rückgängig und Wiederholen liegen in `history/undo.json` der Aufnahme (höchstens 200 Schritte, 20 MB) und gelten nach dem Schließen und Neustarten weiter; Wiederholen nur, wenn das Overlay seither unverändert ist. Bearbeiten verändert nie die aufgenommenen Bilder (Zeichnungen, Zuschnitt, Schwärzung, Bild ersetzen sind Overlay bzw. eigene Dateien); nur „Endgültig schwärzen“ löscht bewusst Bilder geschwärzter Zeiträume und leert den Verlauf. Wird eine frisch aufgenommene Aufnahme geschlossen, fragt der Editor „Aufnahme behalten?“ (Behalten · Verwerfen in den Papierkorb · Abbrechen; „Nicht mehr fragen“, Einstellung `askKeepOnClose`). Beim allerersten Start (keine Einstellungsdatei) zeigt das Programm die Ersteinrichtung: Sprache von Programm und Anleitungen, Darstellung, Anrede, Aufnahmeordner, Schutzstufe, Countdown, Signaltöne, Aufräumen, Behalten-Frage, Infobereich, Update-Suche.
+**Rückgängig über Neustart, Behalten oder Verwerfen** (0.14.0): Die Stapel für Rückgängig und Wiederholen liegen in `history/undo.json` der Aufnahme (höchstens 200 Schritte, 20 MB) und gelten nach dem Schließen und Neustarten weiter; Wiederholen nur, wenn das Overlay seither unverändert ist. Bearbeiten verändert nie die aufgenommenen Bilder (Zeichnungen, Zuschnitt, Schwärzung, Bild ersetzen sind Overlay bzw. eigene Dateien); nur „Endgültig schwärzen“ löscht bewusst Bilder geschwärzter Zeiträume und leert den Verlauf. Wird eine frisch aufgenommene Aufnahme geschlossen, fragt der Editor „Aufnahme behalten?“ (Behalten · Verwerfen in den Papierkorb · Abbrechen; „Nicht mehr fragen“, Einstellung `askKeepOnClose`). Beim allerersten Start (keine Einstellungsdatei) begrüßt das Programm mit drei Sätzen zum Ablauf und fragt nur Sprache und Darstellung; alles Weitere hat sinnvolle Vorgaben und steht hinter „Weitere Einstellungen …“ ([07 §14](07-aufnahme-bedienung.md#14-erststart)).
 
 **Seite und Layout** (Paket 27): Im Abschnitt „Seite (Word und PDF)“ stehen zusätzlich *Layoutvorlage* (Standard, Kompakt, Schulung, Handbuch – setzt Rand, Bilder, Umbrüche, Kopf- und Fußzeile), *Rand*, *Kopfzeile* und *Fußzeile mit Feldern* (je links, Mitte, rechts; Felder `{{Seite}}`, `{{Seiten}}`, `{{Kapitel}}` und Variablen), „Jedes Kapitel auf einer neuen Seite“, „Ein Schritt je Seite“ und „„Erstellt mit …“ zeigen“. Am Schritt unter „Bild in der Anleitung“: „Neue Seite vor diesem Schritt“.
 
-**Präsentieren und Veröffentlichen** (Paket 38): `Umschalt+F5` zeigt die Anleitung als Vollbild-Präsentation – Titel-, Kapitel-, Schritt- und Schlussfolie, Pfeiltasten, Leertaste, Bild↑/↓, Pos1/Ende, Esc, Mausklick. Sie ist als einziges Fenster bei Bildschirmfreigabe sichtbar, solange keine Aufnahme läuft; beim Start einer Aufnahme schließt sie sich. `F12` „Veröffentlichen“ exportiert mehrere Formate (PDF, Word, HTML, Markdown, PowerPoint) und Sprachen in einen Ordner, je Sprache ein Unterordner; Kommandozeile: `export <Aufnahme> --format pdf,docx --lang de,en --out <Ordner>`.
+**Präsentieren und mehrere Formate auf einmal** (Paket 38): `Umschalt+F5` zeigt die Anleitung als Vollbild-Präsentation – Titel-, Kapitel-, Schritt- und Schlussfolie, Pfeiltasten, Leertaste, Bild↑/↓, Pos1/Ende, Esc, Mausklick. Sie ist als einziges Fenster bei Bildschirmfreigabe sichtbar, solange keine Aufnahme läuft; beim Start einer Aufnahme schließt sie sich. `F12` „Mehrere Formate auf einmal …“ (Menü „Exportieren“) erstellt mehrere Formate (PDF, Word, HTML, Markdown, PowerPoint) und Sprachen in einen Ordner, je Sprache ein Unterordner; Kommandozeile: `export <Aufnahme> --format pdf,docx --lang de,en --out <Ordner>`.
 
-**Kapitel vorschlagen** (Paket 37, Schritt → Kapitel → „Kapitel vorschlagen …“): Bei jedem Wechsel des Programms schlägt der Editor ein Kapitel vor; Abstecher von einem Schritt und Explorer-Fenster zählen nicht, an bestehenden Kapiteln wird nichts vorgeschlagen. Der Titel kommt aus dem gemeinsamen Teil der Fenstertitel („… – Excel“), sonst aus dem Programmnamen; ein wiederkehrendes Programm heißt „(Fortsetzung)“. Im Dialog lassen sich Vorschläge abwählen und Titel ändern.
+**Kapitel vorschlagen** (Paket 37, „Kapitel vorschlagen …“ in „Aufbau“ auf der Titelseite, in der Befehlssuche und – bei längeren Aufnahmen – als Vorschlag über der Liste): Bei jedem Wechsel des Programms schlägt der Editor ein Kapitel vor; Abstecher von einem Schritt und Explorer-Fenster zählen nicht, an bestehenden Kapiteln wird nichts vorgeschlagen. Der Titel kommt aus dem gemeinsamen Teil der Fenstertitel („… – Excel“), sonst aus dem Programmnamen; ein wiederkehrendes Programm heißt „(Fortsetzung)“. Im Dialog lassen sich Vorschläge abwählen und Titel ändern.
 
-**Schritt teilen, Ergebnisschritt** (Paket 34, Schritt-Menü): „Schritt teilen …“ verteilt Überschrift und Text auf den Schritt und einen neuen, eingefügten Schritt dahinter, der das Bild nach der Aktion zeigt; „Ergebnis als eigenen Schritt“ fügt einen Schritt mit dem Nachher-Bild ein. Beides ist Darstellung der Anleitung (`inserted[]` mit `image` = Bildkennung); die Aufnahme, das KI-Paket, MCP und AutoHotkey bleiben unverändert.
+**Schritt teilen, Ergebnisschritt** (Paket 34, Rechtsklick › Schritt teilen): „Schritt teilen …“ verteilt Überschrift und Text auf den Schritt und einen neuen, eingefügten Schritt dahinter, der das Bild nach der Aktion zeigt; „Ergebnis als eigenen Schritt“ fügt einen Schritt mit dem Nachher-Bild ein. Beides ist Darstellung der Anleitung (`inserted[]` mit `image` = Bildkennung); die Aufnahme, das KI-Paket, MCP und AutoHotkey bleiben unverändert.
 
-**Übersetzungen** (Paket 33, Prüfen → Übersetzungen …): Tabelle aller eigenen Texte – Titel, Einleitung, Abschluss, Kapitel, Überschriften, Anleitungstexte, Hinweise – mit Spalten Deutsch | Englisch | Stand, direkt bearbeitbar, Filter „Nur fehlende Übersetzungen“. CSV-Export (UTF-8 mit BOM, `;`, Spalten `id;kind;location;de;en;status`; Zellen mit `= + - @` am Anfang bekommen ein Apostroph) verlangt die abgeschlossene Durchsicht; der Import übernimmt nur geänderte Zellen und überschreibt nie einen Text, der einen geschützten Wert verdeckt.
+**Übersetzungen** (Paket 33, Prüfen › Übersetzungen …): Tabelle aller eigenen Texte – Titel, Einleitung, Abschluss, Kapitel, Überschriften, Anleitungstexte, Hinweise – mit Spalten Deutsch | Englisch | Stand, direkt bearbeitbar, Filter „Nur fehlende Übersetzungen“. CSV-Export (UTF-8 mit BOM, `;`, Spalten `id;kind;location;de;en;status`; Zellen mit `= + - @` am Anfang bekommen ein Apostroph) verlangt die abgeschlossene Durchsicht; der Import übernimmt nur geänderte Zellen und überschreibt nie einen Text, der einen geschützten Wert verdeckt.
 
 **Status und Fertigstellung** (Paket 30): Im Dokumentbereich zeigt eine Prüfliste Pflichtpunkte (Durchsicht, Titel, Texte, Bilder, Verweise) und Empfehlungen (Einleitung, Version und Autor, Stil, Übersetzung, persönliche Werte). „Als Entwurf kennzeichnen“ setzt das Wasserzeichen „ENTWURF“ in PDF, Word und HTML; „Freigeben“ ist erst möglich, wenn alle Pflichtpunkte erledigt sind, und jede inhaltliche Änderung danach macht wieder einen Entwurf daraus.
 
@@ -527,9 +544,9 @@ Bedienung der Werkzeuge:
 
 **Bildunterschriften und Warnhinweise** (Paket 25): Unter „Bild in der Anleitung“ stehen *Bildunterschrift* und *Alternativtext* (je Sprache der Ansicht). Die Art eines Hinweises kennt zusätzlich GEFAHR, WARNUNG, VORSICHT und HINWEIS (Signalwörter nach Schwere). In der englischen Ansicht bearbeitet das Hinweisfeld den englischen Text; leer bleibt der deutsche. Im Dokumentbereich unter „Aufbau“: *Bildunterschriften* (keine, „Abb. n: Überschrift“, eigene), *Abbildungsverzeichnis am Ende* und *Warnhinweise vor dem Schritttext*.
 
-**Gliederung** (Paket 24): Schritt → Kapitel bietet „Kapitel nach oben/unten verschieben“ (`Alt+Umschalt+↑/↓`, der ganze Bereich samt Unterkapiteln tauscht mit dem Nachbarkapitel derselben Ebene), „Zum Unterkapitel machen“ (`Alt+Umschalt+→`, schaltet zwischen Kapitel und Unterkapitel) und „Kapitel ausblenden“. In der Liste steht ein Unterkapitel als „§§“, ein ausgeblendetes durchgestrichen. Schritt → „Textabschnitt einfügen“ legt einen Abschnitt ohne Nummer und Bild an: leer, „Sicherheitshinweise“, „Häufige Fragen“ oder „Kontakt und Hilfe“ (vorbefüllt, formatiert). Im Dokumentbereich gibt es die Zählweise „je Kapitel 1, 2 …“.
+**Gliederung** (Paket 24): Das Rechtsklick-Menü „Verschieben“ und der Abschnitt „Kapitel und Wichtigkeit“ bieten „Kapitel nach oben/unten verschieben“ (`Alt+Umschalt+↑/↓`, der ganze Bereich samt Unterkapiteln tauscht mit dem Nachbarkapitel derselben Ebene), „Zum Unterkapitel machen“ (`Alt+Umschalt+→`, schaltet zwischen Kapitel und Unterkapitel) und „Kapitel ausblenden“. In der Liste ist die Überschrift eines Unterkapitels eingerückt, eine ausgeblendete trägt den Zusatz „ausgeblendet“. „Textabschnitt einfügen“ (Bearbeiten › Schritt) legt einen Abschnitt ohne Nummer und Bild an: leer, „Sicherheitshinweise“, „Häufige Fragen“ oder „Kontakt und Hilfe“ (vorbefüllt, formatiert). Im Dokumentbereich gibt es die Zählweise „je Kapitel 1, 2 …“.
 
-**Markenstil** (Ansicht → Mausmarken → Stil der Marken): Klassisch (bisher), Nummern (Schrittnummer statt Klickring), Dezent, Kräftig; dazu Farbe der Marken und Form der Schrittnummer. Der Stil gilt für alle Schritte der Aufnahme ([04 §13.19](04-datenformat.md#1319-markenstil-guideautostyle)).
+**Markenstil** (Ansicht › Mausmarken › Stil der Marken): Klassisch (bisher), Nummern (Schrittnummer statt Klickring), Dezent, Kräftig; dazu Farbe der Marken und Form der Schrittnummer. Der Stil gilt für alle Schritte der Aufnahme ([04 §13.19](04-datenformat.md#1319-markenstil-guideautostyle)).
 
 ### 7.3 Eigenschaften und Stilvorlagen
 
@@ -603,7 +620,7 @@ Das Programm sichert das Bearbeitungs-Overlay von selbst, damit sich auch eine g
 
 - **Wann gesichert wird:** beim ersten Speichern nach dem Öffnen, danach höchstens alle 10 Minuten und erzwungen vor „Alle ersetzen“, „Zuschnitt auf alle“, „Vorlage anwenden“ und vor dem Wiederherstellen. Ein Stand mit derselben Revision wird nicht doppelt gesichert.
 - **Grenzen:** höchstens 40 Stände und 15 MB; die ältesten fallen weg. Ein Fehler beim Sichern hält die Bearbeitung nie auf.
-- **Fenster „Bearbeitungsstände …“** (Menü „…“): Jeder Stand zeigt, wann er entstand (relativ), den Anlass, die Revision, eine Zusammenfassung und den Unterschied zum jetzigen Stand. Ein Stand, der dem jetzigen entspricht, lässt sich nicht wiederherstellen.
+- **Fenster „Bearbeitungsstände …“** (Menü „Bearbeiten“): Jeder Stand zeigt, wann er entstand (relativ), den Anlass, die Revision, eine Zusammenfassung und den Unterschied zum jetzigen Stand. Ein Stand, der dem jetzigen entspricht, lässt sich nicht wiederherstellen.
 - **Wiederherstellen ist eine normale Bearbeitung:** `Strg+Z` nimmt sie zurück, die Revision steigt weiter. **Schwärzungen, Verallgemeinerungen und der Stand der Durchsicht bleiben standardmäßig, wie sie jetzt sind**; ein Kontrollkästchen im Fenster hebt das auf. So macht ein alter Stand weder eine Schwärzung noch eine Durchsicht ungeschehen.
 - **Schutz:** „Endgültig schwärzen“ löscht alle Stände ([7.6](#76-schwärzen-und-verpixeln)). Eine `.steprec`-Datei und eine bereinigte Kopie enthalten keine Stände; ein geöffnetes Archiv hat keine.
 
@@ -713,11 +730,11 @@ Ist ein Teil der Aufnahme misslungen, muss nicht alles neu aufgenommen werden: D
 - **Einstellungen:** Die Neuaufnahme übernimmt die Einstellungen des Abschnitts, dessen Schritte sie ersetzt, damit Bilder und Schutz zum Rest der Sitzung passen; die Ausschlussliste kann dabei nur wachsen. Ein Aufnahmeprofil wird nicht gewählt, das Ziel nicht abgefragt. Schützt die Neuaufnahme damit schwächer als die aktuellen Einstellungen, sagt das die Startmeldung ([10](10-datenschutz-und-sicherheit.md#44-aufnahmeprofile-nie-unbemerkt-schwächer)).
 - **Ausgaben:** In der Anleitung steht nur die neue Fassung ([09](09-anleitungs-export.md#46-ziel-marker-neuaufnahmen-und-platzhalter)). Das KI-Paket weist die Ersetzung an einer Nahtstelle aus; seine Detailstufe „Vollständig“ zeigt beide Fassungen ([06](06-ki-export-und-mcp.md#77-aufnahmeabschnitte-nahtstellen-und-ersetzte-schritte)).
 - **Verwerfen:** „Aufnahme verwerfen“ in der Leiste verwirft während der Neuaufnahme **nur den neuen Abschnitt, nie die Sitzung** ([07](07-aufnahme-bedienung.md#12-stopp-und-übergang-zum-viewer)). Der Abschnitt wird als verworfen gekennzeichnet und aus allen Ausgaben herausgehalten – Anleitung, KI-Paket, MCP-Server, Suche und Vergleich; das Journal wird nie gekürzt. Es entsteht keine Ersetzung, die markierten Schritte gelten weiter, und der Viewer kehrt mit der Sitzung zurück, wie sie war. Dasselbe gilt für eine verworfene angehängte Aufnahme.
-- **Verworfene Abschnitte im Viewer:** Ihre Schritte zeigt der Viewer nicht, und ihre Eingaben brauchen keine Entscheidung in der Durchsicht. Die [Sitzungsübersicht](#43-sitzungsübersicht) nennt, dass und wann Abschnitte verworfen wurden, und bietet „Wieder aufnehmen“ an (`edits.sections`, [04](04-datenformat.md#edits-sections)). Danach verhält sich eine angehängte Aufnahme wie jede andere; eine Neuaufnahme ist eine nicht verwendete Neuaufnahme und lässt sich einsetzen. Ihre Eingaben sind dann ungeprüft.
+- **Verworfene Abschnitte im Viewer:** Ihre Schritte zeigt der Viewer nicht, und ihre Eingaben brauchen keine Entscheidung in der Durchsicht. Das Fenster [„Über diese Aufnahme“](#43-über-diese-aufnahme) nennt, dass und wann Abschnitte verworfen wurden, und bietet „Wieder aufnehmen“ an (`edits.sections`, [04](04-datenformat.md#edits-sections)). Danach verhält sich eine angehängte Aufnahme wie jede andere; eine Neuaufnahme ist eine nicht verwendete Neuaufnahme und lässt sich einsetzen. Ihre Eingaben sind dann ungeprüft.
 - **Verworfen heißt nicht gelöscht.** Die Rohdaten des Abschnitts liegen weiter im Sitzungsordner; wer den Ordner weitergibt, gibt sie mit. Dauerhaft entfernt werden sie erst durch die bereinigte Kopie oder das endgültige Schwärzen ([7.6](#76-schwärzen-und-verpixeln)).
 - **Absturz:** Endet die Neuaufnahme durch einen Absturz, entsteht ebenfalls keine Ersetzung. Nach der Wiederherstellung ist sie eine nicht verwendete Neuaufnahme und lässt sich einsetzen.
 - Bricht der Autor schon vor dem Start ab, bleibt alles, wie es war.
-- *Stand der Umsetzung:* „Neu aufnehmen und ersetzen …“ (`Strg+R`, Menü „Schritt“ › „Neu aufnehmen“, Rechtsklick) prüft die Voraussetzungen, bildet den Bereich (`SessionView.ReplaceRangeFor`) und zeigt das Fenster wie oben – mit Vorher-Bild, Aufnahmebereich und der Zahl der Hinweise, Markierungen und eigenen Texte an den betroffenen Schritten. Danach läuft eine gewöhnliche Aufnahme ([03 §1.7](03-aufzeichnungskern.md#weitere-abschnitte)); nach dem Stopp wird sie angehängt, der Editor lädt neu, wählt den ersten neuen Schritt und nennt in der Statuszeile, was ersetzt wurde; `Strg+Z` hebt die eben angelegte Ersetzung auf. In der Schrittliste tragen neue Schritte das Kennzeichen „neu aufgenommen“, der erste Schritt hinter einer Nahtstelle das Kennzeichen „Nahtstelle“ (Tooltip: Wortlaut der Naht); mit „Alle“ stehen die ersetzten Schritte grau mit „ersetzt“ unmittelbar vor ihrem Ersatz und nicht verwendete Neuaufnahmen am Ende. „Ersetzung aufheben“ (an einem ersetzten oder neuen Schritt) und „Ersetzung erneut einsetzen“ (am gewählten nicht verwendeten Schritt, sonst an der jüngsten Neuaufnahme) stehen im selben Untermenü und sind rückgängig machbar. Abweichungen: Eine Auswahl mit Unterbrechungen nimmt ohne Rückfrage den ganzen Bereich dazwischen; die Leiste zeigt nicht „Ersatz für Schritte …“; es gibt keinen eigenen Filter „ersetzt“ und keinen Verweis vom ersetzten Schritt außer im Tooltip; verworfene Abschnitte entstehen nicht (die Sitzungsübersicht bietet darum kein „Wieder aufnehmen“).
+- *Stand der Umsetzung:* „Neu aufnehmen und ersetzen …“ (`Strg+R`, Rechtsklick › „Neu aufnehmen“, „Bearbeiten › Schritt › Neu aufnehmen“) prüft die Voraussetzungen, bildet den Bereich (`SessionView.ReplaceRangeFor`) und zeigt das Fenster wie oben – mit Vorher-Bild, Aufnahmebereich und der Zahl der Hinweise, Markierungen und eigenen Texte an den betroffenen Schritten. Danach läuft eine gewöhnliche Aufnahme ([03 §1.7](03-aufzeichnungskern.md#weitere-abschnitte)); nach dem Stopp wird sie angehängt, der Editor lädt neu, wählt den ersten neuen Schritt und nennt in der Statuszeile, was ersetzt wurde; `Strg+Z` hebt die eben angelegte Ersetzung auf. In der Schrittliste tragen neue Schritte das Kennzeichen „neu aufgenommen“, der erste Schritt hinter einer Nahtstelle das Kennzeichen „Nahtstelle“ (Tooltip: Wortlaut der Naht); mit „Alle“ stehen die ersetzten Schritte grau mit „ersetzt“ unmittelbar vor ihrem Ersatz und nicht verwendete Neuaufnahmen am Ende. „Ersetzung aufheben“ (an einem ersetzten oder neuen Schritt) und „Ersetzung erneut einsetzen“ (am gewählten nicht verwendeten Schritt, sonst an der jüngsten Neuaufnahme) stehen im selben Untermenü und sind rückgängig machbar. Abweichungen: Eine Auswahl mit Unterbrechungen nimmt ohne Rückfrage den ganzen Bereich dazwischen; die Leiste zeigt nicht „Ersatz für Schritte …“; es gibt keinen eigenen Filter „ersetzt“ und keinen Verweis vom ersetzten Schritt außer im Tooltip; verworfene Abschnitte entstehen nicht („Über diese Aufnahme“ bietet darum kein „Wieder aufnehmen“).
 - Abgrenzung: „Aufnahme anhängen“ ([Abschnitt 11](#11-sitzungen-verwalten)) stellt neue Schritte ans Ende. „Bild neu aufnehmen“ (Kann, [Abschnitt 12](#12-komfortfunktionen)) tauscht nur ein Bild.
 
 ### 9.4 Werte verallgemeinern
@@ -729,8 +746,8 @@ Eine Anleitung soll für andere gelten: nicht der eigene Benutzername, sondern `
 │ Aus persönlichen Werten werden Platzhalter – in allen Ausgaben dieser Sitzung.             │
 │                                                                                            │
 │ Vorschläge (auf diesem Rechner erkannt)                                                    │
-│ [x] Benutzerprofil  C:\Users\mmuster       →  {Benutzerprofil}     7 Fundstellen          │
-│ [x] Benutzername    mmuster                →  {Benutzername}      12 Fundstellen          │
+│ [x] Benutzerprofil  C:\Users\mmuster       →  {Benutzerprofil}     7 Fundstellen           │
+│ [x] Benutzername    mmuster                →  {Benutzername}      12 Fundstellen           │
 │ [x] Rechnername     PC-0815                 →  {Rechner}            3 Fundstellen          │
 │                                                                                            │
 │ Eigene Regeln                                                           [+ Regel]  [↑] [↓] │
@@ -894,32 +911,39 @@ Die beiden letzten Einstellungen setzen die dafür vorgesehenen Windows-Kennzeic
 ## 11 Sitzungen verwalten
 
 ```
-┌─ Alle Aufnahmen ────────────────────────────────────────────────────────────────────┐
-│ Suche: [____________]   Sortierung: [Datum v]   Ordner: C:\...\Aufnahmen  [Ändern]  │
+┌─ Aufnahmen ─────────────────────────────────────────────────────────────────────────┐
+│ Aufnahmen                                                          [Importieren …]  │
+│ [ In Titeln und Inhalten suchen, z. B. ein Programm oder …  ]   [Neueste zuerst v]  │
 ├─────────────────────────────────────────────────────────────────────────────────────┤
-│ ┌──────┐ 2026-11-11 14.30 – Editor – notiz.txt                                      │
-│ │ Bild │ 23 Schritte · 2 min · 14 MB · [Editor] [Speichern]          [Öffnen] [...] │
+│ Heute                                                                               │
+│ ┌──────┐ Urlaubsantrag stellen                                                      │
+│ │ Bild │ 14.30 · 11 Schritte · 2 min                          [1 Eingabe ansehen]   │
 │ └──────┘                                                                            │
-│ ┌──────┐ 2026-11-10 09.12 – Explorer – Dokumente                                    │
-│ │ Bild │ 11 Schritte · 1 min · 6 MB                                  [Öffnen] [...] │
+│ Gestern                                                                             │
+│ ┌──────┐ Explorer – Dokumente                                                       │
+│ │ Bild │ 09.12 · 8 Schritte · 1 min                                                 │
 │ └──────┘                                                                            │
-│ ┌──────┐ 2026-11-09 16.05 – Aufnahme (unvollständig)        (!) nicht abgeschlossen │
-│ │ Bild │ lesbar bis 00:04:12                                         [Öffnen] [...] │
+│ November                                                                            │
+│ ┌──────┐ Aufnahme vom 9. November                        (!) nicht regulär beendet  │
+│ │ Bild │ 9. Nov. 16.05 · 4 Schritte                                                 │
 │ └──────┘                                                                            │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ 1 ausgewählt        [Öffnen] [Exportieren als v] [Umbenennen] [Löschen] [⋯]         │
 └─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Die **Sitzungsbibliothek** („Alle Aufnahmen“, `Strg+L` im Editor und im Startfenster) ist ein eigenes Fenster; ein zweiter Aufruf holt es nach vorn und aktualisiert es. Sie findet die Aufnahmen und `.steprec`-Archive des Aufnahmeordners, ohne Verknüpfungen zu folgen, und zeigt je Aufnahme Vorschaubild, Titel, Schrittzahl (Hauptschritte), Dauer und Größe. Das Vorschaubild kommt über die Leseschicht und enthält alle Schwärzungen – nie ein Rohbild. Titel, Stand der Durchsicht und Vorschaubild merkt sich das Programm unter `cache/`.
-- **Kennzeichen** je Aufnahme: „Aufnahme läuft“, „nicht regulär beendet“, „nicht lesbar“, „schreibgeschützt (.steprec)“, „Durchsicht offen (N)“, „im Editor geöffnet“ und die Art des Aufnahmeprofils.
-- **Filter und Sortierung:** Das Suchfeld filtert nach Titel („Titel“) oder sucht in den Inhalten aller Aufnahmen („Inhalte“, [11.2](#112-volltextsuche-über-alle-sitzungen)). Sortiert wird nach Datum (neueste oder älteste zuerst), Titel, Dauer oder Schrittzahl. Mehrfachauswahl ist möglich.
-- **Aktionen:** Öffnen (`Eingabe`), Umbenennen (`F2`), Packen …, Im Explorer zeigen, Löschen (`Entf`); im Menü „Weitere Aktionen“ Exporte löschen …, Aus „Zuletzt“ entfernen und Pfad kopieren. `F5` aktualisiert, `Strg+F` und `Strg+Umschalt+F` setzen den Fokus ins Suchfeld im Modus „Titel“ bzw. „Inhalte“. Schlagwörter, Duplizieren, Verschieben, Vergleichen mit … und Support-Paket erstellen sind Soll.
-- **Umbenennen** ändert den Titel in der Aufnahme, nicht den Ordnernamen. Bei `.steprec`-Archiven ist es gesperrt: erst entpacken.
-- **Packen …** speichert die Aufnahme als `.steprec`-Datei und fragt, wie ([11.3](#113-packen-und-entpacken)). Im Editor steht dieselbe Funktion im Menü „…“ als „Als .steprec packen …“.
-- **Entpacken:** Eine `.steprec`-Datei, die auf das Fenster gezogen oder über „Entpacken …“ gewählt wird, entpackt das Programm in den Aufnahmeordner und öffnet die Aufnahme ([11.3](#113-packen-und-entpacken)).
+- Die **Sitzungsbibliothek** heißt im Programm „Aufnahmen“ und ist eine Seite des Startfensters (`Strg+L`, im Editor „Datei › Alle Aufnahmen …“). Sie findet die Aufnahmen und `.steprec`-Archive des Aufnahmeordners, ohne Verknüpfungen zu folgen, und zeigt je Aufnahme Vorschaubild, Titel, Zeit, Zahl der Schritte und Dauer. Das Vorschaubild kommt über die Leseschicht und enthält alle Schwärzungen – nie ein Rohbild. Titel, Stand der Durchsicht, Schrittzahl und Vorschaubild merkt sich das Programm unter `cache/`.
+- **Gegliedert nach Zeit:** Nach Datum sortiert steht über den Aufnahmen „Heute“, „Gestern“, „Diese Woche“, „Dieser Monat“ und danach der Monat, mit Jahr, sobald es nicht das laufende ist. Weitere Reihenfolgen sind „Älteste zuerst“, Titel, Dauer und Schritte.
+- **Kennzeichen nur, wo etwas zu tun oder zu wissen ist:** „Aufnahme läuft“, „nicht regulär beendet“, „nicht lesbar“, „nur lesen“ (Archiv), „geöffnet“ und „1 Eingabe ansehen“; ein Klick darauf öffnet die Aufnahme in der Durchsicht.
+- **Ein Suchfeld** durchsucht Titel und Inhalte zugleich ([11.2](#112-volltextsuche-über-alle-sitzungen)). Mehrfachauswahl ist möglich.
+- **Aktionen erscheinen erst mit einer Auswahl:** Öffnen (`Eingabe` oder Doppelklick), „Exportieren als“ (PDF, Word, HTML … ohne Umweg über den Editor, auch für mehrere Aufnahmen), Umbenennen (`F2`), Löschen (`Entf`) und „⋯“ mit „Miteinander vergleichen“ (bei zwei Aufnahmen), „Als Datei weitergeben …“, „Im Explorer zeigen“, „Pfad kopieren“, „Aus ‚Zuletzt‘ entfernen“ und „Exporte löschen …“. Dasselbe steht im Rechtsklick-Menü, auch bei den Kacheln unter „Zuletzt“ auf der Startseite. `F5` aktualisiert, `Strg+F` setzt den Fokus ins Suchfeld. Schlagwörter, Duplizieren und Verschieben sind Soll.
+- **Umbenennen** ändert den Titel in der Aufnahme, nicht den Ordnernamen. Bei `.steprec`-Archiven ist es gesperrt: erst in die Bibliothek übernehmen.
+- **Als Datei weitergeben …** speichert die Aufnahme als `.steprec`-Datei und fragt, wie ([11.3](#113-packen-und-entpacken)). Im Editor steht derselbe Befehl im Menü „Datei“.
+- **Importieren …:** Eine `.steprec`-Datei, die auf das Fenster gezogen oder über „Importieren …“ gewählt wird, übernimmt das Programm in den Aufnahmeordner und öffnet die Aufnahme ([11.3](#113-packen-und-entpacken)).
 - **Automatischer Name:** Jede Sitzung erhält beim Stopp einen Titel nach dem Muster `{Datum} {Zeit} – {Anwendung} – {Titel}`, mit der Anwendung, in der die meisten Hauptschritte liegen, und dem ersten Fenstertitel. Der Ordner wird passend benannt; unzulässige Zeichen werden ersetzt. Gelingt das Umbenennen nicht, bleibt der Zeitstempel als Ordnername.
 - **Lokal aufgenommen, später verschoben:** Wurde wegen der Sync-Warnung lokal aufgenommen ([07](07-aufnahme-bedienung.md#13-einstellungen)), bietet der Viewer nach der Durchsicht der Eingaben an, die Sitzung in den ursprünglich gewählten Ordner zu verschieben (Soll).
 - **Löschen** verschiebt die Aufnahme nach Rückfrage in den Papierkorb. Geöffnete und laufende Aufnahmen lassen sich nicht löschen. Gibt es auf dem Laufwerk keinen Papierkorb, fragt das Programm ausdrücklich nach endgültigem Löschen und löscht nie stillschweigend. „Exporte löschen …“ entfernt nur die Ausgaben im Ordner `export/` auf demselben Weg.
-- **Aufnahme anhängen:** „Aufnahme fortsetzen“ im Viewer startet eine Aufnahme mit dem Aufnahmebereich der Sitzung. Die neuen Schritte stehen am Ende; der Viewer öffnet sich danach beim ersten neuen Schritt. „Hier einfügen“ stellt sie in der Anleitung hinter den gewählten Schritt (Kann).
+- **Aufnahme anhängen:** „Weiter aufnehmen › Aufnahme fortsetzen“ im Menü „Datei“ des Editors startet eine Aufnahme mit dem Aufnahmebereich der Sitzung. Die neuen Schritte stehen am Ende; der Viewer öffnet sich danach beim ersten neuen Schritt. „Aufnahme anhängen …“ übernimmt eine schon vorhandene Aufnahme. „Hier einfügen“ stellt sie in der Anleitung hinter den gewählten Schritt (Kann).
 - Unvollständige und nicht lesbare Sitzungen sind gekennzeichnet.
 - Die Bibliothek liest je Sitzung nur Kopfdaten und Vorschaubild, für die Suche in den Inhalten zusätzlich den Suchindex der Sitzung.
 
@@ -928,20 +952,20 @@ Die beiden letzten Einstellungen setzen die dafür vorgesehenen Windows-Kennzeic
 Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-export-und-mcp.md#15-mcp-server-überblick)). Dazu braucht er einen Eintrag in seiner eigenen Konfiguration. Der Viewer liefert diesen Eintrag fertig zum Kopieren.
 
 ```
-┌─ KI-Agenten anbinden (MCP) ──────────────────────────────────────────────────────┐
-│ Freigegebener Ordner: [D:\Werkzeuge\StepRecorder\Sessions          ] [Ändern]    │
-│ [ ] Agent darf Schritttexte schreiben          Sprache der Antworten: [Deutsch v]│
-│                                                                                  │
-│ Claude Code – Datei .mcp.json im Projektordner                      [Kopieren]   │
-│   { "mcpServers": { "steprecorder": {                                            │
+┌─ KI-Agenten anbinden (MCP) ────────────────────────────────────────────────────────────────┐
+│ Freigegebener Ordner: [D:\Werkzeuge\StepRecorder\Sessions          ] [Ändern]              │
+│ [ ] Agent darf Schritttexte schreiben          Sprache der Antworten: [Deutsch v]          │
+│                                                                                            │
+│ Claude Code – Datei .mcp.json im Projektordner                      [Kopieren]             │
+│   { "mcpServers": { "steprecorder": {                                                      │
 │       "command": "D:\\Werkzeuge\\StepRecorder\\SebastiansStepRecorder.exe",                │
-│       "args": ["mcp", "--root", "D:\\Werkzeuge\\StepRecorder\\Sessions"] } } }   │
-│                                                                                  │
-│ Claude Code – als Befehl                                            [Kopieren]   │
-│ Claude Desktop – Datei claude_desktop_config.json                   [Kopieren]   │
-│                                                                                  │
-│ Das Programm trägt sich nirgends selbst ein.                        [Schließen]  │
-└──────────────────────────────────────────────────────────────────────────────────┘
+│       "args": ["mcp", "--root", "D:\\Werkzeuge\\StepRecorder\\Sessions"] } } }             │
+│                                                                                            │
+│ Claude Code – als Befehl                                            [Kopieren]             │
+│ Claude Desktop – Datei claude_desktop_config.json                   [Kopieren]             │
+│                                                                                            │
+│ Das Programm trägt sich nirgends selbst ein.                        [Schließen]            │
+└────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 - Aufruf über das Menü der Kopfleiste, die Sitzungsbibliothek und die Einstellungen ([07](07-aufnahme-bedienung.md#13-einstellungen)).
@@ -954,26 +978,25 @@ Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-expor
 
 ### 11.2 Volltextsuche über alle Sitzungen
 
-„Wo habe ich das schon einmal aufgenommen?“ – die Suche der Sitzungsbibliothek findet Text in den Inhalten aller Sitzungen des Aufnahmeordners.
+„Wo habe ich das schon einmal aufgenommen?“ – das Suchfeld der Bibliothek findet Text in Titeln und Inhalten aller Sitzungen des Aufnahmeordners.
 
 ```
-┌─ Alle Aufnahmen ───────────────────────────────────────────────────────────────────────┐
-│ Suche: [speichern unter______]  (•) Inhalte  ( ) Nur Titel       Sortierung: [Datum v] │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│ 2026-11-11 14.30 – Editor – notiz.txt                                        3 Treffer │
-│   Schritt 7   Klick auf Schaltfläche „Speichern unter…“                         [Bild] │
-│   Schritt 9   Fenster „Speichern unter“                                         [Bild] │
-│   Ziel        „Speichern unter neuem Namen zeigen“                                     │
-│ 2026-11-03 10.02 – Word – Bericht.docx                                       1 Treffer │
-│   Schritt 14  Kommentar „Hier Speichern unter wählen“                           [Bild] │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│ 40 Sitzungen · 38 durchsucht · 2 noch nicht durchsucht (werden nachgeholt)             │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Aufnahmen ─────────────────────────────────────────────────────────────────────────┐
+│ [ speichern unter                                       (x) ]   [Neueste zuerst v]  │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ 3 Stellen in den Inhalten von 2 Aufnahmen                                           │
+│ Editor – notiz.txt                                                                  │
+│   Schritt 7   Klick auf Schaltfläche „Speichern unter…“                             │
+│   Schritt 9   Fenster „Speichern unter“                                             │
+│ Word – Bericht.docx                                                                 │
+│   Schritt 14  Hinweis „Hier Speichern unter wählen“                                 │
+└─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Aufruf:** das Suchfeld der Sitzungsbibliothek mit der Wahl „Inhalte“; in der Bibliothek setzt `Strg+Umschalt+F` den Fokus dorthin. Die Wahl „Titel“ oder „Inhalte“ wird gemerkt. „Nur Titel“ sucht wie bisher in Titel, Schlagwörtern und Anwendungen.
+- **Aufruf:** einfach ins Suchfeld tippen; `Strg+F` setzt den Fokus dorthin. Zuerst stehen die Aufnahmen, deren Titel passt, darunter die Fundstellen in den Inhalten. Einen Umschalter zwischen Titeln und Inhalten gibt es nicht: Beides wird immer durchsucht.
+- **Nichts gefunden:** Statt einer leeren Liste steht dort, was gesucht wurde, der Hinweis, dass Geschwärztes und Ungeprüftes nie gefunden wird, und „Suche löschen“.
 - **Durchsucht werden** die Texte, die der Suchindex führt ([06](06-ki-export-und-mcp.md#197-search)): getippte Texte, Elementnamen, Fenstertitel, Kommentare, das Ziel der Aufnahme – Ziel, erwartetes Ergebnis, Bezug –, Sitzungstitel, eigene Schritttexte und Marker-Texte. Feldinhalte, Text-Schnappschüsse und Zwischenablage-Inhalte stehen nicht im Index; sie findet nur die Suche innerhalb einer Sitzung ([5.6](#56-suche-und-filter)).
-- **Treffer** stehen gruppiert je Sitzung, mit Schritt, einer Zeile Umgebung, hervorgehobener Fundstelle und Vorschaubild. Ein Klick öffnet die Sitzung im Viewer an diesem Schritt; der Suchbegriff ist dort als Suche übernommen. Treffer in Ziel und Titel gehören zu keinem Schritt und öffnen die Sitzung am Anfang.
+- **Treffer** stehen gruppiert je Sitzung, mit Schrittnummer, einer Zeile Umgebung und hervorgehobener Fundstelle. Die Schrittnummer ist die der fertigen Anleitung – dieselbe wie im Editor. Ein Doppelklick öffnet die Sitzung im Viewer an diesem Schritt; der Suchbegriff ist dort als Suche übernommen. Treffer in Ziel und Titel gehören zu keinem Schritt und öffnen die Sitzung am Anfang.
 - Treffer in ersetzten Schritten und in nicht verwendeten Neuaufnahmen ([9.3](#93-abschnitt-neu-aufnehmen-und-ersetzen)) sind als solche gekennzeichnet; verworfene Abschnitte durchsucht die Suche nicht.
 - **Suchregeln:** ohne Beachtung der Groß- und Kleinschreibung; mehrere Wörter müssen alle vorkommen; Anführungszeichen suchen die genaue Wortfolge. Sortiert wird nach Datum oder Trefferzahl.
 - **Index:** Je Sitzung liegt ein Suchindex unter `cache/search/` ([04](04-datenformat.md#cache)). Er ist abgeleitet, trägt eine Formatversion und lässt sich jederzeit löschen. Gebaut wird er nach dem Stopp im Hintergrund, nie während einer Aufnahme; einen zentralen Index gibt es nicht ([02](02-architektur.md#suchindex)).
@@ -985,7 +1008,7 @@ Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-expor
 
 ### 11.3 Packen und Entpacken
 
-**Packen** (Bibliothek, Menü „…“ im Editor) schreibt eine `.steprec`-Datei und fragt zuerst, welche Fassung:
+**Als Datei weitergeben …** (Bibliothek, Startseite, Menü „Datei“ im Editor) schreibt eine `.steprec`-Datei und fragt zuerst, welche Fassung. Sind noch Eingaben ungeprüft, führt ein Verweis im selben Fenster in die Durchsicht:
 
 | Fassung | Inhalt | Voraussetzung |
 |---|---|---|
@@ -993,8 +1016,9 @@ Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-expor
 | **Vollständig** – zum Weiterbearbeiten | Alle Rohdaten, auch was im Editor geschwärzt, verallgemeinert oder ausgeblendet ist | Eine zweite Bestätigung mit der Liste dessen, was der Empfänger sehen oder aufheben kann |
 
 - Gepackt werden nur bekannte Teile; nie `cache`, `export`, `history` und die Sperrdatei. Absolute Pfade von Anhängen werden entfernt. Der Dateiname ergibt sich aus dem Titel (bei der bereinigten Kopie mit dem Zusatz „(bereinigt)“).
-- **Entpacken** prüft das Archiv, bevor etwas im Aufnahmeordner entsteht: Eintrag für Eintrag nach einer Positivliste, mit Grenzen für Anzahl, Größe und Kompressionsverhältnis, über einen Zwischenordner. Ein präpariertes Archiv hinterlässt nichts. Liegt dieselbe Aufnahme schon im Ordner, fragt das Programm nach.
+- **Importieren** (Entpacken) prüft das Archiv, bevor etwas im Aufnahmeordner entsteht: Eintrag für Eintrag nach einer Positivliste, mit Grenzen für Anzahl, Größe und Kompressionsverhältnis, über einen Zwischenordner. Ein präpariertes Archiv hinterlässt nichts. Liegt dieselbe Aufnahme schon im Ordner, fragt das Programm: „Vorhandene öffnen“ oder „Als Kopie übernehmen“.
 - Aufnahmen, die im Archiv angehängt sind, übernimmt das Programm nicht; ein Archiv trägt keine Bearbeitungsstände.
+
 ## 12 Komfortfunktionen
 
 | Funktion | Beschreibung | Priorität |
@@ -1004,7 +1028,7 @@ Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-expor
 | Durchsicht der Eingaben vor dem Export | Siehe [Abschnitt 13](#13-durchsicht-der-eingaben) | Muss |
 | Vollständige Tastaturbedienung | Jede Funktion ist ohne Maus erreichbar | Muss |
 | Kürzelübersicht | `F1` zeigt alle Tastenkürzel, durchsuchbar ([15](#15-tastenkürzel)) | Soll |
-| Sitzungsbibliothek mit Suche | Siehe [Abschnitt 11](#11-sitzungen-verwalten) | Soll |
+| Sitzungsbibliothek mit einem Suchfeld für Titel und Inhalte | Siehe [Abschnitt 11](#11-sitzungen-verwalten) | Soll |
 | Ein-Klick-Export | `Strg+Umschalt+E` wiederholt den letzten Export dieser Aufnahme mit denselben Einstellungen und demselben Ziel ([09](09-anleitungs-export.md#32-ein-klick-export)) | Soll |
 | Hell und Dunkel | Folgt der Windows-Einstellung; umschaltbar | Soll |
 | Stilvorlagen für Markierungen | Siehe [7.3](#73-eigenschaften-und-stilvorlagen) | Soll |
@@ -1016,7 +1040,7 @@ Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-expor
 | Zuletzt gesehene Stelle | Eine Sitzung öffnet sich am zuletzt gewählten Schritt; Fensterlage und Spaltenbreiten bleiben erhalten, siehe [4.5](#45-fensterlage-und-gemerkter-zustand) | Soll |
 | Vorschau beim Überfahren der Zeitleiste | Siehe [5.5](#55-zeitleiste) | Soll |
 | Dauer und Wartezeit je Schritt | Im Detailbereich; hilft bei Hinweisen wie „kurz warten“ | Soll |
-| Ziel der Aufnahme im Sitzungskopf | Ziel, erwartetes Ergebnis und Bezug ansehen und ändern, siehe [4.4](#44-ziel-der-aufnahme-und-marker-typen) | Soll |
+| Ziel der Aufnahme | Ziel, erwartetes Ergebnis und Bezug ansehen und ändern – über die Titelseite, siehe [4.4](#44-ziel-der-aufnahme-und-marker-typen) | Soll |
 | Marker nach Typ | Typ am Fähnchen, Filter und Sprung, siehe [4.4](#44-ziel-der-aufnahme-und-marker-typen) | Soll |
 | Zwei Aufnahmen vergleichen | Siehe [5.9](#59-zwei-aufnahmen-vergleichen) | Soll |
 | Abschnitt neu aufnehmen und ersetzen | Siehe [9.3](#93-abschnitt-neu-aufnehmen-und-ersetzen) | Soll |
@@ -1025,9 +1049,9 @@ Ein Agent wie Claude Code liest Sitzungen über den MCP-Server ([06](06-ki-expor
 | Support-Paket | Geführter Ablauf nach einer Support-Aufnahme, siehe [12.2](#122-support-paket-geführter-ablauf) | Soll |
 | Volltextsuche über alle Sitzungen | Siehe [11.2](#112-volltextsuche-über-alle-sitzungen) | Soll |
 | Schritt neu bebildern | „Bild neu aufnehmen“ ersetzt das Bild eines Schritts durch einen frischen Schnappschuss | Kann |
-| Befehlspalette | `Strg+Umschalt+P` findet jeden Befehl über seinen Namen | Kann – *umgesetzt (Paket 15 aus [12](12-entwickler-fahrplan.md)): Suche über Namen und Gruppe, zuletzt benutzte zuerst, Kürzel daneben; auch im Menü „Hilfe“; enthält auch die Befehle ohne Tastenkürzel (eindeutige Namen, z. B. „Bild ersetzen: Bild aus Datei …“); ändernde Befehle sind bei schreibgeschützten Aufnahmen (.steprec) gesperrt und werden gemeldet* |
-| Lesezeichen | Schritte mit einem Stern merken und danach filtern | Kann – *umgesetzt: `Strg+Umschalt+L`, der Stern oben rechts im Detailbereich oder Schritt › Lesezeichen setzen (bei Mehrfachauswahl für alle); gemerkte Schritte tragen in der Liste einen Stern, der Stern neben der Suche (auch Ansicht › Nur Lesezeichen) zeigt nur sie. Gespeichert als `edits.steps[].bookmark` ([04](04-datenformat.md#edits-steps)); Arbeitsnotiz des Autors, erscheint in keiner Ausgabe und fällt in der bereinigten Kopie weg* |
-| Textbausteine | Häufige Hinweise per Kürzel einfügen | Kann – *umgesetzt: Bausteine (Name und Text) stehen in den Einstellungen (Allgemein › Textbausteine verwalten …). `Strg+Umschalt+B` oder der Knopf „Textbaustein“ fügt an der Schreibmarke ein – in Überschrift und Anleitungstext des Detailbereichs, im Hinweis-Dialog (`K`) und in den übrigen Textdialogen; das Menü führt auch zur Verwaltung. Im Einstellungs-Austausch der Teil `textSnippets` ([07, 13.2](07-aufnahme-bedienung.md#132-einstellungen-exportieren-und-importieren))* |
+| Befehl suchen (Befehlspalette) | `Strg+Umschalt+P` findet jeden Befehl über seinen Namen – und über das, was man dafür sagen würde | Kann – *umgesetzt (Paket 15 aus [12](12-entwickler-fahrplan.md), Paket 39): Suche über Namen, Gruppe und **Alltagswörter** („löschen“ findet „Schritt aus-/einblenden“, „Passwort“ die Durchsicht, „Ticket“ den Fehlerbericht); Umlaute, Akzente und Groß-/Kleinschreibung spielen keine Rolle; zuletzt benutzte zuerst, Kürzel daneben. Eine Zahl springt zum Schritt („7“ → „Zu Schritt 7“). Jedes Ausgabeformat ist ein eigener Befehl („Exportieren als PDF“); auch im Menü „Hilfe“; enthält auch die Befehle ohne Tastenkürzel (eindeutige Namen, z. B. „Bild ersetzen: Bild aus Datei …“); ändernde Befehle sind bei schreibgeschützten Aufnahmen (.steprec) gesperrt und werden gemeldet* |
+| Lesezeichen | Schritte mit einem Stern merken und danach filtern | Kann – *umgesetzt: `Strg+Umschalt+L`, der Stern oben rechts im Detailbereich oder Schritt › Lesezeichen setzen (bei Mehrfachauswahl für alle); gemerkte Schritte tragen in der Liste einen Stern, „Nur Lesezeichen“ im Filtermenü der Schrittliste (auch Ansicht › Liste filtern) zeigt nur sie. Gespeichert als `edits.steps[].bookmark` ([04](04-datenformat.md#edits-steps)); Arbeitsnotiz des Autors, erscheint in keiner Ausgabe und fällt in der bereinigten Kopie weg* |
+| Textbausteine | Häufige Hinweise per Kürzel einfügen | Kann – *umgesetzt: Bausteine (Name und Text) stehen in den Einstellungen (Anleitungen › Textbausteine). `Strg+Umschalt+B` oder der Knopf „Textbaustein“ fügt an der Schreibmarke ein – in Überschrift und Anleitungstext des Detailbereichs, im Hinweis-Dialog (`K`) und in den übrigen Textdialogen; das Menü führt auch zur Verwaltung. Im Einstellungs-Austausch der Teil `textSnippets` ([07, 13.2](07-aufnahme-bedienung.md#132-einstellungen-exportieren-und-importieren))* |
 | Rechtschreibprüfung | In Schritttexten und Kommentaren, soweit Windows die Sprache bereitstellt | Kann |
 | Kapitelvorschläge | Vorschlag für Kapitel bei jedem Wechsel der Anwendung | Kann |
 | Präsentationsansicht | Vollbild mit Bild und Schritttext zum Durchklicken in Schulungen | Kann |
@@ -1054,13 +1078,13 @@ Die Qualitätsprüfung sucht Stellen, die eine Anleitung schlechter machen: ein 
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Aufruf:** `F8`, der Link „Qualität: …“ in der Statusleiste, das Menü „…“ oder „Ansehen (F8)“ im Exportdialog. Die Liste ist ein **eigenes, nicht modales Fenster** (neben dem Editor); der Editor bleibt dabei bedienbar. Das Fenster zeigt oben „N Warnungen · M Hinweise“, „Ignorierte zeigen“ und „Erneut prüfen“; ohne Befunde steht dort „Keine Befunde – die Anleitung ist bereit.“
-- **Regeln:** Es gilt der Regelkatalog Q01 ff. aus [09](09-anleitungs-export.md#121-qualitätsprüfung-regelkatalog). Jede Fundstelle nennt die Regel, ihre Schwere – Hinweis oder Warnung – und den Schritt. Die Liste steht nach Schwere geordnet – **Warnungen zuerst** – und innerhalb davon nach Schrittnummer. Was bei Q15 und Q18 bisher geprüft wird, steht in [09](09-anleitungs-export.md#121-qualitätsprüfung-regelkatalog).
+- **Aufruf:** `F8`, der Link in der Statusleiste (etwa „2 Warnungen“), das Menü „Prüfen“ oder „Ansehen (F8)“ im Exportdialog. Die Liste ist ein **eigenes, nicht modales Fenster** (neben dem Editor); der Editor bleibt dabei bedienbar. Das Fenster zeigt oben „N Warnungen · M Hinweise“, „Ignorierte zeigen“ und „Erneut prüfen“; ohne Befunde steht dort „Keine Befunde – die Anleitung ist bereit.“
+- **Regeln:** Es gilt der Regelkatalog Q01 ff. aus [09](09-anleitungs-export.md#121-qualitätsprüfung-regelkatalog). Jede Fundstelle nennt die Regel, ihre Schwere – Hinweis oder Warnung – und den Schritt mit der Nummer der fertigen Anleitung; liegt sie zwischen zwei Schritten (Unterbrechung), heißt es „nach Schritt 2“. Die Liste steht nach Schwere geordnet – **Warnungen zuerst** – und innerhalb davon nach Schrittnummer. Was bei Q15 und Q18 bisher geprüft wird, steht in [09](09-anleitungs-export.md#121-qualitätsprüfung-regelkatalog).
 - **Sprung:** Ein Klick auf die Fundstelle wählt den Schritt (bei Bedarf mit Filter „Alle“); die Statuszeile nennt die Regel. `F4` und `Umschalt+F4` gehen zur nächsten und vorigen Fundstelle mit Schritt, im Kreis. Die Fenster bleiben dabei offen.
 - **Abhilfe:** Wo es eine naheliegende gibt, bietet die Fundstelle sie als Schaltfläche an: erst Sprung zum Schritt, dann das passende Werkzeug – „Durchsicht …“, „Text bearbeiten“, „Übersetzen“, „Zuschneiden“ (Zuschnitt-Werkzeug), „Ausblenden“, „Hinweis einfügen“, „Bilder prüfen …“, „Bild ersetzen …“ oder „Zusammenfassen“. Sonst heißt die Schaltfläche „Zum Schritt“.
 - **Ignorieren:** „Ignorieren“ blendet genau diese Fundstelle aus; sie zählt dann auch in der Export-Vorprüfung nicht mehr. Gespeichert wird je Fundstelle in `edits.qualityIgnores` ([04](04-datenformat.md#edits-quality)). „Ignorierte zeigen“ holt sie zurück, dort heißt die Schaltfläche „Wieder berücksichtigen“. (Soll: „Alle Fundstellen dieser Regel ignorieren“, das sich jede Fundstelle einzeln merkt, sodass neue wieder erscheinen.)
 - **Ignorieren hebt keinen Schutz auf.** Eine ungeprüfte auffällige Eingabe (Q12) führt in die [Durchsicht](#13-durchsicht-der-eingaben). Wer den Hinweis ignoriert, hat die Sperre vor der Weitergabe weiterhin vor sich; die Schaltfläche trägt den Hinweis „Ignorieren hebt die Durchsichtspflicht nicht auf.“ Auch Schwärzungen und Verallgemeinerungen bleiben unberührt.
-- **Aktualität:** Der Editor behält die Befunde bis zur nächsten Änderung und rechnet erst dann neu; im Fenster gibt „Erneut prüfen“ den Anstoß. Die Statusleiste zeigt den Stand („Qualität: 2 Warnungen, 5 Hinweise“ bzw. „Qualität: keine Befunde“). Schritte mit einer Warnung tragen in der Schrittliste ein Kennzeichen mit der Regelnummer. Der Filter „mit Qualitätshinweis“ ([5.6](#56-suche-und-filter)) ist Soll.
+- **Aktualität:** Der Editor behält die Befunde bis zur nächsten Änderung und rechnet erst dann neu; im Fenster gibt „Erneut prüfen“ den Anstoß. Die Statusleiste zeigt den Stand: Gibt es Warnungen, stehen nur sie dort („2 Warnungen“) und die Vorschläge im Tooltip; sonst „5 Vorschläge“ oder „Keine Auffälligkeiten“. So sieht nicht jede Aufnahme nach viel Arbeit aus. Schritte mit einer Warnung tragen in der Schrittliste ein Kennzeichen mit der Regelnummer. Der Filter „mit Qualitätshinweis“ ([5.6](#56-suche-und-filter)) ist Soll.
 - **Umfang:** Geprüft werden die Hauptschritte in der Sprache der Anleitungstexte und mit der Darstellung aus den Dokument-Einstellungen der Aufnahme. Die Kommandozeile prüft mit `--importance` und `--lang` ([09](09-anleitungs-export.md#14c-befehl-check)).
 - Für Sitzung M steht die Liste auf den Systemen A und B höchstens eine Sekunde nach dem Aufruf.
 
@@ -1219,86 +1243,69 @@ Die Kürzel gelten im Viewer-Fenster. Buchstaben ohne Zusatztaste wirken nicht, 
 
 **Befehlstabelle und Kürzelübersicht.** Der Editor führt seine Befehle in **einer Tabelle**: Befehl, Gruppe, Beschriftung, Kürzel, Bedingung. Aus ihr kommen die Tastenbehandlung, die Menüleiste, die Rechtsklick-Menüs, die Befehlsknöpfe und die Übersicht – ein Befehl heißt deshalb überall gleich, und ein Kürzel steht nie an zwei Stellen verschieden. Die Tabelle wird von oben nach unten abgearbeitet; die erste passende Zeile gilt, Zeilen mit Bedingung (etwa „Zeichnung gewählt“) stehen vor allgemeineren. Beim Tippen in einem Textfeld wirken nur die Befehle, die dafür vorgesehen sind (Funktionstasten wie `F1`, `F5`, `F8`, `F4`).
 
-`F1` (auch Hilfe › Tastenkürzel) öffnet das Fenster **„Tastenkürzel“**. Es zeigt alle Befehle des Editors in den Gruppen „Schritte“, „Bild und Markierungen“, „Kopieren und Exportieren“ und „Allgemein“ und dazu **„Während der Aufnahme (systemweit)“** mit den aktuell belegten Kürzeln aus den Einstellungen („nicht belegt“, wo keines gesetzt ist). Das Suchfeld oben findet Befehl oder Kürzel; es gelten die Suchregeln aus [5.6](#56-suche-und-filter). Nicht aufgeführt sind Zweitbelegungen, etwa `←` und `→` für den nächsten und vorigen Schritt.
+`F1` (auch Hilfe › Alle Tastenkürzel) öffnet das Fenster **„Tastenkürzel“**. Es zeigt alle Befehle des Editors in den Gruppen „Schritte“, „Bild und Markierungen“, „Kopieren und Exportieren“ und „Allgemein“ und dazu **„Während der Aufnahme (systemweit)“** mit den aktuell belegten Kürzeln aus den Einstellungen („nicht belegt“, wo keines gesetzt ist). Das Suchfeld oben findet Befehl oder Kürzel; es gelten die Suchregeln aus [5.6](#56-suche-und-filter). Nicht aufgeführt sind Zweitbelegungen, etwa `←` und `→` für den nächsten und vorigen Schritt.
 
 **Navigation**
 
 | Kürzel | Funktion |
 |---|---|
 | `↑` `↓` oder `←` `→` | Voriger, nächster Schritt |
-| `Bild↑` `Bild↓` | Eine Seite der Schrittliste zurück, vor |
-| `Pos1` `Ende` | Erster, letzter Schritt |
-| `Strg+G` | Zu Schrittnummer springen |
-| `Strg+F`, `F3`, `Umschalt+F3` | Suchen, nächster, voriger Treffer |
-| `Strg+→`, `Strg+←` | Nächster, voriger Marker |
-| `F4`, `Umschalt+F4` | Nächste, vorige Fundstelle der Qualitätsprüfung (im Vergleich: nächster, voriger Unterschied, Soll) |
-| `F6` | Zwischen Schrittliste, Bild, Detailbereich und Zeitleiste wechseln |
+| `Bild↑` `Bild↓`, `Pos1` `Ende` | In der Schrittliste: seitenweise, erster und letzter Schritt |
+| `Strg+G` | Zu Schritt springen: Nummer der Anleitung eingeben (auch „2.3“); angenommen wird nur, was es gibt |
+| `Strg+F` | Schritte suchen |
+| `F4`, `Umschalt+F4` | Nächster, voriger Befund der Qualitätsprüfung |
 
 **Ansicht**
 
 | Kürzel | Funktion |
 |---|---|
-| `Strg+0`, `Strg+1` | Einpassen, 100 % |
+| `Strg+0`, `Strg+1` | Einpassen, 100 % (in der Seitenansicht: ganze Seite, Seitenbreite) |
 | `Strg++`, `Strg+-`, `Strg+Mausrad` | Vergrößern, verkleinern |
 | `Leertaste+Ziehen`, mittlere Maustaste | Bild verschieben |
-| `1` `2` `3` | Darstellung: ganzer Bildschirm, Anwendungsfenster, Ausschnitt |
 | `W` | Zwischen Vorher- und Nachher-Bild wechseln |
-| `D` | Ansicht „Änderung“ |
-| `G` | Galerie ein und aus |
-| `I` `E` | Klickmarke, Elementrahmen ein und aus |
-| `Strg+B` `Strg+I` `Strg+T` | Schrittliste, Detailbereich, Zeitleiste ein und aus |
-| `F7` | Vergleichen mit … |
-| `Strg+F2` | Seitenansicht ein/aus (Mitte „Bild \| Seite“) |
-| `Strg+P` | Drucken … |
-| `F8` | Fenster der Qualitätsprüfung öffnen |
-| `F11` | Vollbild |
-
-**Abspielen**
-
-| Kürzel | Funktion |
-|---|---|
-| `F5` | Wiedergabe ab dem gewählten Schritt |
-| `Leertaste` | Anhalten, fortsetzen (während der Wiedergabe) |
-| `←` `→` | Voriger, nächster Schritt |
-| `+` `-` | Schneller, langsamer |
-| `Esc` | Wiedergabe beenden |
+| `H` | Mausmarken dieses Schritts ein und aus |
+| `F11` | Großansicht |
+| `Strg+F2` | Seitenansicht ein und aus (Mitte „Bild \| Seite“) |
+| `F5` | Abspielen ab dem gewählten Schritt, anhalten; `Esc` beendet |
+| `Umschalt+F5` | Präsentieren |
+| `F7` | Mit anderer Aufnahme vergleichen |
+| `F8` | Qualitätsprüfung |
 
 **Werkzeuge**
 
 | Kürzel | Funktion |
 |---|---|
-| `V` `A` `Umschalt+A` `F` | Auswahl, Pfeil, Linie, Freihand |
-| `R` `E` `M` `U` `L` | Rechteck, Ellipse, Markierstift, Spotlight, Lupe |
-| `T` `N` | Text, Nummer |
-| `X` `P` `C` | Schwärzen, Verpixeln, Zuschnitt |
-| Kommentar-Pin | noch ohne Kürzel (Soll) |
+| `V` `A` `Umschalt+A` `F` | Auswählen, Pfeil, Linie, Freihand |
+| `R` `E` `M` `U` `L` | Rahmen, Ellipse, Hervorheben, Spotlight, Lupe |
+| `T` `N` `B` `G` | Text, Nummer, Sprechblase, Stempel |
+| `X` `P` `C` | Schwärzen, Verpixeln, Zuschneiden |
 | `Umschalt` beim Zeichnen | Quadrat, Kreis, Winkel in 45-Grad-Schritten |
-| `Strg` beim Zeichnen | Einrasten am Element aussetzen |
-| `Entf` (Objekt gewählt) | Objekt löschen |
-| `Strg+D` | Objekt verdoppeln |
-| Pfeiltasten (Objekt gewählt) | Objekt um 1 Pixel verschieben, mit `Umschalt` um 10 |
-| `Esc` | Werkzeug abwählen, Auswahl aufheben |
+| `Entf` (Zeichnung gewählt) | Zeichnung löschen |
+| `Strg+C`, `Strg+V`, `Strg+D` (Zeichnung gewählt) | Kopieren, einfügen, verdoppeln |
+| Pfeiltasten (Zeichnung gewählt) | Um 1 Pixel verschieben, mit `Umschalt` um 10 |
+| `Esc` | Auswahl aufheben, dann Werkzeug weglegen |
 
 **Bearbeiten**
 
 | Kürzel | Funktion |
 |---|---|
-| `Strg+Z`, `Strg+Y` | Rückgängig, wiederherstellen |
-| `F2` | Schritttext ändern |
-| `Strg+Eingabe`, `Esc` | Textänderung abschließen, verwerfen |
-| `K` | Kommentar zum Schritt |
-| `Einfg` | Hinweisschritt einfügen |
-| `Entf` (Schrittliste), `Strg+H` | Schritt ausblenden, einblenden |
-| `Umschalt+Entf` | Inhalt des Schritts schwärzen |
+| `Strg+Z`, `Strg+Y` | Rückgängig, wiederholen |
+| `Strg+H` | Suchen und Ersetzen |
+| `F2` | Überschrift und Text bearbeiten |
+| `K` oder `Einfg` | Hinweis hinzufügen |
+| `Umschalt+Einfg` | Textschritt einfügen |
+| `Strg+V` | Bild aus der Zwischenablage als eigenen Schritt einfügen (wurde zuletzt eine Zeichnung kopiert, wird diese eingefügt) |
+| `Entf` (Schrittliste) | Schritt ausblenden, einblenden |
+| `Umschalt+Entf` | Schritt schwärzen |
 | `Strg+J`, `Strg+Umschalt+J` | Zusammenfassen, Zusammenfassung aufheben |
 | `Alt+↑`, `Alt+↓` | Schritt nach oben, nach unten |
+| `Alt+Umschalt+↑`, `Alt+Umschalt+↓`, `Alt+Umschalt+→` | Kapitel nach oben, nach unten; Kapitel ↔ Unterkapitel |
 | `Strg+↑`, `Strg+↓` | Wichtigkeit erhöhen, verringern |
-| `Strg+Umschalt+K` | Kapitel einfügen |
 | `Strg+R` | Gewählte Schritte neu aufnehmen und ersetzen |
+| `Strg+Umschalt+R` | Durchsicht der Eingaben |
 | `Strg+Umschalt+G` | Werte verallgemeinern |
 | `Strg+Umschalt+L` | Lesezeichen setzen, entfernen |
 | `Strg+Umschalt+B` | Textbaustein einfügen (wirkt auch beim Tippen in einem Textfeld) |
-| `Strg+A` | Alle Schritte wählen |
 
 **Kopieren und Ausgeben**
 
@@ -1310,25 +1317,24 @@ Die Kürzel gelten im Viewer-Fenster. Buchstaben ohne Zusatztaste wirken nicht, 
 | `Strg+M` | Als Markdown kopieren |
 | `Strg+Umschalt+M` | Alle Schritte als Markdown kopieren |
 | `Strg+Umschalt+O` | Originalbild kopieren |
-| `Strg+Umschalt+D` | Als Datei kopieren |
-| `Alt+Ziehen` im Bild | Ausschnitt kopieren |
-| `Strg+Umschalt+S` | Bild speichern unter |
-| `Strg+E` | Export-Dialog |
+| `Strg+Umschalt+S` | Bild speichern |
+| `Strg+E` | Exportieren – alle Formate und Optionen |
 | `Strg+Umschalt+E` | Letzten Export wiederholen (Ein-Klick-Export) |
+| `F12` | Mehrere Formate auf einmal |
+| `Strg+P` | Drucken |
 
 **Sitzung und Programm**
 
 | Kürzel | Funktion |
 |---|---|
-| `Strg+O` | Sitzung öffnen |
 | `Strg+N` | Neue Aufnahme (Startfenster) |
-| `Strg+Umschalt+N` | Aufnahme an diese Sitzung anhängen |
-| `Strg+Umschalt+R` | Eingaben prüfen |
-| `Strg+L` | „Alle Aufnahmen“ (Bibliothek) öffnen |
-| `Strg+Umschalt+F` | In der Bibliothek: in allen Sitzungen suchen |
+| `Strg+O` | Aufnahme öffnen |
+| `Strg+L` | „Aufnahmen“ (Bibliothek) öffnen; dort sucht `Strg+F` in Titeln und Inhalten |
 | `Strg+W` | Fenster schließen |
-| `Strg+,` | Einstellungen |
-| `F1` | Hilfe und Kürzelübersicht |
+| `Strg+Umschalt+P` | Befehl suchen |
+| `F1` | Alle Tastenkürzel |
+
+**Vorgesehen, noch ohne Umsetzung (Soll):** `F3` und `Umschalt+F3` (nächster, voriger Suchtreffer), `F6` (zwischen den Bereichen wechseln), `Strg+→` und `Strg+←` (nächster, voriger Marker), `1` `2` `3` (Bildausschnitt), `Strg` beim Zeichnen (Einrasten aussetzen), `Strg+Umschalt+D` (als Datei kopieren), `Alt+Ziehen` (Ausschnitt kopieren), `Strg+,` (Einstellungen) sowie ein Kürzel für den Kommentar-Pin.
 
 Während einer Aufnahme gelten die systemweiten Kürzel aus [07](07-aufnahme-bedienung.md#8-tastenkürzel).
 
@@ -1341,14 +1347,14 @@ Während einer Aufnahme gelten die systemweiten Kürzel aus [07](07-aufnahme-bed
 | Neuere Formatversion | Nur lesen, mit Hinweis auf die benötigte Programmversion. |
 | Ältere Formatversion | Wird beim Öffnen angepasst; Regeln in [04](04-datenformat.md). |
 | `edits.json` nicht lesbar | Der Viewer bietet den letzten lesbaren Stand an; die Rohdaten sind nicht betroffen. |
-| Eine Bearbeitung lässt sich nach einer Neuberechnung keinem Schritt zuordnen | Sie erscheint unter „Nicht zugeordnet“ in der Sitzungsübersicht und lässt sich dort neu zuweisen oder löschen. Sie geht nie stillschweigend verloren ([04](04-datenformat.md#edits-json)). |
+| Eine Bearbeitung lässt sich nach einer Neuberechnung keinem Schritt zuordnen | Sie erscheint unter „Nicht zugeordnet“ im Fenster „Über diese Aufnahme“ und lässt sich dort neu zuweisen oder löschen. Sie geht nie stillschweigend verloren ([04](04-datenformat.md#edits-json)). |
 | Kein Schreibzugriff oder Datenträger voll | Hinweisbalken; Bearbeitungen bleiben im Arbeitsspeicher und werden gespeichert, sobald es wieder geht. Beim Schließen warnt der Viewer. |
 | Bearbeitungen wurden von außen geändert, etwa über den MCP-Server | Der Viewer erkennt die Änderung und lädt sie nach; hat der Autor zugleich Ungespeichertes, fragt er nach. |
 | Sitzung wird gerade aufgenommen | Lässt sich erst nach dem Stopp öffnen. |
 | Sehr große Sitzung | Schrittliste und Bilder erscheinen fortlaufend; die Bedienung ist sofort möglich. |
 | Zwischenablage gesperrt | Erneuter Versuch für eine halbe Sekunde, dann Meldung. |
 | Suchindex fehlt, ist veraltet oder hat eine andere Formatversion | Er wird im Hintergrund neu gebaut; bis dahin zählt die Sitzung in der Suche über alle Sitzungen als „noch nicht durchsucht“. |
-| Die Aufnahme für eine Ersetzung oder eine angehängte Aufnahme wird verworfen | Verworfen ist nur der neue Abschnitt: Er ist gekennzeichnet und erscheint in keiner Ausgabe; das Journal wird nicht gekürzt. Die Sitzung bleibt, wie sie war, und es entsteht keine Ersetzung. In der Sitzungsübersicht lässt sich der Abschnitt wieder aufnehmen. |
+| Die Aufnahme für eine Ersetzung oder eine angehängte Aufnahme wird verworfen | Verworfen ist nur der neue Abschnitt: Er ist gekennzeichnet und erscheint in keiner Ausgabe; das Journal wird nicht gekürzt. Die Sitzung bleibt, wie sie war, und es entsteht keine Ersetzung. Im Fenster „Über diese Aufnahme“ lässt sich der Abschnitt wieder aufnehmen (Soll). |
 | Die Aufnahme für eine Ersetzung endet durch einen Absturz | Nach der Wiederherstellung ist sie eine nicht verwendete Neuaufnahme; die Ersetzung lässt sich im Viewer einsetzen. |
 | Zweite Sitzung eines Vergleichs ist nicht abgeschlossen oder nicht lesbar | Der Vergleich beginnt nicht; der Viewer nennt den Grund. |
 | Das Erstellen des Support-Pakets schlägt fehl | Es entsteht kein Paket und keine unvollständige Datei; der Ablauf bleibt in Schritt 3 und nennt den Grund. |
@@ -1361,13 +1367,13 @@ Während einer Aufnahme gelten die systemweiten Kürzel aus [07](07-aufnahme-bed
 | VIE-002 | Erste Anzeige unter einer Sekunde | Muss | Nach dem Stopp sind Schrittliste und erstes Bild mit Sitzung M auf System A und auf System B in höchstens 1,0 s sichtbar (95 % der Messungen). |
 | VIE-003 | Öffnen über Zuletzt, Drag & Drop, Kommandozeile, Dialog | Muss | Jeder der vier Wege öffnet einen Sitzungsordner und eine `.steprec`-Datei. |
 | VIE-004 | Dateizuordnung für `.steprec` | entfallen | Gestrichen: Das Programm ändert die Registry ohne Ausnahme nicht (Entscheidung E19 in [01](01-anforderungen.md)). Geöffnet wird nach VIE-003. |
-| VIE-005 | Gepackte Sitzungen | Soll | Eine `.steprec`-Datei öffnet schreibgeschützt mit der Leiste „Entpacken …“; nach dem Entpacken ist eine Bearbeitung nach erneutem Öffnen vorhanden. Bearbeiten direkt im Archiv ist nicht vorgesehen. |
+| VIE-005 | Gepackte Sitzungen | Soll | Eine `.steprec`-Datei öffnet schreibgeschützt mit einem Hinweis und „Zum Bearbeiten übernehmen“; danach ist eine Bearbeitung nach erneutem Öffnen vorhanden. Bearbeiten direkt im Archiv ist nicht vorgesehen. |
 | VIE-006 | Nur-Lesen-Betrieb | Muss | Sitzungen auf schreibgeschütztem Datenträger und aus neuerer Formatversion öffnen sich mit Hinweis; Ansehen, Abspielen, Kopieren funktionieren. |
 | VIE-007 | Schließen ohne Rückfrage | Muss | Nach beliebiger Bearbeitung schließt das Fenster ohne Dialog; die Bearbeitung ist beim nächsten Öffnen vorhanden. |
 | VIE-010 | Fensteraufbau | Muss | Kopfleiste, Schrittliste, Bildbereich, Detailbereich, Zeitleiste und Statusleiste sind vorhanden; die drei Seitenbereiche sind ein- und ausblendbar. |
 | VIE-011 | Schrittliste mit Kennzeichen | Muss | Jede Zeile zeigt Vorschaubild, Nummer, Schrittart, Kurztext und die Kennzeichen aus 4.2. |
 | VIE-012 | Haupt- und alle Schritte | Muss | Der Umschalter blendet Nebenschritte und Spurdaten ein und aus; die Nummerierung der Hauptschritte bleibt gleich. |
-| VIE-013 | Sitzungsübersicht | Muss | Die Übersicht zeigt Vollständigkeitsbericht, Lückenliste und Datenschutzangaben; ein Klick auf eine Lücke springt zur Stelle. |
+| VIE-013 | Über diese Aufnahme | Muss | Das Fenster zeigt Vollständigkeit, Unterbrechungen und Datenschutzangaben in Worten; ein Klick auf eine Unterbrechung springt zur Stelle; Technisches ist eingeklappt. |
 | VIE-014 | Aufteilung wird gemerkt | Soll | Fenstergröße, Trennlinien und Zoom sind nach Neustart erhalten. |
 | VIE-020 | Zoom und Verschieben | Muss | Einpassen, 100 % und stufenloser Zoom; bei 100 % ist das Bild pixelgenau. |
 | VIE-021 | Standardbild je Schrittart | Muss | Jeder Schritt zeigt zuerst das Bild nach der Tabelle in 5.1. |
@@ -1459,7 +1465,7 @@ Während einer Aufnahme gelten die systemweiten Kürzel aus [07](07-aufnahme-bed
 | VIE-142 | Bedienabläufe mit Höchstzahl | Muss | Jeder Ablauf V1 bis V13 und beide Kernabläufe aus 2.1 sind mit der genannten Höchstzahl an Aktionen ausführbar. |
 | VIE-150 | Unvollständige und beschädigte Sitzungen | Muss | Eine durch hartes Beenden abgebrochene Aufnahme öffnet sich bis zum letzten Schreibvorgang; ein fehlendes Bild führt zu einem Platzhalter und nicht zum Abbruch. |
 | VIE-151 | Änderungen von außen | Soll | Eine Änderung an `edits.json` durch ein anderes Programm erscheint im geöffneten Viewer, ohne ungespeicherte Bearbeitungen zu verlieren. |
-| VIE-160 | Ziel im Sitzungskopf | Soll | Eine Sitzung mit Ziel zeigt die Zielzeile mit den vorhandenen Angaben; eine ohne Ziel zeigt keine und bietet in der Sitzungsübersicht „Ziel hinzufügen“. |
+| VIE-160 | Ziel der Aufnahme sichtbar | Soll | Eine Sitzung mit Ziel zeigt die Zielzeile mit den vorhandenen Angaben; eine ohne Ziel zeigt keine und bietet auf der Titelseite unter „Einleitung und Texte“ die Felder dafür an; „Über diese Aufnahme“ führt mit „Ziel und erwartetes Ergebnis“ dorthin. |
 | VIE-161 | Ziel ändern, ohne die Aufnahme zu ändern | Soll | Nach einer Änderung steht der neue Text in `edits.goal`, `manifest.goal` ist unverändert; ein geleertes Feld erscheint in keiner Ausgabe; „zurücksetzen“ zeigt wieder den Stand der Aufnahme. Die Texte stehen in der Durchsicht der Eingaben und lassen sich schwärzen; Ablauf V18. |
 | VIE-162 | Marker-Typen sichtbar | Soll | Schrittliste und Zeitleiste zeigen je Typ ein eigenes Zeichen und die Bezeichnung; die vier Typen sind in einer Graustufen-Darstellung unterscheidbar. |
 | VIE-163 | Marker filtern, anspringen, Typ ändern | Soll | Der Filter „Marker“ schränkt auf die gewählten Typen ein; `Strg+→` und `Strg+←` springen zum nächsten und vorigen Marker. Ein im Viewer geänderter Typ steht in `edits.json`, das Rohprotokoll ist unverändert, und alle Ausgaben zeigen den neuen Typ. |
@@ -1488,7 +1494,7 @@ Während einer Aufnahme gelten die systemweiten Kürzel aus [07](07-aufnahme-bed
 | VIE-222 | Index nur aus Freigegebenem | Soll | Ein geschwärzter Text, eine maskierte Eingabe, eine ungeprüfte auffällige Eingabe, ein interner Kommentar und der Originalwert einer Verallgemeinerung ergeben keinen Treffer und sind in keiner Datei unter `cache/search/` auffindbar; nach einer neuen Schwärzung ist der alte Index verworfen. |
 | VIE-223 | Index abgeleitet, Suche ehrlich und schnell | Soll | Nach dem Löschen von `cache/search/` liefert die Suche nach dem Neuaufbau dieselben Treffer; Sitzungen ohne gültigen Index sind als „noch nicht durchsucht“ ausgewiesen. Mit vorhandenen Indizes erscheinen die Treffer aus 200 Sitzungen auf System A in höchstens 2 s. |
 | VIE-230 | Befehlstabelle und Kürzelübersicht | Soll | Tasten, Menükürzel und `F1` kommen aus einer Tabelle; `F1` führt Editor- und Aufnahme-Kürzel, durchsuchbar nach Wortfolgen. |
-| VIE-231 | Fensterlage und gemerkter Zustand | Soll | Start-, Editor- und Bibliotheksfenster öffnen dort, wo sie geschlossen wurden, auch nach Wechsel von Monitoren oder Skalierung; Spaltenbreiten, Reiter, letzter Schritt, Filter „Alle“ und Bildansicht bleiben erhalten; die Aufnahme enthält davon nichts. |
+| VIE-231 | Fensterlage und gemerkter Zustand | Soll | Start-, Editor- und Bibliotheksfenster öffnen dort, wo sie geschlossen wurden, auch nach Wechsel von Monitoren oder Skalierung; Spaltenbreiten, aufgeklappte Bereiche, letzter Schritt, der Filter „Nebensächliches einblenden“ und die Bildansicht bleiben erhalten; die Aufnahme enthält davon nichts. |
 | VIE-232 | Linie, Freihand, Spotlight, Lupe | Soll | Die vier Werkzeuge sind mit `Umschalt+A`, `F`, `U` und `L` wählbar; Spotlight dunkelt je Strichstärke mit 0,4, 0,55 oder 0,7 ab; Linse und Quelle der Lupe sind getrennt verschiebbar; Kopie und Export zeigen dasselbe wie der Editor. |
 | VIE-233 | Markierungen nur auf ihrem Bild | Muss | Eine auf dem Vorher-Bild gezeichnete Markierung erscheint nicht auf dem Nachher-Bild desselben Schritts – weder im Editor noch in Kopie oder Export. |
 | VIE-234 | Schritte zusammenfassen | Soll | Aufeinanderfolgende aufgenommene Schritte ohne Lücke und ohne Kapitelbeginn lassen sich mit `Strg+J` zusammenfassen und mit `Strg+Umschalt+J` aufheben; Anleitungen zeigen einen Schritt, KI-Paket und AutoHotkey die Einzelschritte. |
@@ -1504,6 +1510,12 @@ Während einer Aufnahme gelten die systemweiten Kürzel aus [07](07-aufnahme-bed
 | VIE-246 | Bildunterschrift, Alternativtext, Signalwort | Soll | Eine eingegebene Bildunterschrift erscheint mit „Eigene“ in der Seitenansicht unter dem Bild; „GEFAHR“ als Art färbt den Hinweis rot und speichert `kind: warning, signal: danger`; der englische Hinweistext lässt den deutschen unverändert. |
 | VIE-247 | Bausteine bearbeiten | Soll | Ein Glossareintrag „Mandant = …“ erscheint in der Seitenansicht am Ende im Glossar; „Am Ende“ beim Impressum verschiebt es hinter die Schritte; in der englischen Ansicht bleibt der deutsche Text unverändert. |
 | VIE-248 | Seite und Layout | Soll | „Handbuch“ als Layoutvorlage zeigt in der Seitenansicht Kopfzeile mit Titel und Kapitel, Fußzeile „Seite 1 von N“ und Kapitel auf neuen Seiten; „Neue Seite vor diesem Schritt“ beginnt dort eine Seite. |
+| VIE-250 | Hilfe im richtigen Moment | Soll | Unter der Kopfleiste steht höchstens **ein** Vorschlag, in der Reihenfolge aus [4.1b](#41b-hilfe-im-richtigen-moment); „×“ blendet ihn für diese Aufnahme dauerhaft aus; mit abgeschalteter Einstellung „Vorschläge im Editor“ erscheint keiner. |
+| VIE-251 | Export aktualisieren | Soll | Nach einer Änderung, die in der zuletzt erzeugten Datei fehlt, bietet der Editor „Aktualisieren“ an; ein Klick schreibt dieselbe Datei mit denselben Optionen neu. |
+| VIE-252 | Nummern wie in der Anleitung | Muss | Schrittliste, Suche, Qualitätsprüfung und „Zu Schritt springen“ nennen dieselbe Nummer wie PDF, Word und HTML; Nebenschritte, ausgeblendete und zusammengefasste Schritte sowie Unterbrechungen haben keine. |
+| VIE-253 | Bild als eigener Schritt | Soll | Ein Bild aus der Zwischenablage (`Strg+V`), aus einer Datei, per Drag & Drop in die Liste oder als neues Bildschirmfoto wird ein eigener Schritt hinter dem gewählten; mehrere Bilder ergeben mehrere Schritte; `Strg+Z` nimmt sie zurück. |
+| VIE-254 | Befehl suchen in Alltagssprache | Soll | Die Suche findet Befehle auch über Alltagswörter und ohne Umlaute; „pdf“ bietet „Exportieren als PDF“ an, eine Zahl den Sprung zu diesem Schritt. |
+| VIE-255 | Aus der Bibliothek ausgeben | Soll | „Exportieren als“ erzeugt PDF, Word, HTML … für eine oder mehrere gewählte Aufnahmen, ohne den Editor zu öffnen; ungeprüfte auffällige Eingaben halten den Export wie im Editor auf. |
 | VIE-241 | Formatierbare Textfelder | Soll | `Strg+B` im Anleitungstext zeigt sofort Fettdruck; nach dem Verlassen ist der Text mit `fmt: 1` gespeichert und erscheint fett in der Seitenansicht; ein Text ohne Formatierung wird ohne Kennzeichen gespeichert; Einfügen aus Word bringt nur den Text. |
 | VIE-238 | Terminal, Remote-Desktop, virtuelle Maschinen | Muss | Getipptes in diesen Fenstern ist prüfpflichtig; in der Schutzstufe „Streng“ ist es vollständig maskiert. Kennwortabfragen im Terminal werden nicht automatisch erkannt. |
 

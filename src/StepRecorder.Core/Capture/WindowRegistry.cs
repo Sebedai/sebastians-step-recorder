@@ -166,6 +166,14 @@ public sealed class WindowRegistry
         return null;
     }
 
+    /// <summary>
+    /// Worauf die Aufnahmeleiste beim aktiven Fenster hinweist (07 §7.4): <c>excluded</c> und <c>outOfScope</c> – hier wird nichts aufgezeichnet;
+    /// <c>terminal</c> und <c>remote</c> – Passwortfelder sind nicht erkennbar, Eingaben stehen im Klartext. In „Streng“ wird dort ohnehin maskiert.
+    /// </summary>
+    public static string? NoticeFor(WinEntry e, bool strict)
+        => e.Own ? null : e.Excluded ? "excluded" : !e.InScope ? "outOfScope" : strict ? null
+            : SurfaceKindOf(e) switch { "terminal" => "terminal", "remoteDesktop" or "virtualMachine" => "remote", _ => null };
+
     /// <summary>Oberfläche aus einem <c>window.info</c>-Ereignis (ältere Aufnahmen ohne <c>surface</c>: aus Prozess und Klasse).</summary>
     public static string SurfaceOfInfo(JsonObject w) => w["surface"]?.GetValue<string>() ?? SurfaceFor(SurfaceKindOf(w["process"]?.GetValue<string>() ?? "", w["class"]?.GetValue<string>() ?? ""));
 

@@ -1,6 +1,6 @@
 # 01 – Anforderungen
 
-`Status: Entwurf 0.1 · Stand: 2026-11-11`
+`Status: Entwurf 0.1 · Stand: 2026-12-22`
 
 Dieses Dokument ist der **Gesamtindex** aller Anforderungen. Die einzelnen Anforderungen stehen mit Abnahmekriterium in den Fachkapiteln; hier stehen die Konventionen, eine Übersicht je Kapitel, die kapitelübergreifenden nicht-funktionalen Anforderungen, die **Rückverfolgung** von jeder Vorgabe des Auftraggebers auf Anforderungen und Tests sowie das Protokoll der Entscheidungen, die beim Abgleich der Kapitel getroffen wurden.
 
@@ -33,18 +33,18 @@ Dieses Dokument ist der **Gesamtindex** aller Anforderungen. Die einzelnen Anfor
 |---|---|---:|---:|---:|---:|---|
 | [02 Architektur](02-architektur.md#16-anforderungen) | `ARC` | 76 | 43 | 33 | 0 | Prozesse · Schichten und Schreiben · Betriebsarten · Technologie · Build · Konfiguration und Betrieb · Oberflächensprache, Protokoll, Export- und Pack-Ablauf |
 | [03 Aufzeichnungskern](03-aufzeichnungskern.md) | `AUF` | 111 | 73 | 37 | 1 | Lebenszyklus und Zeit · Eingabe · Bild · Aufnahmebereich · Unsichtbarkeit · UI Automation · Fenster/System/Zwischenablage/Lücken · Leistung |
-| [04 Datenformat](04-datenformat.md) | `DAT` | 83 | 60 | 21 | 2 | Formate und Ordner · Ereigniskopf, Zeit, Koordinaten · Eingaben und Lücken · Bilder · `steps.json` · `edits.json` · Versionierung und Robustheit |
+| [04 Datenformat](04-datenformat.md) | `DAT` | 89 | 65 | 22 | 2 | Formate und Ordner · Ereigniskopf, Zeit, Koordinaten · Eingaben und Lücken · Bilder · `steps.json` · `edits.json` · Versionierung und Robustheit |
 | [05 Schritterkennung](05-schritterkennung.md) | `SCH` | 64 | 47 | 17 | 0 | Grundsätze · Schrittarten · Ziel, Wirkung, Bilder · Belegstufen, Wichtigkeit · Textvorlagen · Bericht · Neuberechnung |
 | [06 KI-Export](06-ki-export-und-mcp.md) | `KI` | 43 | 29 | 14 | 0 | Paketaufbau · `trace.md` · Bilder · Detailstufen · Entschärfung · Schwärzung |
 | [06 MCP-Server](06-ki-export-und-mcp.md) | `MCP` | 43 | 26 | 16 | 1 | Start und Sandbox · Tools · Paging und Budgets · Bilder · Schwärzung · Robustheit |
-| [07 Aufnahme-Bedienung](07-aufnahme-bedienung.md) | `BED` | 102 | 57 | 43 | 2 | Start · Aufnahmebereiche · Leiste · Tastenkürzel · Kommentar/Marker · Pause/Privattaste · Unsichtbarkeit · Einstellungen · `record` |
-| [08 Viewer](08-viewer.md) | `VIE` | 138 | 58 | 77 | 3 | Öffnen · Ansehen · Abspielen · Bildbearbeitung · Schwärzen · Kommentare · Schritte · Kopieren · Sitzungen · Komfort · Durchsicht · Geschwindigkeit |
-| [09 Anleitungs-Export](09-anleitungs-export.md) | `EXP` | 103 | 47 | 50 | 6 | Dialog · Optionen · HTML · Markdown · DOCX · PDF · Vorlagen · Sprache · Entschärfung · Vorprüfung · Kommandozeile |
-| [10 Datenschutz](10-datenschutz-und-sicherheit.md) | `DS` | 75 | 49 | 25 | 1 | Grundsätze · Schutzstufen · Passwort-Rückhaltung · Terminal · Privattaste · Ausschlüsse · Zwischenablage · Schwärzung · Durchsicht · Netzwerk · Signierung |
+| [07 Aufnahme-Bedienung](07-aufnahme-bedienung.md) | `BED` | 103 | 57 | 44 | 2 | Start · Aufnahmebereiche · Leiste · Tastenkürzel · Kommentar/Marker · Pause/Privattaste · Unsichtbarkeit · Einstellungen · `record` |
+| [08 Viewer](08-viewer.md) | `VIE` | 154 | 59 | 92 | 3 | Öffnen · Ansehen · Abspielen · Bildbearbeitung · Schwärzen · Kommentare · Schritte · Kopieren · Sitzungen · Komfort · Durchsicht · Geschwindigkeit |
+| [09 Anleitungs-Export](09-anleitungs-export.md) | `EXP` | 110 | 47 | 57 | 6 | Dialog · Optionen · HTML · Markdown · DOCX · PDF · Vorlagen · Sprache · Entschärfung · Vorprüfung · Kommandozeile |
+| [10 Datenschutz](10-datenschutz-und-sicherheit.md) | `DS` | 77 | 51 | 25 | 1 | Grundsätze · Schutzstufen · Passwort-Rückhaltung · Terminal · Privattaste · Ausschlüsse · Zwischenablage · Schwärzung · Durchsicht · Netzwerk · Signierung |
 | 01 (dieses Dokument) | `NFA` | 20 | 18 | 2 | 0 | kapitelübergreifend |
-| **Summe** | | **858** | **507** | **335** | **16** | |
+| **Summe** | | **890** | **515** | **359** | **16** | |
 
-Gezählt sind gültige Anforderungen; entfallen sind BED-066 und VIE-004 (Entscheidungen E24, E19) sowie eine Anforderung in 03. Neu ermittelt am 13.11.2026 aus den Anforderungstabellen der Kapitel (die frühere Fortschreibung lag um 42 zu niedrig); enthalten sind die Ergänzungen des Entwickler-Fahrplans (MCP-039–043, EXP-198). Gemischte Prioritäten sind nach ihrem höchsten Teil gezählt. Die Zahlen werden bei jeder Spezifikationsversion neu ermittelt (Abschnitt 7).
+Gezählt sind gültige Anforderungen; entfallen sind BED-066 und VIE-004 (Entscheidungen E24, E19), BED-033 (Paket 39) sowie eine Anforderung in 03. Neu ermittelt am 22.12.2026 aus den Anforderungstabellen der Kapitel (die frühere Fortschreibung lag um 42 zu niedrig); enthalten sind die Ergänzungen des Entwickler-Fahrplans (MCP-039–043, EXP-198) und der schlanken Oberfläche (BED-168, BED-169, VIE-250–255). Gemischte Prioritäten sind nach ihrem höchsten Teil gezählt. Die Zahlen werden bei jeder Spezifikationsversion neu ermittelt (Abschnitt 7).
 
 ## 3. Nicht-funktionale Anforderungen
 
@@ -70,8 +70,8 @@ Diese Anforderungen gelten für das ganze Produkt. Sie fassen zusammen und verwe
 | NFA-016 | **Sprachen:** Oberfläche, Textvorlagen und Exporte in Deutsch und Englisch; Bezeichner im Datenformat englisch. *Stand: Oberfläche und Meldungen sind vollständig zweisprachig (ARC-066).* | Muss (de), Soll (en) | Sprachumschaltung ohne fehlende Texte | BED-104, BED-105, SCH-031, SCH-032, EXP-080–083, KI-024 |
 | NFA-017 | **Offene, stabile Formate:** Sitzungsformat und KI-Paket sind dokumentiert, versioniert, mit JSON-Schemata; neue Programmversionen lesen ältere Sitzungen. | Muss | Migrationstests | DAT-001, DAT-038–040, DAT-045 |
 | NFA-018 | **Reproduzierbarkeit:** Gleiche Eingabe ergibt gleiche Schritte und bytegleiche Exporte; Builds sind deterministisch. | Soll | Golden-Journal-Regression; Build-Vergleich | SCH-001, SCH-002, KI-022, ARC-034 |
-| NFA-019 | **Lizenzen:** Nur Abhängigkeiten mit freizügigen Lizenzen (MIT, Apache-2.0, BSD); Lizenzhinweise Dritter werden mitgeliefert. | Muss | Lizenzprüfung im CI | ARC-026–028 |
-| NFA-020 | **Vertrauenswürdige Auslieferung:** Releases sind signiert, mit Prüfsummen, ohne Verschleierung oder Laufzeitpacker. *Stand: Prüfsummen und Release über GitHub-Workflow (ARC-076); Signierung offen – mit der MIT-Lizenz (OSI-anerkannt) ist die SignPath Foundation jetzt möglich (Klärung in [11 §9](11-roadmap-tests-risiken.md#9-offene-entscheidungen)).* | Muss (für 1.0) | Release-Checkliste [11 §10](11-roadmap-tests-risiken.md#10-veröffentlichung) | ARC-035, DS-050–052 |
+| NFA-019 | **Lizenzen:** Nur Abhängigkeiten mit freizügigen Lizenzen (MIT, Apache-2.0, BSD); Lizenzhinweise Dritter werden mitgeliefert. *Stand: Lizenz und Hinweise stecken in der EXE und stehen unter „Hilfe › Lizenztexte“.* | Muss | Lizenzprüfung im CI | ARC-026–028 |
+| NFA-020 | **Vertrauenswürdige Auslieferung:** Releases sind signiert, mit Prüfsummen, ohne Verschleierung oder Laufzeitpacker. *Stand: Prüfsummen und Release über GitHub-Workflow (ARC-076); Signierung offen – die kostenlose Signierung der SignPath Foundation verlangt eine OSI-anerkannte Lizenz und scheidet mit MITNC-1.0 aus (Klärung in [11 §9](11-roadmap-tests-risiken.md#9-offene-entscheidungen), O-10).* | Muss (für 1.0) | Release-Checkliste [11 §10](11-roadmap-tests-risiken.md#10-veröffentlichung) | ARC-035, DS-050–052 |
 
 ## 4. Rückverfolgung der Vorgaben
 
@@ -99,7 +99,7 @@ Jede Vorgabe des Auftraggebers ist mindestens einer Anforderung mit Abnahmekrite
 | V-18 | **Flexibel und trotzdem einfach** | NFA-013, BED-001–009 (Start in zwei Klicks), Leitprinzip 6 in [00](00-ueberblick.md#7-leitprinzipien) | Kernabläufe |
 | V-19 | Erkannte Passwortfelder immer maskieren; nicht erkennbare mit Schutznetz (Entscheidung) | NFA-010, DS-007–026 | T-07, DT-Prüfungen |
 | V-20 | Technologie C# / .NET + WPF | ARC-025, [02 §9](02-architektur.md) | Build |
-| V-21 | Öffentliches Projekt unter der MIT-Lizenz (siehe LICENSE) | NFA-017, NFA-019, NFA-020, [11 §10](11-roadmap-tests-risiken.md#10-veröffentlichung) | Release-Checkliste |
+| V-21 | Öffentliches Projekt unter der Lizenz MITNC-1.0 (siehe LICENSE; bis 2026-12-21: MIT) | NFA-017, NFA-019, NFA-020, [11 §10](11-roadmap-tests-risiken.md#10-veröffentlichung) | Release-Checkliste |
 | V-22 | Kein KI-Aufruf im Tool, vollständig offline | NFA-011, ARC-029, DS-042 | T-12 |
 
 **Freigegebene Zusatzfunktionen** (vom Auftraggeber aus den Verbesserungsvorschlägen übernommen; alle Soll):
@@ -150,6 +150,7 @@ Datenformat, Schrittlogik, KI-Paket und Datenschutzregeln dieser Funktionen steh
 | V-52 | **Schulung und Weitergabe:** Präsentationsansicht, Drucken, Stapel-Export | VIE-240; Paket 38 | – |
 | V-53 | **Barrierearmes PDF:** Strukturmarkierung, Alternativtext, Metadaten | Paket 32 | Prüfprogramm ohne Befund zu Struktur und Alternativtext |
 | V-54 | **Bild-Editor:** Schrittmarken 1, 2, 3 …, weitere Markierungen, mehr Farben, weitere Werkzeuge | Pakete 22, 28 | Alte Markierungen bleiben pixelgleich |
+| V-55 | **Schlanke Oberfläche** (2026-12-22): alles prüfen; schlanker, verständlicher, schöner und „mal eben schnell“ benutzbar; Funktionsumfang trotzdem erweitern, aber nur dort zeigen, wo es gerade sinnvoll ist; Bestehendes verbessern | BED-001, BED-003, BED-006, BED-007, BED-100, BED-168, BED-169, VIE-250–VIE-255; Paket 39 | Aufnahme mit einem Klick, fertige Datei mit zwei weiteren; höchstens ein Vorschlag zur Zeit; jeder Befehl über „Befehl suchen“ erreichbar |
 
 ## 5. Rückverfolgung der Review-Befunde
 
